@@ -87,7 +87,7 @@ function StepsCard({ days, goals, now, shortcut, onOpen, goSettings }: {
       <button
         className="habit-hit"
         onClick={onOpen}
-        aria-label={steps != null ? `Schritte heute: ${fmtInt(steps)} von ${fmtInt(goals.steps)}, Essen öffnen` : 'Schritte heute: noch keine, Essen öffnen'}
+        aria-label={steps != null ? `Schritte heute: ${fmtInt(steps)} von ${fmtInt(goals.steps)}, Verlauf öffnen` : 'Schritte heute: noch keine, Verlauf öffnen'}
       />
     </section>
   );

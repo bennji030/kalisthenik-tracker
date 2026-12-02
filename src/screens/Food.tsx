@@ -39,7 +39,7 @@ function Macro({ name, tone, value, goal }: { name: string; tone: 'protein' | 'c
     <div className="macro">
       <div className="macro-head"><span>{name}</span><span className="muted">{fmtInt(value)} / {fmtInt(goal)} g</span></div>
       <div className="macro-track" role="img" aria-label={`${name} ${fmtInt(value)} von ${fmtInt(goal)} g`}>
-        <div className={`macro-fill macro-${tone}`} style={{ width: `${Math.min(1, value / goal) * 100}%` }} />
+        <div className={`macro-fill macro-${tone}`} style={{ width: `${goal > 0 ? Math.min(1, value / goal) * 100 : 0}%` }} />
       </div>
     </div>
   );
