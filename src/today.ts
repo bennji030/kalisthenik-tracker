@@ -1,6 +1,7 @@
 import type { Session, Slot, Template, WeightEntry } from './db';
 import { isCardio, isCardioSession } from './cardio';
 import { lastDayKeys } from './habits';
+import { MUSCLES, type Muscle } from './muscles';
 import { WEEKDAYS_LONG, fmtShortDate } from './util';
 import { dayKey, dayTs, rollingAverages } from './weight';
 
@@ -26,6 +27,22 @@ export function nextTraining(
     if (names.length) return { label: i === 1 ? 'Morgen' : WEEKDAYS_LONG[wd], names };
   }
   return null;
+}
+
+/** Begrüßung nach Uhrzeit: Morgen 5–10 Uhr, Tag 11–17 Uhr, sonst Abend; mit Namen dahinter. */
+export function greeting(now: number, name?: string): string {
+  const h = new Date(now).getHours();
+  const word = h >= 5 && h < 11 ? 'Guten Morgen' : h >= 11 && h < 18 ? 'Guten Tag' : 'Guten Abend';
+  const n = name?.trim();
+  return n ? `${word}, ${n}` : word;
+}
+
+/** Deutsche Namen der Muskeln aus muscleLoad(), stärkste zuerst; gleich stark in der Reihenfolge von MUSCLES. */
+export function muscleNames(load: Partial<Record<Muscle, number>>): string[] {
+  return MUSCLES
+    .filter((m) => (load[m.id] ?? 0) > 0)
+    .sort((a, b) => (load[b.id] ?? 0) - (load[a.id] ?? 0))
+    .map((m) => m.label);
 }
 
 type OrbTemplate = Pick<Template, 'name' | 'weekdays' | 'order' | 'slots' | 'kind'>;
