@@ -39,6 +39,12 @@
   --scrim: rgba(0, 0, 0, 0.6);
   --shadow-lg: 0 10px 30px rgba(0, 0, 0, 0.5);
   --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.4);
+  --card-edge: rgba(255, 255, 255, 0.06);
+  --rest-glow: rgba(30, 64, 160, 0.55);
+  --radius-card: 24px;
+  --fs-page: 28px;
+  --fs-card-title: 22px;
+  --fs-section: 13px;
   --radius: 16px;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -86,6 +92,8 @@
   --scrim: rgba(20, 33, 61, 0.4);
   --shadow-lg: 0 10px 30px rgba(20, 33, 61, 0.18);
   --shadow-md: 0 8px 24px rgba(20, 33, 61, 0.14);
+  --card-edge: rgba(20, 33, 61, 0.08);
+  --rest-glow: rgba(11, 107, 184, 0.18);
   color-scheme: light;
 }
 
@@ -123,8 +131,6 @@ h2 { font-size: 18px; margin: 0; }
 .streak { display: flex; align-items: center; gap: 6px; margin-left: auto; color: var(--accent); font-weight: 700; font-size: 20px; font-variant-numeric: tabular-nums; }
 .home-head { position: relative; display: block; width: 100%; min-height: 44px; }
 .home-hit { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; background: transparent; border: 0; border-radius: inherit; }
-.home-top { position: relative; z-index: 1; display: flex; align-items: center; gap: 4px; min-height: 44px; pointer-events: none; }
-.home-greet { flex: 1; min-width: 0; font-size: 20px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
 .gear { pointer-events: auto; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; padding: 0; background: transparent; border: 0; color: var(--muted); }
 .gear .tab-icon { margin-bottom: 0; }
 .streak-zero { color: var(--muted); }
@@ -474,7 +480,6 @@ select { width: 100%; appearance: none; }
   min-height: 56px; padding: 12px; display: flex; align-items: center; justify-content: center; gap: 8px;
   font-size: 15px; font-weight: 600;
 }
-.action-icon { width: 20px; height: 20px; fill: currentColor; flex: none; }
 
 .toast {
   position: fixed; left: 50%; transform: translateX(-50%);
@@ -487,7 +492,6 @@ select { width: 100%; appearance: none; }
 .cards { display: flex; flex-direction: column; gap: 12px; }
 
 /* Gewohnheiten */
-.habits-head { margin: 8px 0 12px; }
 @media (max-width: 699px) {
   .cards-habits { flex-direction: row; flex-wrap: wrap; }
   .cards-habits > .habit { flex: 1 1 calc(50% - 6px); }
@@ -548,8 +552,6 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* Wochenkalender */
 .cal { display: flex; flex-direction: column; gap: 4px; }
 .cal-bar { display: flex; align-items: center; gap: 4px; }
-.cal-bar h1 { flex: 1; margin: 0; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cal-bar h1.cal-title-month { font-size: 22px; }
 .cal-btn {
   width: 44px; height: 44px; flex: none; display: grid; place-items: center;
   background: none; border: 0; border-radius: 12px; color: var(--muted); font-size: 24px; line-height: 1;
@@ -587,14 +589,6 @@ main.tab-in-prev { animation: tab-in-prev 0.2s ease-out; }
   display: grid; place-items: center; padding: 0; border: 2px solid transparent; border-radius: 12px;
   background: none; color: var(--text); font-variant-numeric: tabular-nums;
 }
-.day-done { background: var(--accent); color: var(--on-accent); }
-.day-open { background: var(--accent-soft); color: var(--on-accent-soft); }
-.day-cardio { background: var(--cardio); color: var(--on-cardio); }
-.day-cardio-open { background: var(--cardio-soft); color: var(--on-cardio-soft); }
-.day-missed { color: var(--muted); }
-.day-today { font-weight: 800; box-shadow: inset 0 0 0 2px var(--text); }
-.day-sel { border-color: var(--accent); border-style: dashed; }
-.day-done.day-sel, .day-cardio.day-sel { border-color: var(--text); }
 @media (prefers-reduced-motion: reduce) {
   .cal-month, .cal-week { animation: none; }
   .ring-seg { animation: none; }
@@ -688,26 +682,14 @@ main.tab-in-prev { animation: tab-in-prev 0.2s ease-out; }
   .body-map { height: 190px; }
 }
 
-.food-gauge { display: block; width: 100%; max-width: 280px; margin: 0 auto; }
 .gauge-track, .gauge-fill { fill: none; stroke-width: 14; stroke-linecap: round; }
 .gauge-track { stroke: var(--card-2); }
 .gauge-fill { stroke: var(--accent); }
 .gauge-fill.over { stroke: var(--warn); }
-.gauge-mid { margin-top: -56px; text-align: center; font-variant-numeric: tabular-nums; }
-.gauge-num { display: block; font-size: 34px; font-weight: 700; line-height: 1.1; }
-.gauge-sides { display: flex; justify-content: space-between; margin-top: 12px; font-variant-numeric: tabular-nums; }
-.gauge-sides span { display: flex; flex-direction: column; }
-.gauge-sides b { font-size: 18px; }
-.gauge-sides span:last-child { text-align: right; }
-.macro { margin-top: 12px; font-variant-numeric: tabular-nums; }
-.macro-head { display: flex; justify-content: space-between; font-size: 14px; }
-.macro-track { height: 8px; border-radius: 4px; background: var(--card-2); margin-top: 4px; overflow: hidden; }
 .macro-fill { height: 100%; border-radius: 4px; }
 .macro-protein { background: var(--protein); }
 .macro-carbs { background: var(--carbs); }
 .macro-fat { background: var(--fat); }
-.food-week { display: flex; align-items: center; gap: 8px; }
-.food-week h2 { flex: 1; text-align: center; margin: 0; font-size: 16px; }
 .cal-btn:disabled { opacity: 0.3; }
 .avg-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 8px; text-align: center; font-variant-numeric: tabular-nums; }
 .avg-grid span { display: flex; flex-direction: column; font-size: 12px; color: var(--muted); }
@@ -715,3 +697,96 @@ main.tab-in-prev { animation: tab-in-prev 0.2s ease-out; }
 .avg-grid .avg-protein b { color: var(--protein); }
 .avg-grid .avg-carbs b { color: var(--carbs); }
 .avg-grid .avg-fat b { color: var(--fat); }
+
+/* Ruhiger Kartenstil: Home, Training, Essen */
+.icon { display: block; width: 100%; height: 100%; }
+.page-head { display: flex; align-items: center; gap: 12px; min-height: 48px; }
+.page-title {
+  flex: 1; min-width: 0; font-size: var(--fs-page); font-weight: 900; line-height: 1.2; letter-spacing: 0; text-transform: uppercase;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.flame-pill {
+  flex: none; display: flex; align-items: center; gap: 2px; min-height: 48px; padding: 0 16px;
+  background: var(--card); border: 1px solid var(--card-edge); border-radius: 999px;
+}
+.flame-pill:has(.gear) { padding-right: 2px; }
+.flame-count { display: flex; align-items: center; gap: 6px; color: var(--text); font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.flame-count .icon { width: 22px; height: 22px; color: var(--accent); }
+.flame-zero .icon { color: var(--muted); }
+.home-head .page-head { position: relative; z-index: 1; pointer-events: none; }
+/* Neben der Kapsel mit Zahnrad passt "Guten Morgen" am Handy nur etwas kleiner in eine Zeile. */
+.home-head .page-title { font-size: min(var(--fs-page), 6vw); }
+.section-head { margin: 8px 4px 0; font-size: var(--fs-section); font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+section > .section-head + .cards { margin-top: 12px; }
+
+.screen-calm .card, .screen-calm .habit { border: 1px solid var(--card-edge); border-radius: var(--radius-card); padding: 20px; }
+.screen-calm .card-accent { border-color: var(--accent); }
+.screen-calm .card h2 { font-size: var(--fs-card-title); font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; hyphens: auto; }
+.screen-calm .btn-small { min-height: 44px; }
+.card-head { display: flex; align-items: flex-start; gap: 12px; }
+.card-head h2 { flex: 1; min-width: 0; padding-top: 9px; }
+.card-icon { flex: none; width: 44px; height: 44px; padding: 10px; border-radius: 50%; background: var(--card-2); }
+.card-icon-strength { color: var(--accent); }
+.card-icon-cardio { color: var(--cardio); }
+.card-icon-rest { color: var(--muted); }
+.card-meta { display: flex; flex-wrap: wrap; gap: 4px 16px; color: var(--muted); font-size: 15px; font-variant-numeric: tabular-nums; }
+.card-meta > span { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.card-meta .icon { flex: none; width: 16px; height: 16px; }
+.card-muscles > span > span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.screen-calm .card-rest { flex-direction: row; align-items: center; gap: 16px; background: linear-gradient(90deg, transparent 35%, var(--rest-glow)), var(--card); }
+.screen-calm .today-text { gap: 8px; }
+.rest-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.rest-moon { flex: none; width: 56px; height: 56px; margin-right: 8px; color: var(--text); }
+
+.screen-calm .habit-dots { grid-template-columns: repeat(10, 1fr); gap: 4px; }
+.screen-calm .dot { width: auto; height: auto; aspect-ratio: 1; border-radius: 25%; }
+
+/* Kalenderfläche: am Handy bis an den oberen und die seitlichen Ränder, breit eine Karte. */
+.cal-surface {
+  display: flex; flex-direction: column; gap: 8px;
+  margin: calc(-1 * (var(--safe-top) + 16px)) -16px 0; padding: calc(var(--safe-top) + 16px) 16px 0;
+  background: var(--card); border-bottom: 1px solid var(--card-edge); border-radius: 0 0 var(--radius-card) var(--radius-card);
+}
+.cal-surface > .cal-week { display: flex; flex-direction: column; gap: 4px; padding-bottom: 16px; }
+.cal-date { flex: 1; min-width: 0; font-size: 17px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.screen-calm .day { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 2px 0; border: 0; border-radius: 12px; }
+.day-num { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; font-size: 17px; }
+.day-mark { width: 14px; height: 6px; border-radius: 3px; }
+.day-done .day-mark { background: var(--accent); }
+.day-open .day-mark { border: 1.5px solid var(--accent); }
+.day-cardio .day-mark, .day-cardio-open .day-mark { width: 6px; border-radius: 50%; }
+.day-cardio .day-mark { background: var(--cardio); }
+.day-cardio-open .day-mark { border: 1.5px solid var(--cardio); }
+.day-missed .day-num { color: var(--muted); }
+.day-today .day-num { font-weight: 800; box-shadow: inset 0 0 0 1.5px var(--text); }
+.day-sel .day-num { background: var(--text); color: var(--bg); box-shadow: none; }
+
+.screen-calm .action-tile {
+  min-height: 120px; padding: 20px; border: 1px solid var(--card-edge); border-radius: var(--radius-card);
+  flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 16px;
+  font-size: 17px; font-weight: 700; text-align: left; overflow-wrap: anywhere;
+}
+.screen-calm .action-tiles .action-plan:only-child { grid-column: 1 / -1; }
+.action-disc { flex: none; width: 40px; height: 40px; padding: 8px; border-radius: 50%; background: var(--card-2); }
+
+/* Essen: Gegessen | Halbkreis | Ziel, darunter drei Makro-Spalten */
+.food-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr); align-items: end; gap: 4px; text-align: center; font-variant-numeric: tabular-nums; }
+.food-side { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.food-side b { font-size: 18px; }
+.gauge-box { position: relative; min-width: 0; }
+.food-gauge { display: block; width: 100%; }
+.gauge-mid { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; }
+.gauge-num { font-size: 28px; font-weight: 700; line-height: 1.1; }
+.macro-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 12px; margin-top: 8px; }
+.macro { display: flex; flex-direction: column; gap: 6px; min-width: 0; text-align: center; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.macro-val { font-size: 14px; }
+.macro-track { height: 8px; border-radius: 4px; background: var(--card-2); overflow: hidden; }
+
+@media (min-width: 700px) {
+  .cal-surface { margin: 0; padding: 20px 20px 0; border: 1px solid var(--card-edge); border-radius: var(--radius-card); }
+  /* Breit: Übersicht über die ganze Zeile, Halbkreis links, Makros rechts. */
+  .screen-calm .food-overview { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 16px 40px; }
+  .food-overview .food-top { width: 100%; max-width: 420px; justify-self: center; }
+  .food-overview .macro-cols { margin-top: 0; }
+  .food-overview > p { grid-column: 1 / -1; }
+}

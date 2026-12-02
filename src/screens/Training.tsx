@@ -9,6 +9,10 @@ import { planTemplate, startSession, type Plan } from '../sessions';
 import { DayCell, DayHeader, MonthGrid } from '../components/MonthGrid';
 import { SessionLog } from '../components/SessionLog';
 import { CardioCheck } from '../components/CardioCheck';
+import { PageHead } from '../components/PageHead';
+import { CardHead, PlanMeta } from '../components/CardHead';
+import { ListIcon, PlusIcon } from '../components/Icons';
+import { streak } from '../streak';
 import { fmtDate, fmtAddedKg, fmtLongDate, fmtMonth, WEEKDAYS } from '../util';
 import { dayKey, dayTs } from '../weight';
 import { shiftWeek } from '../calendarGesture';
@@ -61,6 +65,7 @@ export function Training({ onOpen, onPlan }: { onOpen: (sessionId: string) => vo
   const cardioPlanned = plannedWeekdays(cardioOnly(templates));
   const statusOf = (k: string) => dayStatus(k, todayKey, doneDays, planned, cardioDays, cardioPlanned);
   const exMap = new Map(exercises.map((e) => [e.id, e]));
+  const flames = streak(strengthOnly(finished), strengthOnly(templates).length, Date.now());
 
   const isToday = selectedDay === todayKey;
   const weekday = new Date(dayTs(selectedDay)).getDay();
@@ -134,38 +139,41 @@ export function Training({ onOpen, onPlan }: { onOpen: (sessionId: string) => vo
   }
 
   return (
-    <div className="screen">
-      <div className="cal" ref={calRef}>
-        <div className="cal-bar">
-          {expanded && <button className="cal-btn" aria-label="Vorheriger Monat" onClick={() => shift(-1)}>‹</button>}
-          <h1 className={expanded ? 'cal-title-month' : undefined}>{expanded ? fmtMonth(view.y, view.m) : fmtLongDate(dayTs(selectedDay))}</h1>
-          {expanded && <button className="cal-btn" aria-label="Nächster Monat" onClick={() => shift(1)}>›</button>}
-          <button
-            className={`cal-btn cal-toggle${expanded ? ' open' : ''}`}
-            aria-expanded={expanded}
-            aria-label={expanded ? 'Monat ausblenden' : 'Monat anzeigen'}
-            onClick={toggle}
-          >
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M6 9l6 6 6-6" />
-            </svg>
-          </button>
-        </div>
-        <div className="cal-body" ref={bodyRef}>
-        {expanded || peek ? (
-          <MonthGrid year={view.y} month={view.m} todayKey={todayKey} selectedKey={selectedDay} statusOf={statusOf} onSelect={pick} />
-        ) : (
-          <div className="cal-week">
-            <DayHeader />
-            <div className="cal-row">
-              {weekKeys(selectedDay).map((k) => (
-                <DayCell key={k} dayKey={k} status={statusOf(k)} today={k === todayKey} selected={k === selectedDay} onSelect={pick} />
-              ))}
-            </div>
+    <div className="screen screen-calm">
+      <div className="cal-surface">
+        <PageHead title="Training" flames={flames} />
+        <div className="cal" ref={calRef}>
+          <div className="cal-bar">
+            {expanded && <button className="cal-btn" aria-label="Vorheriger Monat" onClick={() => shift(-1)}>‹</button>}
+            <p className="cal-date">{expanded ? fmtMonth(view.y, view.m) : fmtLongDate(dayTs(selectedDay))}</p>
+            {expanded && <button className="cal-btn" aria-label="Nächster Monat" onClick={() => shift(1)}>›</button>}
+            <button
+              className={`cal-btn cal-toggle${expanded ? ' open' : ''}`}
+              aria-expanded={expanded}
+              aria-label={expanded ? 'Monat ausblenden' : 'Monat anzeigen'}
+              onClick={toggle}
+            >
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M6 9l6 6 6-6" />
+              </svg>
+            </button>
           </div>
-        )}
+          <div className="cal-body" ref={bodyRef}>
+          {expanded || peek ? (
+            <MonthGrid year={view.y} month={view.m} todayKey={todayKey} selectedKey={selectedDay} statusOf={statusOf} onSelect={pick} />
+          ) : (
+            <div className="cal-week">
+              <DayHeader />
+              <div className="cal-row">
+                {weekKeys(selectedDay).map((k) => (
+                  <DayCell key={k} dayKey={k} status={statusOf(k)} today={k === todayKey} selected={k === selectedDay} onSelect={pick} />
+                ))}
+              </div>
+            </div>
+          )}
+          </div>
+          <div className="cal-handle" aria-hidden="true" />
         </div>
-        <div className="cal-handle" aria-hidden="true" />
       </div>
 
       {active && (
@@ -181,12 +189,12 @@ export function Training({ onOpen, onPlan }: { onOpen: (sessionId: string) => vo
       <div className="action-tiles">
         {!isToday && !active && !entering && (
           <button className="action-tile" onClick={enter}>
-            <svg className="action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4h2v7h7v2h-7v7h-2v-7H4v-2h7z" /></svg>
+            <span className="action-disc"><PlusIcon /></span>
             Training eintragen
           </button>
         )}
         <button className="action-tile action-plan" onClick={onPlan}>
-          <svg className="action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h2v2H5zm4 0h10v2H9zm-4 6h2v2H5zm4 0h10v2H9zm-4 6h2v2H5zm4 0h10v2H9z" /></svg>
+          <span className="action-disc"><ListIcon /></span>
           Trainingsplan
         </button>
       </div>
@@ -213,7 +221,7 @@ function DoneCard({ s, exMap }: { s: Session; exMap: Map<string, Exercise> }) {
   const mins = s.finishedAt ? Math.round((s.finishedAt - s.startedAt) / 60000) : 0;
   return (
     <section className="card">
-      <h2>{s.templateName}</h2>
+      <CardHead kind="strength" title={s.templateName} />
       <p className="muted small">{fmtDate(s.startedAt, true)} · {mins} min</p>
       <SessionLog entries={s.entries} exMap={exMap} />
       <DeleteSession id={s.id} />
@@ -240,7 +248,7 @@ function DeleteSession({ id }: { id: string }) {
 function CardioDoneCard({ s }: { s: Session }) {
   return (
     <section className="card">
-      <h2>{s.templateName}</h2>
+      <CardHead kind="cardio" title={s.templateName} />
       <p className="muted small">{fmtDate(s.startedAt, true)} · {cardioSummary(s)}</p>
       <DeleteSession id={s.id} />
     </section>
@@ -263,10 +271,9 @@ function TemplateCard({ template, last, sessionCount, onStart, busy }: {
 
   return (
     <section className="card">
-      <div className="row">
-        <h2>{template.name}</h2>
-        {last && <span className="muted small push-right">zuletzt {fmtDate(last.startedAt)}</span>}
-      </div>
+      <CardHead kind="strength" title={template.name} />
+      <PlanMeta slots={template.slots} />
+      {last && <p className="muted small">zuletzt {fmtDate(last.startedAt)}</p>}
       <ul className="preview">
         {(plan ?? []).map(({ slot, exercise, suggestion: s, lastSummary }) => (
           <li key={slot.id}>

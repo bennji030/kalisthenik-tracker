@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, getMeta, type Exercise, type Session, type Template } from '../db';
 import { startSession } from '../sessions';
-import { estimateMinutes, nextTraining, orbContent } from '../today';
+import { greeting, muscleNames, nextTraining, orbContent } from '../today';
 import { dayKey } from '../weight';
 import { parseProfile } from '../profile';
 import { streak } from '../streak';
@@ -13,6 +13,9 @@ import { Habits } from '../components/Habits';
 import { CardioCheck } from '../components/CardioCheck';
 import { BodyMap } from '../components/BodyMap';
 import { ParticleOrb } from '../components/ParticleOrb';
+import { PageHead } from '../components/PageHead';
+import { CardHead, PlanMeta } from '../components/CardHead';
+import { BodyIcon, MoonIcon } from '../components/Icons';
 import type { HabitKind } from './HabitMonths';
 
 /** Text links, Körper-Grafik rechts; ohne trainierte Muskeln nur der Text wie bisher. */
@@ -82,12 +85,13 @@ function TodayCard({ templates, sessions, exercises, openWorkout }: {
       <section className="card">
         {todays.map((t) => {
           if (isCardio(t)) return <CardioCheck key={t.id} template={t} />;
-          const m = estimateMinutes(t.slots);
+          const muscles = muscleNames(muscleLoad(t.slots, exercises));
           return (
             <div key={t.id}>
               <WithBody load={t === strength[0] ? load : {}}>
-                <h2>{t.name}</h2>
-                <p className="muted small">{t.slots.length === 1 ? '1 Übung' : `${t.slots.length} Übungen`}{m > 0 && ` · ca. ${m} min`}</p>
+                <CardHead kind="strength" title={t.name} />
+                <PlanMeta slots={t.slots} />
+                {muscles.length > 0 && <p className="card-meta card-muscles"><span><BodyIcon /><span>{muscles.join(', ')}</span></span></p>}
               </WithBody>
               <button className="btn btn-primary btn-big" disabled={busy} onClick={() => start(t)}>Training starten</button>
             </div>
@@ -99,9 +103,12 @@ function TodayCard({ templates, sessions, exercises, openWorkout }: {
 
   const next = nextTraining(templates, Date.now());
   return (
-    <section className="card">
-      <p className="muted">Ruhetag: Heute ist kein Training geplant.</p>
-      {next && <p className="muted small">{next.label}: {next.names.join(' / ')}</p>}
+    <section className="card card-rest">
+      <div className="rest-text">
+        <CardHead kind="rest" title="Ruhetag" />
+        <p className="muted">{next ? `${next.label}: ${next.names.join(' / ')}` : 'Heute ist kein Training geplant.'}</p>
+      </div>
+      <span className="rest-moon"><MoonIcon /></span>
     </section>
   );
 }
@@ -129,20 +136,9 @@ export function Home({ goTraining, goSettings, goHabit, goSteps, goFood, openWor
   const flames = streak(strength, strengthTemplates, Date.now());
 
   return (
-    <div className="screen">
+    <div className="screen screen-calm">
       <section className="home-head">
-        <div className="home-top">
-          <p className="home-greet">{profile?.name ? `Hallo ${profile.name}` : ''}</p>
-          <div
-            className={flames > 0 ? 'streak' : 'streak streak-zero'}
-            role="img"
-            aria-label={`${flames} Training${flames === 1 ? '' : 's'} in Folge`}
-          >
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">
-              <path d="M19.48 12.35c-1.57-4.08-7.16-4.3-5.81-10.23.1-.44-.37-.78-.75-.55C9.29 3.71 6.68 8 8.87 13.62c.18.46-.36.89-.75.59-1.81-1.37-2-3.34-1.84-4.75.06-.52-.62-.77-.91-.34C4.69 10.16 4 11.84 4 14.37c.38 5.6 5.11 7.32 6.81 7.54 2.43.31 5.06-.14 6.95-1.87 2.08-1.93 2.84-5.01 1.72-7.69z" />
-            </svg>
-            <span>{flames}</span>
-          </div>
+        <PageHead title={greeting(Date.now(), profile?.name)} flames={flames}>
           <button className="gear" onClick={goSettings} aria-label="Einstellungen">
             <svg className="tab-icon" viewBox="0 0 24 24" aria-hidden="true">
               <circle cx="12" cy="12" r="3" />
@@ -150,12 +146,13 @@ export function Home({ goTraining, goSettings, goHabit, goSteps, goFood, openWor
               <circle cx="12" cy="12" r="6.5" />
             </svg>
           </button>
-        </div>
+        </PageHead>
         <button className="home-hit" onClick={goTraining} aria-label="Zum Training" />
       </section>
 
       <ParticleOrb content={orbContent(templates, sessions, Date.now())} openWorkout={openWorkout} goTraining={goTraining} />
 
+      <h2 className="section-head">Heute</h2>
       <TodayCard templates={templates} sessions={sessions} exercises={exercises} openWorkout={openWorkout} />
 
       <WeighPrompt accent={!sessions.some((s) => s.finishedAt == null)} />

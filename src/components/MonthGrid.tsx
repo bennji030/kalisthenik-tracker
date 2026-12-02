@@ -24,7 +24,8 @@ export function DayCell({ dayKey, status, today, selected, onSelect }: {
       aria-pressed={selected}
       onClick={() => onSelect(dayKey)}
     >
-      {d.getDate()}
+      <span className="day-num">{d.getDate()}</span>
+      <span className="day-mark" aria-hidden="true" />
     </button>
   );
 }

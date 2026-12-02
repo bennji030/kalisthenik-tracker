@@ -156,7 +156,7 @@ export function Habits({ templateCount, goHabit, goWeight, goSteps, goFood, goSe
   const trainDots = lastDayKeys(now).map((k) => (trained.has(k) ? 'dot dot-on' : cardio.has(k) ? 'dot dot-cardio' : 'dot'));
   return (
     <section>
-      <h2 className="habits-head">Gewohnheiten</h2>
+      <h2 className="section-head">Gewohnheiten</h2>
       <div className="cards cards-habits">
         <HabitCard
           title="Weigh-In" tab="weights" onOpen={goHabit}
