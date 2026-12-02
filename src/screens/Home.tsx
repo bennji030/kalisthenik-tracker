@@ -14,7 +14,6 @@ import { Habits } from '../components/Habits';
 import { CardioCheck } from '../components/CardioCheck';
 import { BodyMap } from '../components/BodyMap';
 import type { HabitKind } from './HabitMonths';
-import type { DayView } from './DayValues';
 
 /** Text links, Körper-Grafik rechts; ohne trainierte Muskeln nur der Text wie bisher. */
 function WithBody({ load, children }: { load: ReturnType<typeof muscleLoad>; children: ReactNode }) {
@@ -107,11 +106,11 @@ function TodayCard({ templates, sessions, exercises, openWorkout }: {
   );
 }
 
-export function Home({ goTraining, goSettings, goHabit, goDay, goFood, openWorkout, goWeight }: {
+export function Home({ goTraining, goSettings, goHabit, goSteps, goFood, openWorkout, goWeight }: {
   goTraining: () => void;
   goSettings: () => void;
   goHabit: (kind: HabitKind) => void;
-  goDay: (view: DayView) => void;
+  goSteps: () => void;
   goFood: () => void;
   openWorkout: (id: string) => void;
   goWeight: () => void;
@@ -163,7 +162,7 @@ export function Home({ goTraining, goSettings, goHabit, goDay, goFood, openWorko
 
       <WeighPrompt accent={!sessions.some((s) => s.finishedAt == null)} />
 
-      <Habits templateCount={strengthTemplates} goHabit={goHabit} goWeight={goWeight} goDay={goDay} goFood={goFood} goSettings={goSettings} />
+      <Habits templateCount={strengthTemplates} goHabit={goHabit} goWeight={goWeight} goSteps={goSteps} goFood={goFood} goSettings={goSettings} />
     </div>
   );
 }
