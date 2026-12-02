@@ -10,13 +10,12 @@ import { cardioOnly, cardioSummary, isCardioSession, strengthOnly } from '../car
 import { parseGoals } from '../dayValues';
 import { cardioWeeks, dayBars, weightWeek, weightWeekChange } from '../statsCharts';
 import { exerciseGroup, exerciseOrder, exerciseWindow, fmtChange, GROUPS, WINDOW, windowChange } from '../stats';
-import type { DayView } from './DayValues';
 import { fmtDate, fmtInt, fmtShortDate, summarizeSets, WEEKDAYS } from '../util';
 import { dayTs, fmtDelta, fmtWeight, isValidKg, rollingAverages, type WeightPoint } from '../weight';
 
 export type HistoryTab = 'training' | 'nutrition' | 'cardio' | 'sessions' | 'weight';
 
-export function History({ initialTab = 'training', goDay }: { initialTab?: HistoryTab; goDay: (v: DayView) => void }) {
+export function History({ initialTab = 'training', goFood }: { initialTab?: HistoryTab; goFood: () => void }) {
   const [tab, setTab] = useState<HistoryTab>(initialTab);
   const sessions = useLiveQuery(
     async () => (await db.sessions.toArray()).filter((s) => s.finishedAt).sort((a, b) => b.startedAt - a.startedAt),
@@ -50,7 +49,7 @@ export function History({ initialTab = 'training', goDay }: { initialTab?: Histo
         ? <TrainingStats sessions={strengthOnly(sessions)} exercises={exercises} templates={templates} openAll={() => setTab('sessions')} />
         : tab === 'cardio'
           ? <CardioList sessions={cardioOnly(sessions)} />
-          : <NutritionStats openWeight={() => setTab('weight')} goDay={goDay} />}
+          : <NutritionStats openWeight={() => setTab('weight')} goFood={goFood} />}
     </div>
   );
 }
@@ -174,7 +173,7 @@ function ExerciseDetail({ ex, sessions, back }: { ex: Exercise; sessions: Sessio
   );
 }
 
-function NutritionStats({ openWeight, goDay }: { openWeight: () => void; goDay: (v: DayView) => void }) {
+function NutritionStats({ openWeight, goFood }: { openWeight: () => void; goFood: () => void }) {
   const data = useLiveQuery(async () => ({
     weights: await db.weights.toArray(),
     days: await db.days.toArray(),
@@ -185,7 +184,7 @@ function NutritionStats({ openWeight, goDay }: { openWeight: () => void; goDay: 
   const win = weightWeek(data.weights, now);
   const change = weightWeekChange(win);
   const newest = win[win.length - 1];
-  const open = () => goDay('kcal');
+  const open = goFood;
   return (
     <div className="cards">
       <button className="card stat-card" onClick={openWeight}>

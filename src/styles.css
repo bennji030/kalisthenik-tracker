@@ -17,6 +17,9 @@
   --on-ok: #0b2117;
   --on-warn: #2b1d00;
   --cardio: #4fb3ff;
+  --protein: #ff5d5d;
+  --carbs: #3ecf8e;
+  --fat: #f5c542;
   --cardio-soft: rgba(79, 179, 255, 0.14);
   --on-cardio: #04223a;
   --on-accent-soft: #ff7a3d;
@@ -55,6 +58,9 @@
   --on-ok: #ffffff;
   --on-warn: #ffffff;
   --cardio: #0b6bb8;
+  --protein: #c62f2f;
+  --carbs: #167244;
+  --fat: #876300;
   --cardio-soft: rgba(11, 107, 184, 0.12);
   --on-cardio: #ffffff;
   --on-accent-soft: #a83b0b;
@@ -449,6 +455,7 @@ select { width: 100%; appearance: none; }
 .kcal-track, .kcal-fill { fill: none; stroke-width: 7; }
 .kcal-track { stroke: var(--line); }
 .kcal-fill { stroke: var(--accent); stroke-linecap: round; }
+.habit-protein { color: var(--protein); }
 .kcal-text { min-width: 0; line-height: 1.2; }
 .kcal-text .small { display: block; }
 
@@ -605,3 +612,31 @@ main.tab-in-prev { animation: tab-in-prev 0.2s ease-out; }
 @media (min-width: 700px) {
   .body-map { height: 190px; }
 }
+
+.food-gauge { display: block; width: 100%; max-width: 280px; margin: 0 auto; }
+.gauge-track, .gauge-fill { fill: none; stroke-width: 14; stroke-linecap: round; }
+.gauge-track { stroke: var(--card-2); }
+.gauge-fill { stroke: var(--accent); }
+.gauge-fill.over { stroke: var(--warn); }
+.gauge-mid { margin-top: -56px; text-align: center; font-variant-numeric: tabular-nums; }
+.gauge-num { display: block; font-size: 34px; font-weight: 700; line-height: 1.1; }
+.gauge-sides { display: flex; justify-content: space-between; margin-top: 12px; font-variant-numeric: tabular-nums; }
+.gauge-sides span { display: flex; flex-direction: column; }
+.gauge-sides b { font-size: 18px; }
+.gauge-sides span:last-child { text-align: right; }
+.macro { margin-top: 12px; font-variant-numeric: tabular-nums; }
+.macro-head { display: flex; justify-content: space-between; font-size: 14px; }
+.macro-track { height: 8px; border-radius: 4px; background: var(--card-2); margin-top: 4px; overflow: hidden; }
+.macro-fill { height: 100%; border-radius: 4px; }
+.macro-protein { background: var(--protein); }
+.macro-carbs { background: var(--carbs); }
+.macro-fat { background: var(--fat); }
+.food-week { display: flex; align-items: center; gap: 8px; }
+.food-week h2 { flex: 1; text-align: center; margin: 0; font-size: 16px; }
+.cal-btn:disabled { opacity: 0.3; }
+.avg-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 8px; text-align: center; font-variant-numeric: tabular-nums; }
+.avg-grid span { display: flex; flex-direction: column; font-size: 12px; color: var(--muted); }
+.avg-grid b { font-size: 17px; color: var(--text); }
+.avg-grid .avg-protein b { color: var(--protein); }
+.avg-grid .avg-carbs b { color: var(--carbs); }
+.avg-grid .avg-fat b { color: var(--fat); }
