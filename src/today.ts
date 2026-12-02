@@ -1,7 +1,8 @@
-import type { Slot, Template, WeightEntry } from './db';
+import type { Session, Slot, Template, WeightEntry } from './db';
+import { isCardio, isCardioSession } from './cardio';
 import { lastDayKeys } from './habits';
 import { WEEKDAYS_LONG, fmtShortDate } from './util';
-import { dayTs, rollingAverages } from './weight';
+import { dayKey, dayTs, rollingAverages } from './weight';
 
 /** Sekunden Arbeit pro Satz; die Pause nach dem letzten Satz zählt als Wechselzeit. */
 const SET_WORK_SEC = 45;
@@ -25,6 +26,45 @@ export function nextTraining(
     if (names.length) return { label: i === 1 ? 'Morgen' : WEEKDAYS_LONG[wd], names };
   }
   return null;
+}
+
+type OrbTemplate = Pick<Template, 'name' | 'weekdays' | 'order' | 'slots' | 'kind'>;
+type OrbSession = Pick<Session, 'id' | 'startedAt' | 'finishedAt' | 'kind'>;
+
+export type OrbAction<T> =
+  | { type: 'open'; sessionId: string }
+  | { type: 'start'; template: T }
+  | { type: 'training' };
+
+export interface OrbContent<T> { word: string; chip: string; action: OrbAction<T> }
+
+/** Wort, Chip und Ziel der Partikel-Kugel auf Home; gleiche Reihenfolge wie die Heute-Karte. */
+export function orbContent<T extends OrbTemplate>(templates: T[], sessions: OrbSession[], now: number): OrbContent<T> {
+  const active = sessions.find((s) => s.finishedAt == null);
+  if (active) return { word: 'Läuft', chip: 'Training fortsetzen ›', action: { type: 'open', sessionId: active.id } };
+
+  const next = nextTraining(templates, now);
+  const nextChip = !next ? 'Zum Training ›' : `Nächstes Training ${next.label === 'Morgen' ? 'morgen' : next.label} ›`;
+  const today = dayKey(now);
+  const doneToday = sessions.filter((s) => s.finishedAt != null && dayKey(s.startedAt) === today);
+  if (doneToday.some((s) => !isCardioSession(s))) return { word: 'Erledigt ✓', chip: nextChip, action: { type: 'training' } };
+
+  const wd = new Date(now).getDay();
+  const todays = templates.filter((t) => t.weekdays.includes(wd)).sort((a, b) => a.order - b.order);
+  const strength = todays.find((t) => !isCardio(t));
+  if (strength) {
+    const n = strength.slots.length;
+    const m = estimateMinutes(strength.slots);
+    return {
+      word: strength.name,
+      chip: `${n === 1 ? '1 Übung' : `${n} Übungen`}${m > 0 ? ` · ca. ${m} min` : ''} ›`,
+      action: { type: 'start', template: strength },
+    };
+  }
+  if (todays.length) {
+    return { word: 'Cardio', chip: doneToday.length ? 'Cardio erledigt ›' : 'Zum Training ›', action: { type: 'training' } };
+  }
+  return { word: 'Ruhetag', chip: nextChip, action: { type: 'training' } };
 }
 
 /** 7-Tage-Schnitt der letzten 30 Tage; der Schnitt nutzt auch ältere Einträge. */
