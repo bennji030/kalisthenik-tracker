@@ -5,8 +5,8 @@ import HealthKit
 // Achtung, ungetestet: ohne Mac geschrieben, nie kompiliert. Kompiliert und nachgebessert wird auf dem Mac
 // (native/README.md, Abschnitt 17).
 // Nur App-Target. Von src/native.ts als Plugin "HealthDays" aufgerufen.
-// Liest nur (nichts wird in Health geschrieben): Schritte, gegessene Kalorien, Protein, Aktiv- und Ruheenergie
-// als Tagessummen. Aktiv- und Ruheenergie gehen getrennt zurück, addiert wird in src/healthKit.ts.
+// Liest nur (nichts wird in Health geschrieben): Schritte, gegessene Kalorien, Protein, Kohlenhydrate, Fett, Aktiv- und
+// Ruheenergie als Tagessummen. Aktiv- und Ruheenergie gehen getrennt zurück, addiert wird in src/healthKit.ts.
 @objc(HealthDaysPlugin)
 public class HealthDaysPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "HealthDaysPlugin"
@@ -36,7 +36,7 @@ public class HealthDaysPlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
-    // since: "YYYY-MM-DD" (lokaler Tag). Antwort: { days: [{ date, steps?, kcal?, proteinG?, activeKcal?, basalKcal? }] }.
+    // since: "YYYY-MM-DD" (lokaler Tag). Antwort: { days: [{ date, steps?, kcal?, proteinG?, carbsG?, fatG?, activeKcal?, basalKcal? }] }.
     @objc func readDays(_ call: CAPPluginCall) {
         guard HKHealthStore.isHealthDataAvailable() else {
             call.reject(unavailable)
@@ -78,13 +78,15 @@ private let unavailable = "Apple Health ist auf diesem Gerät nicht verfügbar"
 
 // Der rawValue ist der Schlüssel in der Antwort an die App.
 private enum Metric: String, CaseIterable {
-    case steps, kcal, proteinG, activeKcal, basalKcal
+    case steps, kcal, proteinG, carbsG, fatG, activeKcal, basalKcal
 
     var type: HKQuantityType {
         switch self {
         case .steps: return HKQuantityType(.stepCount)
         case .kcal: return HKQuantityType(.dietaryEnergyConsumed)
         case .proteinG: return HKQuantityType(.dietaryProtein)
+        case .carbsG: return HKQuantityType(.dietaryCarbohydrates)
+        case .fatG: return HKQuantityType(.dietaryFatTotal)
         case .activeKcal: return HKQuantityType(.activeEnergyBurned)
         case .basalKcal: return HKQuantityType(.basalEnergyBurned)
         }
@@ -93,7 +95,7 @@ private enum Metric: String, CaseIterable {
     var unit: HKUnit {
         switch self {
         case .steps: return HKUnit.count()
-        case .proteinG: return HKUnit.gram()
+        case .proteinG, .carbsG, .fatG: return HKUnit.gram()
         case .kcal, .activeKcal, .basalKcal: return HKUnit.kilocalorie()
         }
     }

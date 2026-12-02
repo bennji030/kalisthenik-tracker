@@ -3,6 +3,8 @@ export interface DayValues {
   steps?: number;
   kcal?: number;
   proteinG?: number;
+  carbsG?: number;
+  fatG?: number;
 }
 
 export interface Day extends DayValues {

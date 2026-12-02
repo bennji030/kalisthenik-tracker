@@ -75,12 +75,14 @@ export interface WeightEntry {
   kg: number;
 }
 
-/** Schritte, Kalorien und Protein, ein Eintrag pro lokalem Kalendertag (YYYY-MM-DD). */
+/** Schritte, Kalorien, Protein, Kohlenhydrate und Fett, ein Eintrag pro lokalem Kalendertag (YYYY-MM-DD). */
 export interface DayValues {
   date: string;
   steps?: number;
   kcal?: number;
   proteinG?: number;
+  carbsG?: number; // Gramm
+  fatG?: number; // Gramm
   burnedKcal?: number; // verbraucht (Aktiv- + Ruheenergie), nur aus Apple Health
   source: 'manual' | 'health';
   updatedAt: number; // ms

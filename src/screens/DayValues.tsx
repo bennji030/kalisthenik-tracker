@@ -10,7 +10,8 @@ import { dayKey, dayTs } from '../weight';
 
 export type DayView = 'steps' | 'kcal';
 
-type Values = Record<DayField, number | null>;
+type EntryField = 'steps' | 'kcal' | 'proteinG';
+type Values = Record<EntryField, number | null>;
 
 const EMPTY: Values = { steps: null, kcal: null, proteinG: null };
 
@@ -151,6 +152,8 @@ function DayRow({ d }: { d: DayRowData }) {
     if (v.steps != null) next.steps = v.steps;
     if (v.kcal != null) next.kcal = v.kcal;
     if (v.proteinG != null) next.proteinG = v.proteinG;
+    if (d.carbsG != null) next.carbsG = d.carbsG;
+    if (d.fatG != null) next.fatG = d.fatG;
     if (d.burnedKcal != null) next.burnedKcal = d.burnedKcal;
     next.manual = nextManual(d, next);
     await db.days.put(next);
