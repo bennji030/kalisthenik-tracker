@@ -10,7 +10,8 @@ import { parseThemePref, type ThemePref } from '../theme';
 import { parseTrainingPrefs } from '../lockScreen';
 import { BackupSection } from './BackupSection';
 import { HealthSection } from './HealthSection';
-import { isValidKcalGoal, isValidProteinGoal, isValidStepsGoal, parseGoals, type Goals } from '../dayValues';
+import { isValidCarbsGoal, isValidFatGoal, isValidKcalGoal, isValidProteinGoal, isValidStepsGoal, parseGoals, type Goals } from '../dayValues';
+import { macroGoals } from '../nutrition';
 
 export function Settings({ toast, onBack, goHistory }: {
   toast: (m: string) => void;
@@ -140,6 +141,8 @@ function ProfileCard({ profile, goHistory }: { profile: Profile; goHistory: (tab
 const GOAL_FIELDS: { key: keyof Goals; label: string; valid: (n: unknown) => boolean; range: string }[] = [
   { key: 'kcal', label: 'Kalorienziel (kcal)', valid: isValidKcalGoal, range: '1000–6000 kcal' },
   { key: 'proteinG', label: 'Proteinziel (g)', valid: isValidProteinGoal, range: '20–400 g' },
+  { key: 'carbsG', label: 'Kohlenhydratziel (g)', valid: isValidCarbsGoal, range: '20–1000 g' },
+  { key: 'fatG', label: 'Fettziel (g)', valid: isValidFatGoal, range: '10–400 g' },
   { key: 'steps', label: 'Schrittziel', valid: isValidStepsGoal, range: '1000–50000 Schritte' },
 ];
 
@@ -150,7 +153,8 @@ function GoalFields() {
   // Neu aufbauen, damit ein geleertes Feld nach dem Verlassen wieder das geltende Ziel zeigt.
   const [rev, setRev] = useState<Partial<Record<keyof Goals, number>>>({});
   if (!stored) return null;
-  const goals = parseGoals(stored.value);
+  const parsed = parseGoals(stored.value);
+  const goals = { ...parsed, ...macroGoals(parsed) };
 
   const save = (key: keyof Goals, value: number | undefined) =>
     db.transaction('rw', db.meta, async () => {

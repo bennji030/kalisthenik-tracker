@@ -90,6 +90,8 @@ src/stats.ts        Statistik, Training: exerciseGroup() (Pull/Push/Skills/Sonst
 src/stats.test.ts   tests for it
 src/today.ts        Home cards: duration estimate, next training, 30-day weight trend
 src/today.test.ts   tests for it
+src/nutrition.ts     Essen tab, pure: macroGoals(), remaining(), weekAverages() (8 Wochen), weekAverage(), hasNutritionData()
+src/nutrition.test.ts tests for it (plus the carbs/fat goals in parseGoals)
 src/weight.ts        body weight: day keys, 7-entry rolling average, summary, backup validation
 src/weight.test.ts   tests for it
 src/dayValues.ts     steps/kcal/protein per day: validators, mergeDay(), stepsWeek(), goalProgress(), dayTrend(), isDayValuesList(), goals (parseGoals), manualFields()/nextManual()
@@ -110,7 +112,7 @@ src/theme.ts         theme preference (dark/light/system), applyTheme()
 src/util.ts          formatting helpers (German number/date format)
 src/profile.ts       Profile type (name, gender, height, birth date, body fat), validation, ageOn(); stored in meta key `profile`
 src/App.tsx          tab bar (Home, Training, Essen, Statistik; floating pill with icons only on the phone, top bar with icon + label on wide screens), toast; swipe left/right switches tabs (not from the left edge, the calendar or horizontal scrollers; off in workout, subpages, inputs and confirms, and via `data-no-swipe` in sheets and on drag handles); Settings opens from the gear on Home
-src/screens/         Home (overview + weigh-in prompt; today card with the body graphic of today's muscles; habit cards Weigh-In, Trainings, Schritte heute, Kalorien heute, Gewicht), Training (week calendar that expands to a month, plus the selected day's card; swipe gestures: pull down/up = month/week, swipe left/right = next/previous week or month, not from the left edge, vertical while the calendar top is visible; grab handle below the calendar; finished trainings and cardio entries in the selected day's card can be deleted with an inline confirm; below the day cards two tiles: "Training eintragen" (other days only) and "Trainingsplan", which opens the plan editor as a subpage), Food (Essen tab, read-only: today's kcal/protein against the goals, last 7 days), Workout (the active set, first open or last focused, has a −/+ line: reps 1, kg = slot increment or 2,5, seconds 5, never below 0), HabitMonths (month tiles for Trainings/Weigh-In, opened from the Home cards), DayValues (Schritte & Kalorien: entry, 30-day curve, editable list; opened from the Schritte/Kalorien cards), History (Statistik: Training with per-exercise cards grouped Pull/Push/Skills/Sonstiges, Alle Trainings, Ernährung with cards Körpergewicht (last 7 days), Kalorien and Protein (bars with goal line, Kalorien with a muted line for burned kcal when a day has `burnedKcal`, tap → Schritte & Kalorien) and a weight subpage (curve + editable list), Cardio with "Cardio pro Woche" (8 weeks) plus the list), PlanEditor (Training subpage "Trainingsplan" with Zurück: day cards; the drag handle reorders exercises and saves at once; tap an exercise = slot sheet with explanations and "Nächstes Mal" preview; tap the day header = day sheet; exercise list with muscle groups), Settings (profile, Darstellung, Training, Apple Health + Daten & Backup), HealthSection (server address, key, shortcut name, Verbindung testen, status, setup guide; in the native app instead: „Zugriff auf Apple Health erlauben“ button + status), BackupSection (export, import, "Alle Daten löschen" with a two-step inline confirm)
+src/screens/         Home (overview + weigh-in prompt; today card with the body graphic of today's muscles; habit cards Weigh-In, Trainings, Schritte heute, Kalorien heute (tap → Essen tab), Gewicht), Training (week calendar that expands to a month, plus the selected day's card; swipe gestures: pull down/up = month/week, swipe left/right = next/previous week or month, not from the left edge, vertical while the calendar top is visible; grab handle below the calendar; finished trainings and cardio entries in the selected day's card can be deleted with an inline confirm; below the day cards two tiles: "Training eintragen" (other days only) and "Trainingsplan", which opens the plan editor as a subpage), Food (Essen tab, read-only, no inputs: Mo–So week strip with arrows, no swipe; Übersicht with a semicircle gauge (übrig/drüber) and macro bars Protein/Kohlenhydrate/Fett; "verbraucht … · Bilanz" line; Verlauf 7 Tage / 8 Wochen with Kalorien and Protein bar charts and "Durchschnitt dieser Woche"; empty state with "Apple Health einrichten" when no nutrition data exists), Workout (the active set, first open or last focused, has a −/+ line: reps 1, kg = slot increment or 2,5, seconds 5, never below 0), HabitMonths (month tiles for Trainings/Weigh-In, opened from the Home cards), DayValues (Schritte & Kalorien: steps entry only, 30-day curve, editable list that keeps kcal/protein; opened from the Schritte card), History (Statistik: Training with per-exercise cards grouped Pull/Push/Skills/Sonstiges, Alle Trainings, Ernährung with cards Körpergewicht (last 7 days), Kalorien and Protein (bars with goal line, Kalorien with a muted line for burned kcal when a day has `burnedKcal`, tap → Essen tab) and a weight subpage (curve + editable list), Cardio with "Cardio pro Woche" (8 weeks) plus the list), PlanEditor (Training subpage "Trainingsplan" with Zurück: day cards; the drag handle reorders exercises and saves at once; tap an exercise = slot sheet with explanations and "Nächstes Mal" preview; tap the day header = day sheet; exercise list with muscle groups), Settings (profile, Darstellung, Training, Apple Health + Daten & Backup), HealthSection (server address, key, shortcut name, Verbindung testen, status, setup guide; in the native app instead: „Zugriff auf Apple Health erlauben“ button + status), BackupSection (export, import, "Alle Daten löschen" with a two-step inline confirm)
 src/components/      NumInput, RestTimer, LineChart (hand-written SVG; optional per-point value/date labels), BarChart (hand-written SVG bars with optional goal line and optional second series as a line), Habits (Home habit cards; „Kalorien heute“ shows „verbraucht … kcal · Bilanz …“ when today has `burnedKcal`), Weight (Home card, stats), MonthGrid (month calendar, props only, no db), SessionLog (exercise/sets log shared by Statistik and Training), CardioCheck (check off a cardio day: optional minutes and note, shared by Home and Training), Sheet (bottom sheet on the phone, centred panel on wide screens; closes only through its buttons), BodyMap (detailed front/back muscle map on the Home today card, props only)
 src/bodyRegions.ts   mapping of our 13 muscle groups to body-map region ids, muscleOfRegion()
 src/bodyRegions.test.ts tests for it
@@ -167,7 +169,7 @@ Base path is `/kalisthenik-tracker/` (GitHub Pages), set in `vite.config.ts`.
   optional `steps`/`kcal`/`proteinG`, `source` `manual`|`health` and `updatedAt`, plus
   optional `burnedKcal` (active + basal energy; Health only, never entered by hand, kept
   on manual edits; Bilanz = kcal − burnedKcal) and optional `carbsG`/`fatG` (grams; from
-  Health or a backup only for now, kept on manual edits, not displayed yet).
+  Health or a backup, displayed on the Essen tab). kcal, protein, carbs and fat are never entered by hand.
   Apple Health sync: the meta key `health` holds `{ url, token, shortcut }` plus the optional
   flag `healthKit: true` (set after „Zugriff auf Apple Health erlauben“ in the native app), `healthStatus`
   holds `{ lastSync, error }`. The app fetches the last 30 days from the server once
@@ -179,9 +181,10 @@ Base path is `/kalisthenik-tracker/` (GitHub Pages), set in `vite.config.ts`.
   yesterday. The native app never uses the server: with the `HealthDays` plugin and the
   `healthKit` flag it reads the last 30 days from HealthKit under the same throttle and
   manual rules (no delete step). Sync errors show only in Settings → Apple Health, never on Home. Goals live in the meta key `goals` (defaults 2200 kcal /
-  160 g protein / 8000 steps, set under Einstellungen → Profil). Entry, curve and
-  history with edit/delete are on the DayValues subpage, opened from the Home cards
-  "Schritte heute" and "Kalorien heute".
+  160 g protein / 8000 steps, set under Einstellungen → Profil; optional `carbsG`/`fatG`
+  goals, default fat = 25 % of goal kcal / 9 and carbs = rest / 4, see `macroGoals()`). Steps entry, curve and
+  history with edit/delete are on the DayValues subpage, opened from the Home card
+  "Schritte heute".
 - Muscles: exercises have an optional `muscles` list (13 groups in `muscles.ts`,
   read only through `parseMuscles()`). Defaults by exercise name are written once
   behind the meta flag `muscleDefaults` (import does not set it). The Home "today"
@@ -195,7 +198,7 @@ Base path is `/kalisthenik-tracker/` (GitHub Pages), set in `vite.config.ts`.
 
 ## Design
 
-Dark, calm, iOS-like: system font, cards on `--bg`, one accent `--accent`
+Dark, calm, iOS-like: system font, cards on `--bg`, one accent `--accent`, macro colours `--protein`, `--carbs`, `--fat`
 (orange), `--ok` green for done, `--warn` amber for missed. Big touch targets
 (44px+), numeric keypads (`inputMode`), safe-area insets, tabular numbers.
 Use the tokens on `:root` in `styles.css`; no hard-coded colours. The app is
