@@ -64,7 +64,7 @@
   --body-muscle: #d3d8e0;
   --body-mid: #e98a5c;
   --bar-bg: rgba(242, 242, 247, 0.92);
-  --tab-on: #d4d4dc;
+  --tab-on: #cbcbd4;
   --scrim: rgba(0, 0, 0, 0.4);
   --shadow-lg: 0 10px 30px rgba(0, 0, 0, 0.18);
   --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.14);
@@ -390,7 +390,7 @@ select { width: 100%; appearance: none; }
 
 /* Navigation */
 .tabbar {
-  position: fixed; bottom: calc(var(--safe-bottom) + 12px); left: 16px; right: 16px; margin: 0 auto; max-width: 400px;
+  position: fixed; z-index: 10; bottom: calc(var(--safe-bottom) + 12px); left: 16px; right: 16px; margin: 0 auto; max-width: 400px;
   display: flex; justify-content: space-between; gap: 4px;
   background: var(--bar-bg); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
   border: 1px solid var(--line); border-radius: 999px; box-shadow: var(--shadow-md);
