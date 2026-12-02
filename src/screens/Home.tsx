@@ -2,17 +2,17 @@ import { useState, type ReactNode } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, getMeta, type Exercise, type Session, type Template } from '../db';
 import { startSession } from '../sessions';
-import { estimateMinutes, nextTraining } from '../today';
+import { estimateMinutes, nextTraining, orbContent } from '../today';
 import { dayKey } from '../weight';
 import { parseProfile } from '../profile';
 import { streak } from '../streak';
 import { cardioSummary, isCardio, isCardioSession, strengthOnly } from '../cardio';
 import { muscleLoad } from '../muscles';
-import { fmtDate } from '../util';
 import { WeighPrompt } from '../components/Weight';
 import { Habits } from '../components/Habits';
 import { CardioCheck } from '../components/CardioCheck';
 import { BodyMap } from '../components/BodyMap';
+import { ParticleOrb } from '../components/ParticleOrb';
 import type { HabitKind } from './HabitMonths';
 
 /** Text links, Körper-Grafik rechts; ohne trainierte Muskeln nur der Text wie bisher. */
@@ -127,8 +127,6 @@ export function Home({ goTraining, goSettings, goHabit, goSteps, goFood, openWor
   const strength = strengthOnly(finished);
   const strengthTemplates = strengthOnly(templates).length;
   const flames = streak(strength, strengthTemplates, Date.now());
-  const now = Date.now();
-  const week = strength.filter((s) => s.startedAt <= now && now - s.startedAt < 7 * 864e5).length;
 
   return (
     <div className="screen">
@@ -153,10 +151,10 @@ export function Home({ goTraining, goSettings, goHabit, goSteps, goFood, openWor
             </svg>
           </button>
         </div>
-        <p className="muted small">{fmtDate(Date.now(), true)}</p>
-        <p className="muted small">{week} Training{week === 1 ? '' : 's'} in den letzten 7 Tagen</p>
         <button className="home-hit" onClick={goTraining} aria-label="Zum Training" />
       </section>
+
+      <ParticleOrb content={orbContent(templates, sessions, Date.now())} openWorkout={openWorkout} goTraining={goTraining} />
 
       <TodayCard templates={templates} sessions={sessions} exercises={exercises} openWorkout={openWorkout} />
 

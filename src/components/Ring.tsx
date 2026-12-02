@@ -11,10 +11,10 @@ export function Ring({ parts, children }: { parts: RingPart[]; children: ReactNo
   return (
     <div className="ring">
       <svg viewBox="0 0 100 100" aria-hidden="true">
-        <circle cx="50" cy="50" r="42" className="ring-track" />
+        <circle cx="50" cy="50" r="45" className="ring-track" />
         {parts.filter((p) => p.length > 0).map((p) => (
           <circle
-            key={p.tone} cx="50" cy="50" r="42" pathLength={100} className={`ring-seg ring-${p.tone}`}
+            key={p.tone} cx="50" cy="50" r="45" pathLength={100} className={`ring-seg ring-${p.tone}`}
             strokeDasharray={`${p.length * 100} 100`} transform={`rotate(${-90 + p.start * 360} 50 50)`}
           />
         ))}
