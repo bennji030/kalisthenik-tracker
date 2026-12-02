@@ -107,11 +107,12 @@ function TodayCard({ templates, sessions, exercises, openWorkout }: {
   );
 }
 
-export function Home({ goTraining, goSettings, goHabit, goDay, openWorkout, goWeight }: {
+export function Home({ goTraining, goSettings, goHabit, goDay, goFood, openWorkout, goWeight }: {
   goTraining: () => void;
   goSettings: () => void;
   goHabit: (kind: HabitKind) => void;
   goDay: (view: DayView) => void;
+  goFood: () => void;
   openWorkout: (id: string) => void;
   goWeight: () => void;
 }) {
@@ -170,7 +171,7 @@ export function Home({ goTraining, goSettings, goHabit, goDay, openWorkout, goWe
         </button>
       )}
 
-      <Habits templateCount={strengthTemplates} goHabit={goHabit} goWeight={goWeight} goDay={goDay} goSettings={goSettings} />
+      <Habits templateCount={strengthTemplates} goHabit={goHabit} goWeight={goWeight} goDay={goDay} goFood={goFood} goSettings={goSettings} />
     </div>
   );
 }

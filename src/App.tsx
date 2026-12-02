@@ -99,28 +99,26 @@ export function App() {
         ) : tab === 'home' && habitView ? (
           <HabitMonths kind={habitView} onBack={() => { setHabitView(null); window.scrollTo(0, 0); }} goHistory={goHistory} />
         ) : tab === 'home' && dayView ? (
-          <DayValues view={dayView} toast={toast} onBack={() => { setDayView(null); window.scrollTo(0, 0); }} />
+          <DayValues toast={toast} onBack={() => { setDayView(null); window.scrollTo(0, 0); }} />
         ) : tab === 'home' ? (
           <Home goTraining={() => go('training')} goSettings={openSettings} goHabit={(k) => { setHabitView(k); window.scrollTo(0, 0); }}
-            goDay={(v) => { setDayView(v); window.scrollTo(0, 0); }}
+            goDay={(v) => { setDayView(v); window.scrollTo(0, 0); }} goFood={() => go('food')}
             openWorkout={(id) => { setWorkoutId(id); window.scrollTo(0, 0); }} goWeight={() => goHistory('weight')} />
         ) : tab === 'training' && planOpen ? (
           <PlanScreen onBack={() => { setPlanOpen(false); window.scrollTo(0, 0); }} />
         ) : tab === 'training' ? (
           <Training onOpen={(id) => { setWorkoutId(id); window.scrollTo(0, 0); }} onPlan={() => { setPlanOpen(true); window.scrollTo(0, 0); }} />
         ) : tab === 'food' ? (
-          <Food />
-        ) : tab === 'history' && dayView ? (
-          <DayValues view={dayView} toast={toast} onBack={() => { setDayView(null); window.scrollTo(0, 0); }} />
+          <Food goSettings={openSettings} />
         ) : tab === 'history' ? (
-          <History initialTab={historyTab} goDay={(v) => { setHistoryTab('nutrition'); setDayView(v); window.scrollTo(0, 0); }} />
+          <History initialTab={historyTab} goFood={() => go('food')} />
         ) : null}
       </main>
       {!workoutId && (
         <nav className="tabbar">
           {TAB_ORDER.map((t) => (
             <button key={t} aria-label={LABELS[t]} aria-current={tab === t ? 'page' : undefined}
-              className={tab === t ? ((t === 'home' && (settings || habitView || dayView)) || (t === 'history' && dayView) || (t === 'training' && planOpen) ? 'sub' : 'on') : ''} onClick={() => go(t)}>
+              className={tab === t ? ((t === 'home' && (settings || habitView || dayView)) || (t === 'training' && planOpen) ? 'sub' : 'on') : ''} onClick={() => go(t)}>
               <svg className="tab-icon" viewBox="0 0 24 24" aria-hidden="true">{ICONS[t]}</svg>
               <span>{LABELS[t]}</span>
             </button>
