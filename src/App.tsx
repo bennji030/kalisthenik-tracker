@@ -17,7 +17,7 @@ import { Food } from './screens/Food';
 import { PlanScreen } from './screens/PlanEditor';
 import { HabitMonths, type HabitKind } from './screens/HabitMonths';
 import { Settings } from './screens/Settings';
-import { DayValues, type DayView } from './screens/DayValues';
+import { Steps } from './screens/Steps';
 
 type Tab = TabId;
 
@@ -37,7 +37,7 @@ export function App() {
   const [settings, setSettings] = useState(false);
   const [workoutId, setWorkoutId] = useState<string | null>(null);
   const [habitView, setHabitView] = useState<HabitKind | null>(null);
-  const [dayView, setDayView] = useState<DayView | null>(null);
+  const [stepsOpen, setStepsOpen] = useState(false);
   const [planOpen, setPlanOpen] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const mainRef = useRef<HTMLElement>(null);
@@ -76,7 +76,7 @@ export function App() {
     setTimeout(() => setToastMsg(null), 2600);
   };
 
-  const swipeActive = ready && !workoutId && !settings && !habitView && !dayView && !planOpen;
+  const swipeActive = ready && !workoutId && !settings && !habitView && !stepsOpen && !planOpen;
   useTabSwipe(mainRef, swipeActive, (dir) => adjacentTab(TAB_ORDER, tab, dir) !== null, (dir) => {
     const next = adjacentTab(TAB_ORDER, tab, dir);
     if (next) go(next);
@@ -84,7 +84,7 @@ export function App() {
 
   if (!ready) return null;
 
-  const go = (t: Tab) => { setWorkoutId(null); setSettings(false); setHabitView(null); setDayView(null); setPlanOpen(false); setHistoryTab('training'); setTab(t); window.scrollTo(0, 0); };
+  const go = (t: Tab) => { setWorkoutId(null); setSettings(false); setHabitView(null); setStepsOpen(false); setPlanOpen(false); setHistoryTab('training'); setTab(t); window.scrollTo(0, 0); };
 
   const openSettings = () => { setSettings(true); window.scrollTo(0, 0); };
   const goHistory = (t: HistoryTab) => { go('history'); setHistoryTab(t); };
@@ -98,11 +98,11 @@ export function App() {
           <Settings toast={toast} onBack={() => go('home')} goHistory={goHistory} />
         ) : tab === 'home' && habitView ? (
           <HabitMonths kind={habitView} onBack={() => { setHabitView(null); window.scrollTo(0, 0); }} goHistory={goHistory} />
-        ) : tab === 'home' && dayView ? (
-          <DayValues toast={toast} onBack={() => { setDayView(null); window.scrollTo(0, 0); }} />
+        ) : tab === 'home' && stepsOpen ? (
+          <Steps onBack={() => { setStepsOpen(false); window.scrollTo(0, 0); }} />
         ) : tab === 'home' ? (
           <Home goTraining={() => go('training')} goSettings={openSettings} goHabit={(k) => { setHabitView(k); window.scrollTo(0, 0); }}
-            goDay={(v) => { setDayView(v); window.scrollTo(0, 0); }} goFood={() => go('food')}
+            goSteps={() => { setStepsOpen(true); window.scrollTo(0, 0); }} goFood={() => go('food')}
             openWorkout={(id) => { setWorkoutId(id); window.scrollTo(0, 0); }} goWeight={() => goHistory('weight')} />
         ) : tab === 'training' && planOpen ? (
           <PlanScreen onBack={() => { setPlanOpen(false); window.scrollTo(0, 0); }} />
@@ -118,7 +118,7 @@ export function App() {
         <nav className="tabbar">
           {TAB_ORDER.map((t) => (
             <button key={t} aria-label={LABELS[t]} aria-current={tab === t ? 'page' : undefined}
-              className={tab === t ? ((t === 'home' && (settings || habitView || dayView)) || (t === 'training' && planOpen) ? 'sub' : 'on') : ''} onClick={() => go(t)}>
+              className={tab === t ? ((t === 'home' && (settings || habitView || stepsOpen)) || (t === 'training' && planOpen) ? 'sub' : 'on') : ''} onClick={() => go(t)}>
               <svg className="tab-icon" viewBox="0 0 24 24" aria-hidden="true">{ICONS[t]}</svg>
               <span>{LABELS[t]}</span>
             </button>

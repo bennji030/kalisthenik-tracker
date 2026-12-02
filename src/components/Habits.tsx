@@ -2,15 +2,16 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db, getMeta, type DayValues } from '../db';
 import { dotGrid, lastDayKeys, sessionDayKeys, weekSessionCount } from '../habits';
 import { WeightCard } from './Weight';
+import { Ring } from './Ring';
+import { macroSegments, stepsDays } from '../steps';
 import { cardioOnly, strengthOnly } from '../cardio';
-import { goalProgress, parseGoals, stepsWeek, type Goals } from '../dayValues';
+import { goalProgress, parseGoals, type Goals } from '../dayValues';
 import { fmtBalance, kcalBalance } from '../healthKit';
 import { fmtInt } from '../util';
 import { dayKey } from '../weight';
 import { isConfigured, parseHealthConfig, shortcutUrl } from '../health';
 import { forceNextSync } from '../healthSync';
 import type { HabitKind } from '../screens/HabitMonths';
-import type { DayView } from '../screens/DayValues';
 
 function HabitCard({ title, dots, count, target, tab, onOpen }: {
   title: string;
@@ -68,31 +69,20 @@ function StepsCard({ days, goals, now, shortcut, onOpen, goSettings }: {
   onOpen: () => void;
   goSettings: () => void;
 }) {
-  const week = stepsWeek(days, now);
-  const steps = week[week.length - 1].steps;
+  const steps = stepsDays(days, 1, now)[0].steps;
+  const fill = goalProgress(steps, goals.steps);
   return (
     <section className="habit">
       <div className="habit-title">Schritte heute</div>
-      {steps != null ? (
-        <div className="habit-count">
-          <span className="habit-num">{fmtInt(steps)}</span> <span className="muted small">/ {fmtInt(goals.steps)}</span>
-        </div>
-      ) : (
-        <p className="muted small">Noch keine Schritte</p>
-      )}
+      <Ring parts={[{ tone: fill >= 1 ? 'ok' : 'kcal', start: 0, length: fill }]}>
+        <span className="ring-num">{steps != null ? fmtInt(steps) : '–'}</span>
+        <span className="muted ring-sub">von {fmtInt(goals.steps)}</span>
+      </Ring>
       {shortcut != null ? <RefreshButton shortcut={shortcut} /> : steps == null && <SetupButton goSettings={goSettings} />}
-      <div className="step-bars" aria-hidden="true">
-        {week.map((d) => {
-          const p = goalProgress(d.steps, goals.steps);
-          const cls = d.steps == null ? 'step-bar step-bar-none' : p >= 1 ? 'step-bar step-bar-ok' : 'step-bar';
-          return <span key={d.date} className={cls} style={d.steps == null ? undefined : { height: `${Math.max(p * 100, 4)}%` }} />;
-        })}
-      </div>
-      <div className="muted small">Letzte 7 Tage</div>
       <button
         className="habit-hit"
         onClick={onOpen}
-        aria-label={steps != null ? `Schritte heute: ${fmtInt(steps)} von ${fmtInt(goals.steps)}, Verlauf öffnen` : 'Schritte heute: noch keine, Verlauf öffnen'}
+        aria-label={steps != null ? `Schritte heute: ${fmtInt(steps)} von ${fmtInt(goals.steps)}, Schritte öffnen` : 'Schritte heute: noch keine, Schritte öffnen'}
       />
     </section>
   );
@@ -107,8 +97,8 @@ function KcalCard({ today, goals, onOpen, goSettings }: {
   const kcal = today?.kcal ?? null;
   const protein = today?.proteinG ?? null;
   const empty = kcal == null && protein == null;
-  const R = 22, C = 2 * Math.PI * R;
-  const fill = goalProgress(kcal, goals.kcal);
+  const carbs = today?.carbsG ?? null;
+  const fat = today?.fatG ?? null;
   const show = (n: number | null) => (n == null ? '–' : fmtInt(n));
   const bal = kcalBalance(today);
   const burned = bal && `verbraucht ${fmtInt(bal.burned)} kcal`;
@@ -124,15 +114,10 @@ function KcalCard({ today, goals, onOpen, goSettings }: {
         </>
       ) : (
         <>
-          <div className="kcal-row">
-            <svg className="kcal-ring" viewBox="0 0 56 56" aria-hidden="true">
-              <circle cx="28" cy="28" r={R} className="kcal-track" />
-              {fill > 0 && <circle cx="28" cy="28" r={R} className="kcal-fill" strokeDasharray={`${fill * C} ${C}`} transform="rotate(-90 28 28)" />}
-            </svg>
-            <div className="kcal-text">
-              <span className="habit-num">{show(kcal)}</span> <span className="muted small">/ {fmtInt(goals.kcal)} kcal</span>
-            </div>
-          </div>
+          <Ring parts={macroSegments(today, goals.kcal)}>
+            <span className="ring-num">{show(kcal)}</span>
+            <span className="muted ring-sub">von {fmtInt(goals.kcal)}</span>
+          </Ring>
           <div className="small">Protein <b className="habit-val habit-protein">{show(protein)}</b> <span className="muted">/ {fmtInt(goals.proteinG)} g</span></div>
         </>
       )}
@@ -142,17 +127,17 @@ function KcalCard({ today, goals, onOpen, goSettings }: {
         onClick={onOpen}
         aria-label={empty
           ? `Kalorien heute: noch keine${said}, Essen öffnen`
-          : `Kalorien heute: ${show(kcal)} von ${fmtInt(goals.kcal)} kcal, Protein ${show(protein)} von ${fmtInt(goals.proteinG)} g${said}, Essen öffnen`}
+          : `Kalorien heute: ${show(kcal)} von ${fmtInt(goals.kcal)} kcal, Protein ${show(protein)} von ${fmtInt(goals.proteinG)} g, Kohlenhydrate ${show(carbs)} g, Fett ${show(fat)} g${said}, Essen öffnen`}
       />
     </section>
   );
 }
 
-export function Habits({ templateCount, goHabit, goWeight, goDay, goFood, goSettings }: {
+export function Habits({ templateCount, goHabit, goWeight, goSteps, goFood, goSettings }: {
   templateCount: number;
   goHabit: (kind: HabitKind) => void;
   goWeight: () => void;
-  goDay: (view: DayView) => void;
+  goSteps: () => void;
   goFood: () => void;
   goSettings: () => void;
 }) {
@@ -181,7 +166,7 @@ export function Habits({ templateCount, goHabit, goWeight, goDay, goFood, goSett
           title="Trainings" tab="sessions" onOpen={goHabit}
           dots={trainDots} count={weekSessionCount(strength, now)} target={templateCount}
         />
-        <StepsCard days={days} goals={goals} now={now} shortcut={isConfigured(health) ? health.shortcut : null} onOpen={() => goDay('steps')} goSettings={goSettings} />
+        <StepsCard days={days} goals={goals} now={now} shortcut={isConfigured(health) ? health.shortcut : null} onOpen={goSteps} goSettings={goSettings} />
         <KcalCard today={days.find((d) => d.date === dayKey(now))} goals={goals} onOpen={goFood} goSettings={goSettings} />
         <WeightCard entries={weights} onOpen={goWeight} />
       </div>

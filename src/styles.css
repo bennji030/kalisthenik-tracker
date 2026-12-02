@@ -454,25 +454,30 @@ select { width: 100%; appearance: none; }
 .habit-bar > span { display: block; height: 100%; background: var(--accent); transition: width 0.25s ease; }
 .habit-val { font-variant-numeric: tabular-nums; }
 .habit-setup { position: relative; z-index: 1; align-self: flex-start; min-height: 44px; margin-top: 4px; padding-inline: 8px; }
-.step-bars { display: flex; align-items: flex-end; gap: 4px; height: 44px; margin: 8px 0 2px; }
-.step-bar { flex: 1; min-height: 3px; border-radius: 3px; background: var(--accent); }
-.step-bar-ok { background: var(--ok); }
-.step-bar-none { height: 3px; background: var(--tile-off); }
-.kcal-row { display: flex; align-items: center; gap: 10px; min-width: 0; margin: 4px 0; }
-.kcal-ring { flex: none; width: 52px; height: 52px; }
-.kcal-track, .kcal-fill { fill: none; stroke-width: 7; }
-.kcal-track { stroke: var(--line); }
-.kcal-fill { stroke: var(--accent); stroke-linecap: round; }
+.ring { position: relative; width: 96px; height: 96px; margin: 6px 0; }
+.ring svg { display: block; width: 100%; height: 100%; }
+.ring-track, .ring-seg { fill: none; stroke-width: 7; }
+.ring-track { stroke: var(--line); }
+.ring-seg { animation: ring-grow 0.6s ease-out; }
+@keyframes ring-grow { from { stroke-dasharray: 0 100; } }
+.ring-kcal { stroke: var(--accent); }
+.ring-ok { stroke: var(--ok); }
+.ring-protein { stroke: var(--protein); }
+.ring-carbs { stroke: var(--carbs); }
+.ring-fat { stroke: var(--fat); }
+.ring-mid { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; white-space: nowrap; }
+.ring-num { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ring-sub { font-size: 11px; font-variant-numeric: tabular-nums; }
 .habit-protein { color: var(--protein); }
-.kcal-text { min-width: 0; line-height: 1.2; }
-.kcal-text .small { display: block; }
 
-/* Schritte & Kalorien (Unterseite) */
-.day-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.list > li > button.day-row { align-items: baseline; gap: 12px; }
-.day-row > span:first-child { flex: none; }
-.day-sum { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
-.day-edit .btn { min-height: 44px; }
+/* Schritte (Unterseite) */
+.steps-today { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.steps-big { font-size: 34px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.steps-ok { color: var(--ok); font-weight: 700; }
+.steps-stats { display: flex; justify-content: space-between; gap: 12px; margin-top: 8px; }
+.steps-stats b { color: var(--text); display: block; font-size: 20px; font-variant-numeric: tabular-nums; }
+.steps-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 12px 14px; }
+.steps-row > span:last-child { color: var(--muted); font-variant-numeric: tabular-nums; }
 
 /* Monatskacheln (Habit-Unterseite) */
 .link-btn { align-self: flex-start; padding-left: 0; }
@@ -539,6 +544,7 @@ main.tab-in-prev { animation: tab-in-prev 0.2s ease-out; }
 .day-done.day-sel, .day-cardio.day-sel { border-color: var(--text); }
 @media (prefers-reduced-motion: reduce) {
   .cal-month, .cal-week { animation: none; }
+  .ring-seg { animation: none; }
   .cal-toggle svg { transition: none; }
   .cal-settle, .cal-settle .cal-rows, .cal-settle .cal-week, .cal-settle .cal-month { transition: none; }
   main.tab-settle { transition: none; }

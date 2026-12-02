@@ -228,7 +228,7 @@ function DayBarCard({ title, unit, field, hint, days, goal, now, open }: {
         </span>
       </span>
       {bars.every((b) => b.value === null) && !line
-        ? <p className="muted small">{hint} in den letzten 7 Tagen. Tippen zum Eintragen.</p>
+        ? <p className="muted small">{hint} in den letzten 7 Tagen.</p>
         : <BarChart label={`${title} der letzten 7 Tage in ${unit}${line ? ', Linie: verbrauchte Kalorien' : ''}`} goal={goal} line={line} fmt={fmtInt} bars={bars.map((b) => ({ label: WEEKDAYS[new Date(dayTs(b.date)).getDay()], value: b.value }))} />}
     </button>
   );
