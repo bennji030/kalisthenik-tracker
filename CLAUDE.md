@@ -56,10 +56,11 @@ src/monthTiles.ts    month list, per-month counts and summary text for the Home 
 src/monthTiles.test.ts tests for it
 src/calendar.ts      week/month day keys, dayStatus() (done/open/missed/none/cardio/cardio-open), plannedWeekdays()
 src/calendar.test.ts tests for it
-src/calendarGesture.ts pure swipe decisions for the Training calendar (axis, edge, settle, shiftWeek; tunable touch thresholds `TOUCH_*`, `TOP_SLACK`; verticalEdge() = blocked vertical pull, edgeEntered() = "just reached the limit" for the edge pulse)
+src/calendarGesture.ts pure swipe decisions for the Training calendar (axis, edge, settle, shiftWeek; tunable touch thresholds `TOUCH_*`, `TOP_SLACK`; verticalEdge() = blocked vertical pull, edgeEntered() = "just reached the limit" for the edge pulse, blockScroll() = when the calendar claims the touch so the page does not scroll)
 src/calendarGesture.test.ts tests for it
 src/calendarGestureTouch.test.ts tests for the touch variants
-src/useCalendarGesture.ts touch wiring (React hook) for those gestures
+src/calendarScroll.test.ts  tests for blockScroll()
+src/useCalendarGesture.ts touch wiring (React hook) for those gestures; a non-passive `touchmove` sits on `.cal` from mount, so the moves can be cancelled
 src/tabSwipe.ts      pure decisions for swiping between tabs (TAB_ORDER = the tab order Home, Training, Essen, Statistik, adjacentTab, swipeStep, rubberBand, `RUBBER_EDGE`, rubberAtEdge())
 src/tabSwipe.test.ts tests for it
 src/tabOrder.test.ts tests for TAB_ORDER and adjacentTab over it
