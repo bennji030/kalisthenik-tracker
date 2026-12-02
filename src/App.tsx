@@ -6,28 +6,28 @@ import { seedIfEmpty } from './seed';
 import { ensureCardioDayInDb } from './cardio';
 import { ensureMuscleDefaultsInDb } from './muscles';
 import { activeSession } from './sessions';
-import { adjacentTab } from './tabSwipe';
+import { adjacentTab, TAB_ORDER, type TabId } from './tabSwipe';
 import { useTabSwipe } from './useTabSwipe';
 import { useHealthSync } from './useHealthSync';
 import { Home } from './screens/Home';
 import { Training } from './screens/Training';
 import { Workout } from './screens/Workout';
 import { History, type HistoryTab } from './screens/History';
+import { Food } from './screens/Food';
 import { PlanScreen } from './screens/PlanEditor';
 import { HabitMonths, type HabitKind } from './screens/HabitMonths';
 import { Settings } from './screens/Settings';
 import { DayValues, type DayView } from './screens/DayValues';
 
-type Tab = 'home' | 'training' | 'history' | 'plan';
+type Tab = TabId;
 
-const TABS: readonly (readonly [Tab, string])[] = [['home', 'Home'], ['training', 'Training'], ['history', 'Statistik'], ['plan', 'Plan']];
-const ORDER = TABS.map(([t]) => t);
+const LABELS: Record<Tab, string> = { home: 'Home', training: 'Training', food: 'Essen', history: 'Statistik' };
 
 const ICONS: Record<Tab, ReactNode> = {
-  home: <path d="M4 11.5 12 5l8 6.5M6 10v9h12v-9M10 19v-5h4v5" />,
-  training: <path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11" />,
-  history: <path d="M4 19h16M5 15l4-5 4 3 6-7" />,
-  plan: <path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" />,
+  home: <path d="M12 3.2 2.8 11.1a.9.9 0 0 0 .6 1.6H5V20a1 1 0 0 0 1 1h4.2v-5.5h3.6V21H18a1 1 0 0 0 1-1v-7.3h1.6a.9.9 0 0 0 .6-1.6z" />,
+  training: <path d="M2 9.5a1 1 0 0 1 2 0V8a2 2 0 0 1 2-2h.5a2 2 0 0 1 2 2v3h7V8a2 2 0 0 1 2-2h.5a2 2 0 0 1 2 2v1.5a1 1 0 0 1 2 0v5a1 1 0 0 1-2 0V16a2 2 0 0 1-2 2h-.5a2 2 0 0 1-2-2v-3h-7v3a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-1.5a1 1 0 0 1-2 0z" />,
+  food: <path d="M7 2a1 1 0 0 1 1 1v6h1V3a1 1 0 0 1 2 0v6h1V3a1 1 0 0 1 2 0v7a3.5 3.5 0 0 1-3 3.46V21a1 1 0 0 1-2 0v-7.54A3.5 3.5 0 0 1 6 10V3a1 1 0 0 1 1-1zm10.5 0C19.4 2 21 4.5 21 8c0 2.4-.9 4-2.5 4.6V21a1 1 0 0 1-2 0V3a1 1 0 0 1 1-1z" />,
+  history: <path d="M4 20a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1zm6.5 0a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1zm6.5 0a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1z" />,
 };
 
 export function App() {
@@ -38,6 +38,7 @@ export function App() {
   const [workoutId, setWorkoutId] = useState<string | null>(null);
   const [habitView, setHabitView] = useState<HabitKind | null>(null);
   const [dayView, setDayView] = useState<DayView | null>(null);
+  const [planOpen, setPlanOpen] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const mainRef = useRef<HTMLElement>(null);
 
@@ -75,15 +76,15 @@ export function App() {
     setTimeout(() => setToastMsg(null), 2600);
   };
 
-  const swipeActive = ready && !workoutId && !settings && !habitView && !dayView;
-  useTabSwipe(mainRef, swipeActive, (dir) => adjacentTab(ORDER, tab, dir) !== null, (dir) => {
-    const next = adjacentTab(ORDER, tab, dir);
+  const swipeActive = ready && !workoutId && !settings && !habitView && !dayView && !planOpen;
+  useTabSwipe(mainRef, swipeActive, (dir) => adjacentTab(TAB_ORDER, tab, dir) !== null, (dir) => {
+    const next = adjacentTab(TAB_ORDER, tab, dir);
     if (next) go(next);
   });
 
   if (!ready) return null;
 
-  const go = (t: Tab) => { setWorkoutId(null); setSettings(false); setHabitView(null); setDayView(null); setHistoryTab('training'); setTab(t); window.scrollTo(0, 0); };
+  const go = (t: Tab) => { setWorkoutId(null); setSettings(false); setHabitView(null); setDayView(null); setPlanOpen(false); setHistoryTab('training'); setTab(t); window.scrollTo(0, 0); };
 
   const openSettings = () => { setSettings(true); window.scrollTo(0, 0); };
   const goHistory = (t: HistoryTab) => { go('history'); setHistoryTab(t); };
@@ -103,22 +104,25 @@ export function App() {
           <Home goTraining={() => go('training')} goSettings={openSettings} goHabit={(k) => { setHabitView(k); window.scrollTo(0, 0); }}
             goDay={(v) => { setDayView(v); window.scrollTo(0, 0); }}
             openWorkout={(id) => { setWorkoutId(id); window.scrollTo(0, 0); }} goWeight={() => goHistory('weight')} />
+        ) : tab === 'training' && planOpen ? (
+          <PlanScreen onBack={() => { setPlanOpen(false); window.scrollTo(0, 0); }} />
         ) : tab === 'training' ? (
-          <Training onOpen={(id) => { setWorkoutId(id); window.scrollTo(0, 0); }} />
+          <Training onOpen={(id) => { setWorkoutId(id); window.scrollTo(0, 0); }} onPlan={() => { setPlanOpen(true); window.scrollTo(0, 0); }} />
+        ) : tab === 'food' ? (
+          <Food />
         ) : tab === 'history' && dayView ? (
           <DayValues view={dayView} toast={toast} onBack={() => { setDayView(null); window.scrollTo(0, 0); }} />
         ) : tab === 'history' ? (
           <History initialTab={historyTab} goDay={(v) => { setHistoryTab('nutrition'); setDayView(v); window.scrollTo(0, 0); }} />
-        ) : tab === 'plan' ? (
-          <PlanScreen />
         ) : null}
       </main>
       {!workoutId && (
         <nav className="tabbar">
-          {TABS.map(([t, label]) => (
-            <button key={t} className={tab === t ? ((t === 'home' && (settings || habitView || dayView)) || (t === 'history' && dayView) ? 'sub' : 'on') : ''} onClick={() => go(t)}>
+          {TAB_ORDER.map((t) => (
+            <button key={t} aria-label={LABELS[t]} aria-current={tab === t ? 'page' : undefined}
+              className={tab === t ? ((t === 'home' && (settings || habitView || dayView)) || (t === 'history' && dayView) || (t === 'training' && planOpen) ? 'sub' : 'on') : ''} onClick={() => go(t)}>
               <svg className="tab-icon" viewBox="0 0 24 24" aria-hidden="true">{ICONS[t]}</svg>
-              <span>{label}</span>
+              <span>{LABELS[t]}</span>
             </button>
           ))}
         </nav>
