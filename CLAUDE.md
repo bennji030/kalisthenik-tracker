@@ -97,9 +97,9 @@ src/todayOrb.test.ts tests for orbContent()
 src/todayCard.test.ts tests for greeting() (Home title: the profile name, without one the greeting by time of day) and muscleNames() (muscle line of the today card), both in today.ts
 src/particleOrb.ts   Home particle orb, pure: spherePoints() (Fibonacci sphere, capped at MAX_PARTICLES), project(), scatterPhase(), scrollFade(), fitFont(), truncateText(), fitWord() (whole word if it fits, else without the trailing ` ✓`, only then cut with …)
 src/particleOrb.test.ts tests for it
-src/orbTouch.ts      Home orb touch, pure: isDrag()/TAP_SLOP (tap vs drag), repel() (push away from the finger, PUSH_RADIUS/PUSH_STRENGTH), springStep() (damped spring, dt capped at MAX_DT_MS)
+src/orbTouch.ts      Home orb touch, pure: isDrag()/TAP_SLOP (tap vs drag), repel() (push away from the finger, PUSH_RADIUS/PUSH_STRENGTH), springStep() (damped spring, dt capped at MAX_DT_MS), jitterAngle()/jitterFactor()/jitter() (fixed per-particle turn and strength on top of the push, so the cloud smears instead of forming a ring), edgeFade()/EDGE_PAD (the canvas is 25 % larger than the orb on every side; particles fade out towards its edge)
 src/orbTouch.test.ts tests for it
-src/orbScatter.test.ts tests for the scatter reach and push on a 390 px phone (143 px orb) and for fitWord()
+src/orbScatter.test.ts tests for the scatter reach and push on a 390 px phone (143 px orb), the jitter, edgeFade() and fitWord()
 src/nutrition.ts     Essen tab, pure: macroGoals(), remaining(), weekAverages() (8 Wochen), weekAverage(), hasNutritionData(), foodDayKeys() (days with kcal/protein/carbs/fat, for the Essen calendar dots)
 src/nutrition.test.ts tests for it (plus the carbs/fat goals in parseGoals)
 src/foodCalendar.test.ts tests for foodDayKeys()
