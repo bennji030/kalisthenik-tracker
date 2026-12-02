@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { Template } from '../db';
 import { logCardio } from '../cardio';
 import { NumInput } from './NumInput';
+import { CardHead } from './CardHead';
 
 /** Cardio-Tag abhaken: Dauer und Notiz sind optional, ein Tipp auf "Erledigt" reicht. */
 export function CardioCheck({ template, day, canLog = true, onLogged }: {
@@ -27,14 +28,14 @@ export function CardioCheck({ template, day, canLog = true, onLogged }: {
   if (!canLog) {
     return (
       <div className="cardio-check">
-        <h2>{template.name}</h2>
+        <CardHead kind="cardio" title={template.name} />
         <p className="muted small">Cardio · abhaken</p>
       </div>
     );
   }
   return (
     <div className="cardio-check">
-      <h2>{template.name}</h2>
+      <CardHead kind="cardio" title={template.name} />
       <div className="cardio-fields">
         <label className="field">
           <span>Dauer (min)</span>
