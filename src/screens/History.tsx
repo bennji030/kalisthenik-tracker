@@ -2,18 +2,21 @@ import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, getMeta, saveWeight, type DayValues, type Exercise, type Session, type Template } from '../db';
 import { BarChart } from '../components/BarChart';
+import { ChartEmpty } from '../components/ChartEmpty';
 import { LineChart } from '../components/LineChart';
 import { NumInput } from '../components/NumInput';
 import { WeightStats } from '../components/Weight';
 import { SessionLog } from '../components/SessionLog';
 import { cardioOnly, cardioSummary, isCardioSession, strengthOnly } from '../cardio';
 import { parseGoals } from '../dayValues';
-import { cardioWeeks, dayBars, weightWeek, weightWeekChange } from '../statsCharts';
+import { burnedWeek, cardioWeeks, dayBars, stepsWeekChange, weightWeek, weightWeekChange } from '../statsCharts';
 import { exerciseGroup, exerciseOrder, exerciseWindow, fmtChange, GROUPS, WINDOW, windowChange } from '../stats';
-import { fmtDate, fmtInt, fmtShortDate, summarizeSets, WEEKDAYS } from '../util';
+import { fmtDate, fmtInt, fmtShortDate, monthDayLabel, summarizeSets, weekdayDayLabel, WEEKDAYS } from '../util';
 import { dayTs, fmtDelta, fmtWeight, isValidKg, rollingAverages, type WeightPoint } from '../weight';
 
 export type HistoryTab = 'training' | 'nutrition' | 'cardio' | 'sessions' | 'weight';
+
+const TABS = [['training', 'Training'], ['nutrition', 'Ernährung'], ['cardio', 'Cardio']] as const;
 
 export function History({ initialTab = 'training', goFood }: { initialTab?: HistoryTab; goFood: () => void }) {
   const [tab, setTab] = useState<HistoryTab>(initialTab);
@@ -28,12 +31,15 @@ export function History({ initialTab = 'training', goFood }: { initialTab?: Hist
   const seg = tab === 'sessions' ? 'training' : tab === 'weight' ? 'nutrition' : tab;
 
   return (
-    <div className="screen">
-      <h1>Statistik</h1>
-      <div className="seg">
-        <button className={seg === 'training' ? 'on' : ''} onClick={() => setTab('training')}>Training</button>
-        <button className={seg === 'nutrition' ? 'on' : ''} onClick={() => setTab('nutrition')}>Ernährung</button>
-        <button className={seg === 'cardio' ? 'on' : ''} onClick={() => setTab('cardio')}>Cardio</button>
+    <div className="screen stat-screen">
+      <div className="stat-glows" aria-hidden="true">
+        {TABS.map(([t]) => <div key={t} className={`stat-glow stat-glow-${t}${seg === t ? ' on' : ''}`} />)}
+      </div>
+      <h1 className="stat-h1">Statistik</h1>
+      <div className="stat-tabs">
+        {TABS.map(([t, title]) => (
+          <button key={t} className={`stat-tab stat-tab-${t}${seg === t ? ' on' : ''}`} aria-pressed={seg === t} onClick={() => setTab(t)}>{title}</button>
+        ))}
       </div>
       {tab === 'sessions' ? (
         <>
@@ -104,7 +110,7 @@ function TrainingStats({ sessions, exercises, templates, openAll }: { sessions: 
         if (items.length === 0) return null;
         return (
           <section key={g} className="stat-group">
-            <h2 className="stat-heading">{title}</h2>
+            <h2 className="stat-heading">{title} <span aria-hidden="true">›</span></h2>
             <div className="cards">{items.map((e) => <ExerciseCard key={e.id} ex={e} sessions={sessions} open={() => setSel(e.id)} />)}</div>
           </section>
         );
@@ -125,13 +131,20 @@ function ExerciseCard({ ex, sessions, open }: { ex: Exercise; sessions: Session[
           <span className="stat-title">{ex.name}</span>
           <span className="muted small">{sub}</span>
         </span>
-        {change !== null && <span className={`stat-change ${change > 0 ? 'up' : change < 0 ? 'down' : ''}`}>{fmtChange(change, ex.type)}</span>}
+        <span className="stat-side">
+          {change !== null && <span className={`stat-change ${change > 0 ? 'up' : change < 0 ? 'down' : ''}`}>{fmtChange(change, ex.type)}</span>}
+          <Chevron />
+        </span>
       </span>
-      <LineChart unit={UNIT[ex.type]} pointLabels
-        points={win.map((p, i) => ({ x: i, y: p.value, label: fmtShortDate(p.ts) }))}
+      <LineChart unit={UNIT[ex.type]} pointLabels tone="training" ring
+        points={win.map((p, i) => ({ x: i, y: p.value, ...monthDayLabel(p.ts) }))}
         emptyText="Ab zwei Trainings gibt es hier eine Kurve." />
     </button>
   );
+}
+
+function Chevron() {
+  return <span className="stat-chev" aria-hidden="true">›</span>;
 }
 
 const UNIT = { weighted: 'kg', reps: 'Wdh.', hold: 's' } as const;
@@ -193,16 +206,19 @@ function NutritionStats({ openWeight, goFood }: { openWeight: () => void; goFood
             <span className="stat-title">Körpergewicht</span>
             <span className="muted small">Letzte 7 Tage</span>
           </span>
-          {newest && (
-            <span className="stat-name stat-right">
-              <span className="stat-title">{fmtWeight(newest.kg)} kg</span>
-              {change !== null && <span className={`weight-delta ${change < 0 ? 'down' : ''}`}>{fmtDelta(change)}</span>}
-            </span>
-          )}
+          <span className="stat-side">
+            {newest && (
+              <span className="stat-name stat-right">
+                <span className="stat-title">{fmtWeight(newest.kg)} kg</span>
+                {change !== null && <span className={`weight-delta ${change < 0 ? 'down' : ''}`}>{fmtDelta(change)}</span>}
+              </span>
+            )}
+            <Chevron />
+          </span>
         </span>
         {win.length === 0 ? <p className="muted small">Noch kein Gewicht eingetragen.</p> : (
-          <LineChart unit="kg" pointLabels
-            points={win.map((e) => ({ x: dayTs(e.date), y: e.kg, label: fmtShortDate(dayTs(e.date)) }))}
+          <LineChart unit="kg" pointLabels tone="nutrition" ring
+            points={win.map((e) => ({ x: dayTs(e.date), y: e.kg, ...weekdayDayLabel(dayTs(e.date)) }))}
             emptyText="Ab zwei Einträgen in den letzten 7 Tagen gibt es hier eine Kurve." />
         )}
       </button>
@@ -226,34 +242,62 @@ function DayBarCard({ title, unit, field, hint, days, goal, now, open }: {
           <span className="stat-title">{title}</span>
           <span className="muted small">Letzte 7 Tage · Ziel {fmtInt(goal)} {unit}{line && ' · Linie: verbraucht'}</span>
         </span>
+        <Chevron />
       </span>
       {bars.every((b) => b.value === null) && !line
-        ? <p className="muted small">{hint} in den letzten 7 Tagen.</p>
-        : <BarChart label={`${title} der letzten 7 Tage in ${unit}${line ? ', Linie: verbrauchte Kalorien' : ''}`} goal={goal} line={line} fmt={fmtInt} bars={bars.map((b) => ({ label: WEEKDAYS[new Date(dayTs(b.date)).getDay()], value: b.value }))} />}
+        ? <ChartEmpty tone="nutrition" text={`${hint} in den letzten 7 Tagen.`} />
+        : <BarChart tone="nutrition" label={`${title} der letzten 7 Tage in ${unit}${line ? ', Linie: verbrauchte Kalorien' : ''}`} goal={goal} line={line} fmt={fmtInt} bars={bars.map((b) => ({ label: WEEKDAYS[new Date(dayTs(b.date)).getDay()], value: b.value }))} />}
     </button>
   );
 }
 
 function CardioList({ sessions }: { sessions: Session[] }) {
-  if (sessions.length === 0) return <p className="muted">Noch keine Cardio-Einträge. Abhaken geht auf Home oder im Training-Tab.</p>;
-  const weeks = cardioWeeks(sessions, Date.now());
+  const days = useLiveQuery(() => db.days.toArray(), []);
+  if (!days) return null;
+  const now = Date.now();
+  const weeks = cardioWeeks(sessions, now);
+  const burned = burnedWeek(days, now);
+  const steps = stepsWeekChange(days, now);
   return (
     <div className="readable stack">
     <section className="card">
       <h2>Cardio pro Woche</h2>
       <p className="muted small">Letzte 8 Wochen</p>
       {weeks.every((w) => w.count === 0)
-        ? <p className="muted small">In den letzten 8 Wochen kein Cardio.</p>
-        : <BarChart tone="cardio" label="Cardio-Einheiten pro Woche der letzten 8 Wochen" fmt={fmtInt} bars={weeks.map((w) => ({ label: fmtShortDate(dayTs(w.start)), value: w.count }))} />}
+        ? <ChartEmpty tone="statCardio" text="In den letzten 8 Wochen kein Cardio." />
+        : <BarChart tone="statCardio" label="Cardio-Einheiten pro Woche der letzten 8 Wochen" fmt={fmtInt} bars={weeks.map((w) => ({ label: fmtShortDate(dayTs(w.start)), value: w.count }))} />}
     </section>
-    <ul className="list">
-      {sessions.map((s) => (
-        <li key={s.id} className="cardio-row">
-          <span>{fmtDate(s.startedAt, true)}</span>
-          <span className="muted">{cardioSummary(s)}</span>
-        </li>
-      ))}
-    </ul>
+    {(burned !== null || steps) && (
+      <div className="stat-tiles">
+        {burned !== null && (
+          <section className="card stat-tile">
+            <h2>Verbraucht</h2>
+            <p className="stat-tile-num">{fmtInt(burned)} <span className="stat-tile-unit">kcal</span></p>
+            <p className="muted small">in den letzten 7 Tagen verbraucht (Apple Health)</p>
+          </section>
+        )}
+        {steps && (
+          <section className="card stat-tile">
+            <h2>Schritte</h2>
+            <p className={`stat-tile-num ${steps.pct < 0 ? 'down' : 'up'}`}>
+              <span className="stat-tile-arrow" aria-hidden="true">{steps.pct > 0 ? '↗' : steps.pct < 0 ? '↘' : '→'}</span>
+              {steps.pct > 0 ? '+' : steps.pct < 0 ? '−' : ''}{fmtInt(Math.abs(steps.pct))} %
+            </p>
+            <p className="muted small">{steps.pct > 0 ? 'Mehr Schritte als' : steps.pct < 0 ? 'Weniger Schritte als' : 'Gleich viele Schritte wie'} in den 7 Tagen davor</p>
+          </section>
+        )}
+      </div>
+    )}
+    {sessions.length === 0 ? <p className="muted">Noch keine Cardio-Einträge. Abhaken geht auf Home oder im Training-Tab.</p> : (
+      <ul className="list">
+        {sessions.map((s) => (
+          <li key={s.id} className="cardio-row">
+            <span>{fmtDate(s.startedAt, true)}</span>
+            <span className="muted">{cardioSummary(s)}</span>
+          </li>
+        ))}
+      </ul>
+    )}
     </div>
   );
 }

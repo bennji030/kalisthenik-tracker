@@ -37,3 +37,20 @@ export function cardioWeeks(sessions: Pick<Session, 'startedAt' | 'finishedAt' |
   }
   return starts.map((start) => ({ start, count: counts.get(start)! }));
 }
+
+/** Summe der verbrauchten kcal der letzten 7 Tage (heute eingeschlossen); null, wenn kein Tag einen Wert hat. */
+export function burnedWeek(days: Pick<DayValues, 'date' | 'burnedKcal'>[], now: number): number | null {
+  const keys = new Set(lastDayKeys(now).slice(-7));
+  const vals = days.flatMap((d) => (keys.has(d.date) && d.burnedKcal != null ? [d.burnedKcal] : []));
+  return vals.length ? vals.reduce((n, v) => n + v, 0) : null;
+}
+
+/** Schritte der letzten 7 Tage (heute eingeschlossen) gegen die 7 Tage davor; null, wenn davor keine Schritte stehen. */
+export function stepsWeekChange(days: Pick<DayValues, 'date' | 'steps'>[], now: number): { current: number; previous: number; pct: number } | null {
+  const keys = lastDayKeys(now);
+  const sum = (ks: string[]) => days.reduce((n, d) => (ks.includes(d.date) ? n + (d.steps ?? 0) : n), 0);
+  const current = sum(keys.slice(-7));
+  const previous = sum(keys.slice(-14, -7));
+  if (previous <= 0) return null;
+  return { current, previous, pct: Math.round(((current - previous) / previous) * 100) };
+}

@@ -25,6 +25,20 @@ export function parseNum(s: string): number | null {
 export const WEEKDAYS = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
 export const WEEKDAYS_LONG = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
 
+export const MONTHS_SHORT = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
+
+/** Zweizeiliges Diagramm-Datum: Monat über Tag, z. B. "Feb" / "16" */
+export function monthDayLabel(ts: number): { label: string; sub: string } {
+  const d = new Date(ts);
+  return { label: MONTHS_SHORT[d.getMonth()], sub: String(d.getDate()) };
+}
+
+/** Zweizeiliges Diagramm-Datum: Wochentag über Tag, z. B. "Do" / "26" */
+export function weekdayDayLabel(ts: number): { label: string; sub: string } {
+  const d = new Date(ts);
+  return { label: WEEKDAYS[d.getDay()], sub: String(d.getDate()) };
+}
+
 export function fmtDate(ts: number, withWeekday = false): string {
   const d = new Date(ts);
   const s = d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: '2-digit' });
