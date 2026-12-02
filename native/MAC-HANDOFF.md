@@ -84,9 +84,13 @@ sind schon erledigt?) und sag mir dann, womit wir weitermachen.
   verbraucht = Aktiv- + Ruheenergie), `src/healthSync.ts` (Abgleich),
   `src/screens/HealthSection.tsx` (Knopf „Zugriff auf Apple Health erlauben“).
   Das Plugin `HealthDays` muss genau diese Antwort liefern:
-  `{ days: [{ date: "YYYY-MM-DD", steps?, kcal?, proteinG?, activeKcal?, basalKcal? }] }`,
+  `{ days: [{ date: "YYYY-MM-DD", steps?, kcal?, proteinG?, carbsG?, fatG?, activeKcal?, basalKcal? }] }`,
   nur diese Schlüssel, Zahlen ≥ 0. Jeder andere Schlüssel macht die ganze
   Antwort ungültig („Ungültige Antwort von Apple Health“).
+- **Kohlenhydrate und Fett (Issue #96):** Das Plugin liest zusätzlich
+  Kohlenhydrate (`carbsG`) und Fett (`fatG`). Dafür muss die App auf dem Mac neu
+  gebaut und in der App die Health-Freigabe für „Kohlenhydrate“ und „Fett
+  gesamt“ erlaubt werden (README 17, Hinweis am Anfang, und 17.4 bis 17.6).
 - **Kostenlose Apple-ID:** Mit einer kostenlosen Apple-ID (Personal Team) ist
   HealthKit möglicherweise nicht verfügbar – dann entweder das bezahlte Apple
   Developer Program nutzen oder die Capability HealthKit wieder entfernen und

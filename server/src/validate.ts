@@ -14,6 +14,8 @@ const LIMITS: Record<keyof DayValues, { max: number; integer: boolean }> = {
   steps: { max: 200000, integer: true },
   kcal: { max: 20000, integer: false },
   proteinG: { max: 1000, integer: false },
+  carbsG: { max: 1000, integer: false },
+  fatG: { max: 1000, integer: false },
 };
 
 function isValue(value: unknown, max: number, integer: boolean): value is number {

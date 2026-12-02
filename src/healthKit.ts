@@ -1,5 +1,5 @@
 import type { DayValues } from './db';
-import { isValidKcal, isValidProtein, isValidSteps, type DayField } from './dayValues';
+import { isValidCarbs, isValidFat, isValidKcal, isValidProtein, isValidSteps, type DayField } from './dayValues';
 import { lastDayKeys } from './habits';
 import { ERRORS, type RemoteDay, type SyncResult } from './health';
 import { isDayKey } from './profile';
@@ -13,13 +13,15 @@ export const HEALTHKIT_ERRORS = {
   invalid: 'Ungültige Antwort von Apple Health',
 };
 
-const FIELDS: DayField[] = ['steps', 'kcal', 'proteinG'];
+const FIELDS: DayField[] = ['steps', 'kcal', 'proteinG', 'carbsG', 'fatG'];
 const KEYS = ['date', ...FIELDS, 'activeKcal', 'basalKcal'];
 
 const APP_VALID: Record<DayField, (n: unknown) => boolean> = {
   steps: isValidSteps,
   kcal: isValidKcal,
   proteinG: isValidProtein,
+  carbsG: isValidCarbs,
+  fatG: isValidFat,
 };
 
 const isAmount = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n) && n >= 0;

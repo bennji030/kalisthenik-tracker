@@ -27,7 +27,7 @@ in interactive sessions explain each step briefly before doing it.
 - No backend, accounts, analytics or tracking. A network request only when an
   issue asks for one (e.g. a food database lookup), and the app must keep working
   offline without it.
-  Exception (approved by the owner): the self-hosted mini server in `server/` (Cloudflare Worker now, own server later) that only relays daily Apple Health totals (steps, kcal, protein). The app must work fully without it.
+  Exception (approved by the owner): the self-hosted mini server in `server/` (Cloudflare Worker now, own server later) that only relays daily Apple Health totals (steps, kcal, protein, carbs, fat). The app must work fully without it.
 - Native iOS shell (`native/`, Capacitor) is wanted by the owner. The web app
   stays unchanged. App code never imports `@capacitor/*` and talks to the shell
   only through `src/native.ts`, which is a no-op in the browser.
@@ -97,6 +97,7 @@ src/dayValues.test.ts tests for it
 src/health.ts        Apple Health sync, pure: config/status parsing, URL/token validation, shouldSync(), parseDaysResponse(), mergeHealth(), yesterdayKey(), runHealthSync() (fetch passed in)
 src/health.test.ts   tests for it (plus manualFields/nextManual)
 src/healthSync.ts    db + fetch wiring for the sync: syncHealth(force), in-memory throttle and running flag, force-next flag; in the native app it reads HealthKit through `native` instead of the server
+src/macros.test.ts   tests for carbsG/fatG (validators, backup validation, both Health parsers, merge, manual protection)
 src/healthKit.ts     Apple Health via HealthKit, pure: parseNativeDays() (answer of the `HealthDays` plugin, burnedKcal = active + basal), runNativeHealthSync() (read passed in), kcalBalance(), fmtBalance()
 src/healthKit.test.ts tests for it (plus burnedKcal in mergeHealth/isDayValuesList, the `healthKit` flag, the Health calls of native.ts)
 src/useHealthSync.ts hook: sync once when ready and on every return to the app; useSyncRunning()
@@ -117,7 +118,7 @@ src/vendor/          third-party source copied in; bodyMuscles/ = SVG muscle pat
 src/styles.css       all styles, tokens on :root
 factory/             the software factory (see below)
 native/              Capacitor iOS shell (own package.json; `npm run build` builds `native/www` with base `/` and no service worker, plus rest.wav; `npm run sync` = build + cap sync ios; `native/www` and `native/ios` are gitignored; setup checklist in native/README.md; `native/ios-src/` = Swift sources (Live Activity plugin, widget, `HealthDays` HealthKit plugin), untested, added to Xcode by hand, see README sections 16 and 17; `native/MAC-HANDOFF.md` = handoff for Claude Code on the Mac)
-server/              standalone Cloudflare Worker relaying daily Health totals (own package.json with wrangler; not part of the app build; tests in server/src/*.test.ts run with the root npm test; setup in server/README.md)
+server/              standalone Cloudflare Worker relaying daily Health totals (own package.json with wrangler; not part of the app build; tests in server/src/*.test.ts, e.g. macros.test.ts for carbsG/fatG, run with the root npm test; setup in server/README.md)
 ```
 
 Base path is `/kalisthenik-tracker/` (GitHub Pages), set in `vite.config.ts`.
@@ -165,7 +166,8 @@ Base path is `/kalisthenik-tracker/` (GitHub Pages), set in `vite.config.ts`.
 - Schritte & Kalorien: table `days`, one row per local day (YYYY-MM-DD) with
   optional `steps`/`kcal`/`proteinG`, `source` `manual`|`health` and `updatedAt`, plus
   optional `burnedKcal` (active + basal energy; Health only, never entered by hand, kept
-  on manual edits; Bilanz = kcal − burnedKcal).
+  on manual edits; Bilanz = kcal − burnedKcal) and optional `carbsG`/`fatG` (grams; from
+  Health or a backup only for now, kept on manual edits, not displayed yet).
   Apple Health sync: the meta key `health` holds `{ url, token, shortcut }` plus the optional
   flag `healthKit: true` (set after „Zugriff auf Apple Health erlauben“ in the native app), `healthStatus`
   holds `{ lastSync, error }`. The app fetches the last 30 days from the server once

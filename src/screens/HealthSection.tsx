@@ -197,7 +197,8 @@ function Guide({ base, token, shortcut, copy }: {
       <ol>
         <li>
           <b>MyFitnessPal</b> (in der App MyFitnessPal): Mehr → Einstellungen → „Apps &amp; Geräte“ → „Health“.
-          Dort „Nahrungsenergie“ und „Protein“ einschalten, damit MyFitnessPal sie an Health schickt.
+          Dort „Nahrungsenergie“ und „Protein“ einschalten, damit MyFitnessPal sie an Health schickt; optional auch
+          „Kohlenhydrate“ und „Fett“.
         </li>
         <li>
           <b>Kurzbefehl</b> (in der App Kurzbefehle): mit „+“ einen neuen Kurzbefehl anlegen und genau
@@ -209,6 +210,10 @@ function Guide({ base, token, shortcut, copy }: {
               a und b noch zweimal: einmal mit Typ „Nahrungsenergie“, einmal mit Typ „Protein“, jeweils mit eigenem
               „Statistiken berechnen“ (Summe). Am Ende hast du drei Summen.
             </li>
+            <li>
+              Optional: a und b noch zweimal für Typ „Kohlenhydrate“ und Typ „Fett gesamt“, jeweils mit eigenem
+              „Statistiken berechnen“ (Summe). Dann hast du fünf Summen.
+            </li>
             <li>„Aktuelles Datum“, danach „Datum formatieren“: Datumsformat „Benutzerdefiniert“, Format <code>yyyy-MM-dd</code>.</li>
             <li>
               „Inhalte von URL abrufen“, dann auf „Mehr anzeigen“ tippen:
@@ -218,7 +223,8 @@ function Guide({ base, token, shortcut, copy }: {
                 <li>Header: Schlüssel <code>Authorization</code>, Wert <code>Bearer &lt;Schlüssel&gt;</code> (mit Leerzeichen nach „Bearer“, Schlüssel von oben)</li>
                 <li>
                   Hauptteil anfordern: JSON, drei Felder vom Typ „Zahl“: <code>steps</code> = Summe Schritte,{' '}
-                  <code>kcal</code> = Summe Nahrungsenergie, <code>proteinG</code> = Summe Protein
+                  <code>kcal</code> = Summe Nahrungsenergie, <code>proteinG</code> = Summe Protein. Optional dazu{' '}
+                  <code>carbsG</code> = Summe Kohlenhydrate und <code>fatG</code> = Summe Fett gesamt
                 </li>
               </ul>
             </li>
