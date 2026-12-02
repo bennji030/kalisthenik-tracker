@@ -46,7 +46,7 @@ function saveDay(t: Template, isNew: boolean): Promise<void> {
 interface SlotEdit { templateId: string; slot: Slot; isNew: boolean }
 interface DayEdit { template: Template; isNew: boolean }
 
-export function PlanScreen() {
+export function PlanScreen({ onBack }: { onBack: () => void }) {
   const templates = useLiveQuery(() => db.templates.orderBy('order').toArray(), []);
   const exercises = useLiveQuery(() => db.exercises.toArray(), []);
   const [slotEdit, setSlotEdit] = useState<SlotEdit | null>(null);
@@ -64,7 +64,7 @@ export function PlanScreen() {
 
   return (
     <div className="screen">
-      <h1>Plan</h1>
+      <header className="wo-head"><h1>Trainingsplan</h1><button className="btn btn-ghost" onClick={onBack}>Zurück</button></header>
       <p className="muted small">Änderungen gelten ab dem nächsten Training. Der Verlauf bleibt erhalten.</p>
       <p className="muted small">Übung antippen zum Bearbeiten, am Griff ≡ ziehen zum Sortieren.</p>
       <div className="cards">

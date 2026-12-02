@@ -26,6 +26,7 @@
   --body-muscle: #3d424d;
   --body-mid: #ffa678;
   --bar-bg: rgba(14, 15, 18, 0.92);
+  --tab-on: #343944;
   --scrim: rgba(0, 0, 0, 0.6);
   --shadow-lg: 0 10px 30px rgba(0, 0, 0, 0.5);
   --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.4);
@@ -63,6 +64,7 @@
   --body-muscle: #d3d8e0;
   --body-mid: #e98a5c;
   --bar-bg: rgba(242, 242, 247, 0.92);
+  --tab-on: #cbcbd4;
   --scrim: rgba(0, 0, 0, 0.4);
   --shadow-lg: 0 10px 30px rgba(0, 0, 0, 0.18);
   --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.14);
@@ -88,7 +90,7 @@ button { cursor: pointer; }
 
 main { max-width: 560px; margin: 0 auto; }
 .screen {
-  padding: calc(var(--safe-top) + 16px) 16px calc(var(--safe-bottom) + 96px);
+  padding: calc(var(--safe-top) + 16px) 16px calc(var(--safe-bottom) + 108px);
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -388,19 +390,29 @@ select { width: 100%; appearance: none; }
 
 /* Navigation */
 .tabbar {
-  position: fixed; bottom: 0; left: 0; right: 0;
-  display: flex; justify-content: center;
+  position: fixed; z-index: 10; bottom: calc(var(--safe-bottom) + 12px); left: 16px; right: 16px; margin: 0 auto; max-width: 400px;
+  display: flex; justify-content: space-between; gap: 4px;
   background: var(--bar-bg); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
-  border-top: 1px solid var(--line);
-  padding: 6px 8px calc(var(--safe-bottom) + 6px);
+  border: 1px solid var(--line); border-radius: 999px; box-shadow: var(--shadow-md);
+  padding: 6px;
 }
 .tabbar button {
-  flex: 1; max-width: 140px; background: none; border: 0; color: var(--muted);
-  display: flex; flex-direction: column; align-items: center; font-size: 11px; font-weight: 600; padding: 4px;
+  flex: 1; min-width: 44px; min-height: 48px; background: none; border: 0; border-radius: 999px; color: var(--muted);
+  display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 14px; font-weight: 600; padding: 4px;
 }
-.tabbar button.on { color: var(--accent); }
-.tabbar button.sub { color: var(--text); }
-.tab-icon { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; margin-bottom: 2px; }
+.tabbar button span { display: none; }
+.tabbar button.on, .tabbar button.sub { color: var(--text); background: var(--tab-on); }
+.tab-icon { width: 24px; height: 24px; fill: currentColor; flex: none; }
+.gear .tab-icon { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+.action-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.action-tiles .action-plan { grid-column: 2; }
+.action-tile {
+  background: var(--card); color: var(--text); border: 0; border-radius: var(--radius);
+  min-height: 56px; padding: 12px; display: flex; align-items: center; justify-content: center; gap: 8px;
+  font-size: 15px; font-weight: 600;
+}
+.action-icon { width: 20px; height: 20px; fill: currentColor; flex: none; }
 
 .toast {
   position: fixed; left: 50%; transform: translateX(-50%);
@@ -531,7 +543,7 @@ main.tab-in-prev { animation: tab-in-prev 0.2s ease-out; }
   .btn-primary:hover, .btn-danger:hover { opacity: 0.88; }
   .btn-ghost:hover { color: var(--text); }
   .chip:hover:not(.chip-on) { background: var(--card-2); }
-  .tabbar button:hover:not(.on) { color: var(--text); }
+  .tabbar button:hover:not(.on):not(.sub) { color: var(--text); }
   .seg button:hover:not(.on) { color: var(--text); }
   .list > li > button:hover { background: var(--card-2); }
   .card-toggle:hover { color: var(--accent); }
@@ -551,12 +563,13 @@ main.tab-in-prev { animation: tab-in-prev 0.2s ease-out; }
   .preview { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 10px; }
 
   .tabbar {
-    top: 0; bottom: auto;
-    border-top: 0; border-bottom: 1px solid var(--line);
+    top: 0; bottom: auto; left: 0; right: 0; max-width: none; margin: 0;
+    border: 0; border-bottom: 1px solid var(--line); border-radius: 0; box-shadow: none;
+    justify-content: center;
     padding: calc(var(--safe-top) + 6px) 8px 6px;
   }
-  .tabbar button { flex-direction: row; justify-content: center; gap: 8px; font-size: 14px; min-height: 44px; }
-  .tab-icon { margin-bottom: 0; }
+  .tabbar button { flex: 0 1 140px; }
+  .tabbar button span { display: inline; }
   .toast { top: calc(var(--safe-top) + 68px); }
 
   .wo-actions { max-width: 560px; }
