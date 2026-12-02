@@ -6,9 +6,10 @@ interface Bar {
 /**
  * Säulen ab 0 mit Wert darüber (`values={false}` blendet die Werte aus) und Label darunter; null lässt den Platz leer. `goal` zieht eine gestrichelte Linie.
  * `line` ist eine zweite Reihe (ein Wert pro Säule) als Linie mit Punkten, ohne Zahlen.
+ * `tone` wählt die Säulenfarbe: `nutrition` und `statCardio` sind die Reiter-Farben der Statistik.
  */
 export function BarChart({ bars, fmt, goal, line, tone = 'accent', label, values = true }: {
-  bars: Bar[]; fmt: (v: number) => string; goal?: number; line?: (number | null)[]; tone?: 'accent' | 'cardio'; label: string; values?: boolean;
+  bars: Bar[]; fmt: (v: number) => string; goal?: number; line?: (number | null)[]; tone?: 'accent' | 'cardio' | 'nutrition' | 'statCardio'; label: string; values?: boolean;
 }) {
   const W = 340, H = 160, P = { l: 14, r: goal != null ? 40 : 14, t: 22, b: 22 };
   const max = Math.max(1, goal ?? 0, ...bars.map((b) => b.value ?? 0), ...(line ?? []).map((v) => v ?? 0));
