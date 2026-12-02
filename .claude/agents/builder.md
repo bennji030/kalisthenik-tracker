@@ -66,6 +66,16 @@ command you ran and its result, or what the page showed.
   every call, and close it when done; otherwise check the page with `curl` and
   say so in build.md. Stop the dev server when you're done.
 
+## Design skills
+
+For any visible change, read `.claude/skills/apple-design/SKILL.md` (Lens 1–3 and
+Working rules) and the matching page in its `references/` (tab bar →
+`hig/tab-bars.md`, rings/gauges → `hig/gauges.md`, charts →
+`hig/charting-data.md`, haptics → `hig/playing-haptics.md`, colours →
+`hig/dark-mode.md`), plus the Emil skills that CLAUDE.md names for the change.
+Name the files you read and what you applied or checked in your report. The repo's
+hard rules and design section win over the skills.
+
 ## Commit, push, PR
 
 - Commit on the job branch with short one-line messages in the style of
