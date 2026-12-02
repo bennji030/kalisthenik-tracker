@@ -149,12 +149,17 @@ Der letzte Befehl öffnet Xcode mit dem Projekt.
 
 ## 6. Signieren in Xcode
 
-1. Xcode → Settings (⌘,) → Accounts → unten links `+` → Apple ID → mit deiner
-   eigenen Apple-ID anmelden.
-2. Links im Navigator ganz oben das Projekt **App** anklicken → in der Mitte unter
+1. Links im Navigator ganz oben das Projekt **App** anklicken → in der Mitte unter
    „Targets“ **App** wählen → Reiter **Signing & Capabilities**.
-3. Haken bei **Automatically manage signing** setzen.
-4. Bei **Team** „<Dein Name> (Personal Team)“ wählen.
+2. Haken bei **Automatically manage signing** setzen.
+3. Bei **Team** auf die Auswahl klicken → **Add an Account…** → mit deiner
+   eigenen Apple-ID anmelden. (Die Anmeldung in Xcode ist getrennt von der
+   Apple-ID des Macs. In älteren Xcode-Versionen geht es auch über Xcode →
+   Settings → Accounts → `+`; ab Xcode 27 gibt es dort keinen Reiter Accounts.)
+4. Bei **Team** „<Dein Name> (Personal Team)“ wählen. Zwei gelbe Hinweise
+   („Your team has no devices…“, „No profiles … were found“) sind normal,
+   solange noch kein iPhone verbunden ist: sie verschwinden nach Schritt 7, sobald
+   das iPhone oben in Xcode als Ziel ausgewählt ist.
 5. **Bundle Identifier** ist `de.bennji030.calisthenics`. Meldet Xcode, dass er
    schon vergeben ist, hinten etwas anhängen, z. B.
    `de.bennji030.calisthenics.benni`.
@@ -366,15 +371,34 @@ Xcode hat links im Navigator eine neue Gruppe **RestWidget** angelegt.
 
 ### 16.5 Plugin anmelden
 
-1. Links im Navigator `App` → `App` → `Base.lproj` → `Main.storyboard` anklicken
-   (Pfad: `App/App/Base.lproj/Main.storyboard`).
-2. In der Liste links neben der Zeichenfläche **Bridge View Controller**
-   anklicken.
-3. Rechts den Identity inspector öffnen (⌥⌘4).
-4. Unter **Custom Class** bei **Class** `MainViewController` eintragen und Enter
-   drücken.
-5. Bei **Module** `App` auswählen (oder den Haken **Inherit Module From Target**
-   setzen).
+Capacitor 8 startet die App in `SceneDelegate.swift`, nicht über das Storyboard.
+Dort muss `MainViewController` stehen, sonst sind Live Activity und Apple Health
+nicht angemeldet (die App läuft dann, zeigt sie aber nie).
+
+1. Links im Navigator `App` → `App` → `SceneDelegate.swift` anklicken.
+2. Die Zeile
+
+   ```
+   window?.rootViewController = CAPBridgeViewController()
+   ```
+
+   ändern in
+
+   ```
+   window?.rootViewController = MainViewController()
+   ```
+
+3. Speichern (⌘S).
+
+Oder im Terminal, im Ordner `native`:
+
+```
+sed -i '' 's/rootViewController = CAPBridgeViewController()/rootViewController = MainViewController()/' ios/App/App/SceneDelegate.swift
+```
+
+Gibt es keine `SceneDelegate.swift` (ältere Capacitor-Version), stattdessen im
+`Main.storyboard` beim **Bridge View Controller** im Identity inspector (⌥⌘4)
+unter **Custom Class** `MainViewController` mit **Module** `App` eintragen.
 
 ### 16.6 Live Activities erlauben
 
@@ -439,8 +463,9 @@ Ein Training starten, einen Satz abhaken und Punkt für Punkt prüfen:
 | „Cannot find 'RestActivityPlugin' in scope“ oder „No such module 'Capacitor'“ | Falsche Zugehörigkeit: `RestActivityPlugin.swift` und `MainViewController.swift` nur bei App, nicht bei RestWidget (16.4, Punkt 5). |
 | „'Activity' is only available in iOS 16.1 or newer“ (oder ähnlich mit 16.2 / 17.0) | Minimum Deployments für App **und** RestWidget auf 17.0 stellen, siehe 16.7. |
 | „Embedded binary's bundle identifier is not prefixed with the parent app's bundle identifier“ | Bundle Identifier von RestWidget anpassen, siehe 16.8, Punkt 3. |
-| Die Live Activity erscheint nicht | Der Reihe nach prüfen: iPhone → Einstellungen → Apps → Calisthenics → „Live-Aktivitäten“ an; `NSSupportsLiveActivities` = YES in der `Info.plist` der App (16.6); Custom Class `MainViewController` im Storyboard (16.5); `npm run sync` ausgeführt (16.1). |
-| „Unknown class MainViewController in Interface Builder file“ (unten in der Xcode-Konsole), App startet, aber keine Live Activity | Im Storyboard bei **Module** `App` eintragen, siehe 16.5, Punkt 5. Außerdem prüfen, dass `MainViewController.swift` zum Target App gehört. |
+| Die Live Activity erscheint nicht | Der Reihe nach prüfen: iPhone → Einstellungen → Apps → Calisthenics → „Live-Aktivitäten“ an; `NSSupportsLiveActivities` = YES in der `Info.plist` der App (16.6); `MainViewController()` in `SceneDelegate.swift` (16.5); `npm run sync` ausgeführt (16.1). |
+| App startet, aber keine Live Activity und kein Fehler | In `SceneDelegate.swift` steht noch `CAPBridgeViewController()`. Durch `MainViewController()` ersetzen, siehe 16.5. Außerdem prüfen, dass `MainViewController.swift` zum Target App gehört. |
+| iOS fragt bei jeder Pause erneut, ob Live-Aktivitäten erlaubt sind | Auf dem Sperrbildschirm **Immer erlauben** wählen, nicht nur „Erlauben“. |
 | App startet, aber das Widget wird nicht installiert / Xcode meldet, die iOS-Version des iPhones sei zu alt | Das iPhone hat ein älteres iOS als bei Minimum Deployments eingestellt. iPhone aktualisieren (mindestens iOS 17). |
 | „Cannot find 'HealthDaysPlugin' in scope“ | `HealthDaysPlugin.swift` fehlt im Projekt oder gehört nicht zum Target App. Hinzufügen und Haken setzen, siehe 16.4. |
 | Ein anderer Swift-Fehler in einer der fünf Dateien | Erwartbar, die Dateien sind ungetestet. Fehlertext und Dateiname wie in Schritt 15 in den Chat kopieren. |
@@ -569,7 +594,7 @@ die App, höchstens einmal pro Minute.
 | „Personal development teams … do not support the HealthKit capability“ oder HealthKit lässt sich nicht hinzufügen | Mit einer kostenlosen Apple-ID (Personal Team) ist HealthKit möglicherweise nicht verfügbar – dann gibt es zwei Wege: das bezahlte **Apple Developer Program** (99 $ im Jahr) abschließen und dessen Team in Schritt 6 wählen. Oder die Capability HealthKit wieder entfernen (im Reiter Signing & Capabilities auf das `x` am Abschnitt HealthKit klicken): die App läuft dann ganz normal weiter, Schritte und Kalorien trägt man von Hand ein. Die Fehlermeldung dazu steht nur unter Einstellungen → Apple Health. |
 | „Zugriff auf Apple Health nicht möglich“ in der App, in der Xcode-Konsole „Missing com.apple.developer.healthkit entitlement“ | Die Capability HealthKit fehlt beim Target App. Hinzufügen, siehe 17.3, dann wieder ▶. |
 | App stürzt ab, sobald man „Zugriff auf Apple Health erlauben“ antippt | `NSHealthShareUsageDescription` fehlt in der `Info.plist` der App. Eintragen, siehe 17.4. |
-| „Apple Health ist in dieser App-Version nicht eingebaut.“ in der App | Das Plugin ist nicht angemeldet: `HealthDaysPlugin.swift` gehört zum Target App (17.2), Custom Class `MainViewController` im Storyboard (16.5), `npm run sync` ausgeführt (17.1). |
+| „Apple Health ist in dieser App-Version nicht eingebaut.“ in der App | Das Plugin ist nicht angemeldet: `HealthDaysPlugin.swift` gehört zum Target App (17.2), `MainViewController()` in `SceneDelegate.swift` (16.5), `npm run sync` ausgeführt (17.1). |
 | Alle Werte bleiben leer, obwohl „Apple Health verbunden“ dasteht | Die Freigabe fehlt. iPhone → Health-App → Profilbild oben rechts → **Apps** → **Calisthenics** → alle Kategorien einschalten. Für Kalorien und Protein außerdem die MyFitnessPal-Einstellung prüfen (17.5). iOS verrät der App nicht, ob das Lesen abgelehnt wurde: sie sieht dann einfach keine Werte. |
 | Nur „verbraucht“ fehlt | Die Zeile erscheint erst, wenn Health für den Tag Aktivenergie **und** Ruheenergie hat. Beides in der Health-App freigeben (siehe Zeile darüber). |
 | „Cannot find 'HealthDaysPlugin' in scope“ | `HealthDaysPlugin.swift` fehlt im Projekt oder gehört nicht zum Target App. Siehe 17.2. |
