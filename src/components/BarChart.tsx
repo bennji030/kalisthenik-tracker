@@ -4,12 +4,12 @@ interface Bar {
 }
 
 /**
- * Säulen ab 0 mit Wert darüber und Label darunter; null lässt den Platz leer. `goal` zieht eine gestrichelte Linie.
+ * Säulen ab 0 mit Wert darüber (`values={false}` blendet die Werte aus) und Label darunter; null lässt den Platz leer. `goal` zieht eine gestrichelte Linie.
  * `line` ist eine zweite Reihe (ein Wert pro Säule) als Linie mit Punkten, ohne Zahlen.
  * `tone` wählt die Säulenfarbe: `nutrition` und `statCardio` sind die Reiter-Farben der Statistik.
  */
-export function BarChart({ bars, fmt, goal, line, tone = 'accent', label }: {
-  bars: Bar[]; fmt: (v: number) => string; goal?: number; line?: (number | null)[]; tone?: 'accent' | 'cardio' | 'nutrition' | 'statCardio'; label: string;
+export function BarChart({ bars, fmt, goal, line, tone = 'accent', label, values = true }: {
+  bars: Bar[]; fmt: (v: number) => string; goal?: number; line?: (number | null)[]; tone?: 'accent' | 'cardio' | 'nutrition' | 'statCardio'; label: string; values?: boolean;
 }) {
   const W = 340, H = 160, P = { l: 14, r: goal != null ? 40 : 14, t: 22, b: 22 };
   const max = Math.max(1, goal ?? 0, ...bars.map((b) => b.value ?? 0), ...(line ?? []).map((v) => v ?? 0));
@@ -38,7 +38,7 @@ export function BarChart({ bars, fmt, goal, line, tone = 'accent', label }: {
       {pts.length > 1 && <polyline points={pts.map((p) => `${p.x},${p.y}`).join(' ')} className="chart-line2" />}
       {pts.map((p) => <circle key={p.x} cx={p.x} cy={p.y} r={3} className="chart-dot2" />)}
       {/* Zahlen zuletzt, damit die Linie sie nicht überdeckt. */}
-      {bars.map((b, i) => b.value != null && (
+      {values && bars.map((b, i) => b.value != null && (
         <text key={i} x={P.l + slot * (i + 0.5)} y={sy(b.value) - 5} textAnchor="middle" className="chart-value">{fmt(b.value)}</text>
       ))}
     </svg>

@@ -7,7 +7,7 @@ export function ChartEmpty({ text, tone }: { text: string; tone: 'nutrition' | '
   return (
     <span className="chart-empty">
       <span className="chart-empty-bars" aria-hidden="true">
-        <BarChart tone={tone} label="" fmt={() => ''} bars={SAMPLE.map((value) => ({ label: '', value }))} />
+        <BarChart tone={tone} label="" values={false} fmt={() => ''} bars={SAMPLE.map((value) => ({ label: '', value }))} />
       </span>
       <span className="chart-empty-text">{text}</span>
     </span>
