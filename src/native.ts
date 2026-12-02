@@ -43,6 +43,9 @@ export interface Native {
   cancelRest(): Promise<void>;
   tap(): Promise<void>;
   success(): Promise<void>;
+  /** Kurzer Stoß, wenn Wischen oder Ziehen am Rand ankommt; aus über setEdgeHaptics(false). */
+  edge(): Promise<void>;
+  setEdgeHaptics(on: boolean): void;
   startRest(endAt: number, exercise: string, set: string, now?: number): Promise<void>;
   updateRest(endAt: number, now?: number): Promise<void>;
   endRest(): Promise<void>;
@@ -55,6 +58,7 @@ export interface Native {
 export function createNative(bridge: Bridge | null): Native {
   let queue: Promise<void> = Promise.resolve();
   let asked = false;
+  let edgeOn = true;
   // Aufrufe strikt nacheinander, damit „planen, dann abbrechen“ nicht vertauscht wird; Fehler werden geschluckt.
   const call = (plugin: string, method: string, options?: unknown): Promise<void> => {
     if (!bridge) return Promise.resolve();
@@ -89,6 +93,10 @@ export function createNative(bridge: Bridge | null): Native {
     cancelRest,
     tap: () => call('Haptics', 'impact', { style: 'LIGHT' }),
     success: () => call('Haptics', 'notification', { type: 'SUCCESS' }),
+    edge: () => (edgeOn ? call('Haptics', 'impact', { style: 'LIGHT' }) : Promise.resolve()),
+    setEdgeHaptics(on) {
+      edgeOn = on;
+    },
     startRest(endAt, exercise, set, now = Date.now()) {
       if (endAt <= now) return endRest();
       return activity('startRest', { endsAt: endAt, exercise, set });

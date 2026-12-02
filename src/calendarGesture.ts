@@ -58,6 +58,16 @@ export function verticalAllowedAt(expanded: boolean, dy: number, calTop: number)
   return expanded ? dy < 0 : dy > 0;
 }
 
+/** Zug in die gesperrte Richtung bei sichtbarem Kalender (Gegenstück zu verticalAllowedAt). */
+export function verticalEdge(expanded: boolean, dy: number, calTop: number): boolean {
+  return calTop >= -TOP_SLACK && (expanded ? dy > 0 : dy < 0);
+}
+
+/** Nur der Moment des Ankommens am Limit zählt, nicht das Verweilen. */
+export function edgeEntered(was: boolean, now: boolean): boolean {
+  return !was && now;
+}
+
 /** Wie settle, mit den Touch-Werten. */
 export function touchSettle(delta: number, velocity: number, range: number): 1 | -1 | 0 {
   const dir = delta > 0 ? 1 : -1;

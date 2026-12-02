@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Template } from '../db';
-import { touchAxis } from '../calendarGesture';
+import { edgeEntered, touchAxis } from '../calendarGesture';
+import { native } from '../native';
 import {
   MAX_PARTICLES, fitFont, project, scatterPhase, scrollFade, spherePoints, truncateText,
   type Projected,
 } from '../particleOrb';
 import { startSession } from '../sessions';
-import { rubberBand } from '../tabSwipe';
+import { rubberAtEdge, rubberBand } from '../tabSwipe';
 import type { OrbContent } from '../today';
 
 /** Kugel und Wort teilen sich MAX_PARTICLES. */
@@ -237,6 +238,7 @@ export function ParticleOrb({ content, openWorkout, goTraining }: {
     onScroll();
 
     let start: { x: number; y: number; axis: 'x' | 'y' | 'none' | null } | null = null;
+    let edge = false;
     const settle = () => {
       start = null;
       if (!wrap.style.transform) return;
@@ -248,6 +250,7 @@ export function ParticleOrb({ content, openWorkout, goTraining }: {
       if (e.touches.length !== 1 || window.scrollY > 0) return;
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
       start = { x: e.touches[0].clientX, y: e.touches[0].clientY, axis: null };
+      edge = false;
     };
     // Kein preventDefault: Tab-Wischen und normales Scrollen bleiben unberührt.
     const onMove = (e: TouchEvent) => {
@@ -259,6 +262,9 @@ export function ParticleOrb({ content, openWorkout, goTraining }: {
       if (start.axis === null) return;
       if (start.axis !== 'y' || window.scrollY > 0) { settle(); return; }
       wrap.classList.remove('orb-settle');
+      const atEdge = dy > 0 && rubberAtEdge(dy, wrap.offsetHeight);
+      if (edgeEntered(edge, atEdge)) void native.edge();
+      edge = atEdge;
       wrap.style.transform = dy > 0 ? `translateY(${rubberBand(dy, wrap.offsetHeight)}px)` : '';
     };
 
