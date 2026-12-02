@@ -1,6 +1,9 @@
 /** Wischen zwischen den Tabs: reine Entscheidungen ohne DOM. Schwellen wie beim Kalender. */
 import { touchSettle } from './calendarGesture';
 
+export const TAB_ORDER = ['home', 'training', 'food', 'history'] as const;
+export type TabId = (typeof TAB_ORDER)[number];
+
 export const RUBBER_FRACTION = 0.12;
 
 /** Nachbar von current in order (dir 1 = rechts in der Leiste, -1 = links) oder null am Rand. */

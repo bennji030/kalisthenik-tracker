@@ -14,7 +14,7 @@ import { dayKey, dayTs } from '../weight';
 import { shiftWeek } from '../calendarGesture';
 import { useCalendarGesture } from '../useCalendarGesture';
 
-export function Training({ onOpen }: { onOpen: (sessionId: string) => void }) {
+export function Training({ onOpen, onPlan }: { onOpen: (sessionId: string) => void; onPlan: () => void }) {
   const templates = useLiveQuery(() => db.templates.orderBy('order').toArray(), []);
   const sessions = useLiveQuery(() => db.sessions.toArray(), []);
   const exercises = useLiveQuery(() => db.exercises.toArray(), []);
@@ -178,9 +178,18 @@ export function Training({ onOpen }: { onOpen: (sessionId: string) => void }) {
 
       {dayCards}
 
-      {!isToday && !active && !entering && (
-        <button className="btn btn-big" onClick={enter}>Training für diesen Tag eintragen</button>
-      )}
+      <div className="action-tiles">
+        {!isToday && !active && !entering && (
+          <button className="action-tile" onClick={enter}>
+            <svg className="action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4h2v7h7v2h-7v7h-2v-7H4v-2h7z" /></svg>
+            Training eintragen
+          </button>
+        )}
+        <button className="action-tile action-plan" onClick={onPlan}>
+          <svg className="action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h2v2H5zm4 0h10v2H9zm-4 6h2v2H5zm4 0h10v2H9zm-4 6h2v2H5zm4 0h10v2H9z" /></svg>
+          Trainingsplan
+        </button>
+      </div>
 
       {showChips && (
         <div className="chips">
