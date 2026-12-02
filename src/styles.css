@@ -791,3 +791,7 @@ section > .section-head + .cards { margin-top: 12px; }
   .food-overview .macro-cols { margin-top: 0; }
   .food-overview > p { grid-column: 1 / -1; }
 }
+
+/* Kein Text lässt sich markieren (Ziehen über Home markierte Überschriften), außer in Eingabefeldern. */
+body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+input, textarea { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
