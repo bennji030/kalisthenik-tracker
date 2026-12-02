@@ -210,14 +210,18 @@ on wide screens. Hover styles only inside `(hover: hover) and (pointer: fine)`.
 
 ## Design skills
 
-`.claude/skills/` holds four skills by Emil Kowalski (MIT). Agents that build or
-review UI read the matching files directly:
+`.claude/skills/` holds four skills by Emil Kowalski (MIT) and `apple-design`
+(Apple HIG, MIT, a subset; see its README). Agents that build or review UI read
+the matching files directly:
 
 - `emil-design-eng/SKILL.md`: any visible change or interaction.
 - `review-animations/SKILL.md` and `STANDARDS.md`: a change adds or alters motion.
 - `mobile-native/SKILL.md`: touch, viewport or phone behaviour (always relevant here).
 - `break-ui/CATALOG.md`: a change renders data; try realistic worst cases (long
   exercise names, 0 sessions, 200 sessions, odd weights like 1,25).
+- `apple-design/SKILL.md` (Lens 1–3 and the working rules) plus the matching
+  page in its `references/`: tab bar, rings/gauges, charts, haptics, colours.
+  Our own theme setting (dark/light/system) stays, whatever `dark-mode.md` says.
 
 They are guidance, not rules of this repo. The hard rules and the design section
 win: no animation or toast libraries. Ignore each skill's "Initial Response" and
