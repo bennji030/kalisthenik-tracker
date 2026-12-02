@@ -3,25 +3,21 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db, saveDay, type DayValues as DayRowData } from '../db';
 import { LineChart } from '../components/LineChart';
 import { NumInput } from '../components/NumInput';
-import { dayTrend, isValidKcal, isValidProtein, isValidSteps, nextManual, type DayField, type DayPatch } from '../dayValues';
+import { dayTrend, isValidSteps, nextManual, type DayField, type DayPatch } from '../dayValues';
 import { isDayKey } from '../profile';
 import { fmtDate, fmtInt } from '../util';
 import { dayKey, dayTs } from '../weight';
 
-export type DayView = 'steps' | 'kcal';
+export type DayView = 'steps';
 
-type EntryField = 'steps' | 'kcal' | 'proteinG';
-type Values = Record<EntryField, number | null>;
+type Values = { steps: number | null };
 
-const EMPTY: Values = { steps: null, kcal: null, proteinG: null };
+const EMPTY: Values = { steps: null };
 
-const valuesOf = (d: DayRowData | undefined): Values => ({ steps: d?.steps ?? null, kcal: d?.kcal ?? null, proteinG: d?.proteinG ?? null });
+const valuesOf = (d: DayRowData | undefined): Values => ({ steps: d?.steps ?? null });
 
-/** Mindestens ein Feld gefüllt und jedes gefüllte Feld gültig. */
-function valuesOk(v: Values): boolean {
-  const filled = [v.steps, v.kcal, v.proteinG].some((n) => n != null);
-  return filled && (v.steps == null || isValidSteps(v.steps)) && (v.kcal == null || isValidKcal(v.kcal)) && (v.proteinG == null || isValidProtein(v.proteinG));
-}
+/** Schritte gefüllt und gültig; Kalorien und Makros kommen aus Apple Health. */
+const valuesOk = (v: Values): boolean => v.steps != null && isValidSteps(v.steps);
 
 function ValueFields({ v, set }: { v: Values; set: (v: Values) => void }) {
   return (
@@ -29,17 +25,11 @@ function ValueFields({ v, set }: { v: Values; set: (v: Values) => void }) {
       <label className="field">Schritte
         <NumInput value={v.steps} onChange={(n) => set({ ...v, steps: n })} ariaLabel="Schritte" />
       </label>
-      <label className="field">kcal
-        <NumInput value={v.kcal} onChange={(n) => set({ ...v, kcal: n })} ariaLabel="kcal" />
-      </label>
-      <label className="field">Protein (g)
-        <NumInput value={v.proteinG} onChange={(n) => set({ ...v, proteinG: n })} ariaLabel="Protein in g" />
-      </label>
     </div>
   );
 }
 
-export function DayValues({ view, onBack, toast }: { view: DayView; onBack: () => void; toast: (m: string) => void }) {
+export function DayValues({ onBack, toast }: { onBack: () => void; toast: (m: string) => void }) {
   const days = useLiveQuery(() => db.days.toArray(), []);
   if (!days) return null;
   return (
@@ -50,7 +40,7 @@ export function DayValues({ view, onBack, toast }: { view: DayView; onBack: () =
       </header>
       <div className="cards">
         <EntryCard days={days} toast={toast} />
-        <CurveCard days={days} initial={view === 'steps' ? 'steps' : 'kcal'} />
+        <CurveCard days={days} />
       </div>
       {days.length === 0 ? (
         <p className="muted">Noch keine Tageswerte eingetragen.</p>
@@ -76,8 +66,6 @@ function EntryCard({ days, toast }: { days: DayRowData[]; toast: (m: string) => 
   const save = async () => {
     const patch: DayPatch = {};
     if (v.steps != null) patch.steps = v.steps;
-    if (v.kcal != null) patch.kcal = v.kcal;
-    if (v.proteinG != null) patch.proteinG = v.proteinG;
     await saveDay(date, patch);
     setV(EMPTY);
     toast('Gespeichert');
@@ -101,8 +89,8 @@ const SERIES: { field: DayField; label: string; unit: string }[] = [
   { field: 'proteinG', label: 'Protein', unit: 'g Protein' },
 ];
 
-function CurveCard({ days, initial }: { days: DayRowData[]; initial: DayField }) {
-  const [field, setField] = useState<DayField>(initial);
+function CurveCard({ days }: { days: DayRowData[] }) {
+  const [field, setField] = useState<DayField>('steps');
   const unit = SERIES.find((s) => s.field === field)!.unit;
   return (
     <section className="card">
@@ -146,12 +134,12 @@ function DayRow({ d }: { d: DayRowData }) {
       </li>
     );
   }
-  // Leeres Feld entfernt den Wert: die Zeile wird komplett neu geschrieben.
+  // Nur Schritte sind editierbar; Kalorien, Makros und Verbrauch bleiben unverändert.
   const save = async () => {
     const next: DayRowData = { date: d.date, source: 'manual', updatedAt: Date.now() };
     if (v.steps != null) next.steps = v.steps;
-    if (v.kcal != null) next.kcal = v.kcal;
-    if (v.proteinG != null) next.proteinG = v.proteinG;
+    if (d.kcal != null) next.kcal = d.kcal;
+    if (d.proteinG != null) next.proteinG = d.proteinG;
     if (d.carbsG != null) next.carbsG = d.carbsG;
     if (d.fatG != null) next.fatG = d.fatG;
     if (d.burnedKcal != null) next.burnedKcal = d.burnedKcal;

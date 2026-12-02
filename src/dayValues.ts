@@ -89,20 +89,25 @@ export function isDayValuesList(x: unknown): x is DayValues[] {
   return true;
 }
 
-export type Goals = { kcal: number; proteinG: number; steps: number };
+export type Goals = { kcal: number; proteinG: number; steps: number; carbsG?: number; fatG?: number };
 
 export const DEFAULT_GOALS: Goals = { kcal: 2200, proteinG: 160, steps: 8000 };
 
 export const isValidKcalGoal = (n: unknown): n is number => intIn(n, 1000, 6000);
 export const isValidProteinGoal = (n: unknown): n is number => intIn(n, 20, 400);
+export const isValidCarbsGoal = (n: unknown): n is number => intIn(n, 20, 1000);
+export const isValidFatGoal = (n: unknown): n is number => intIn(n, 10, 400);
 export const isValidStepsGoal = (n: unknown): n is number => intIn(n, 1000, 50000);
 
 /** Gespeicherte Ziele (meta `goals`); fehlende oder ungültige Felder bekommen den Standard. */
 export function parseGoals(value: unknown): Goals {
   const v = value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
-  return {
+  const goals: Goals = {
     kcal: isValidKcalGoal(v.kcal) ? v.kcal : DEFAULT_GOALS.kcal,
     proteinG: isValidProteinGoal(v.proteinG) ? v.proteinG : DEFAULT_GOALS.proteinG,
     steps: isValidStepsGoal(v.steps) ? v.steps : DEFAULT_GOALS.steps,
   };
+  if (isValidCarbsGoal(v.carbsG)) goals.carbsG = v.carbsG;
+  if (isValidFatGoal(v.fatG)) goals.fatG = v.fatG;
+  return goals;
 }
