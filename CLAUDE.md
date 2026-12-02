@@ -91,6 +91,7 @@ src/stats.test.ts   tests for it
 src/today.ts        Home cards: duration estimate, next training, 30-day weight trend; orbContent() = word, chip and tap target of the Home particle orb
 src/today.test.ts   tests for it
 src/todayOrb.test.ts tests for orbContent()
+src/todayCard.test.ts tests for greeting() (Home title by time of day) and muscleNames() (muscle line of the today card), both in today.ts
 src/particleOrb.ts   Home particle orb, pure: spherePoints() (Fibonacci sphere, capped at MAX_PARTICLES), project(), scatterPhase(), scrollFade(), fitFont(), truncateText()
 src/particleOrb.test.ts tests for it
 src/nutrition.ts     Essen tab, pure: macroGoals(), remaining(), weekAverages() (8 Wochen), weekAverage(), hasNutritionData()
@@ -205,11 +206,20 @@ Base path is `/kalisthenik-tracker/` (GitHub Pages), set in `vite.config.ts`.
 
 ## Design
 
-Dark, calm, iOS-like: system font, cards on `--bg`, one accent `--accent`, macro colours `--protein`, `--carbs`, `--fat`
-(orange), `--ok` green for done, `--warn` amber for missed. Big touch targets
+Dark, calm, iOS-like: system font, cards on `--bg`, one accent `--accent` (orange), macro colours `--protein`, `--carbs`, `--fat`,
+`--ok` green for done, `--warn` amber for missed. Big touch targets
 (44px+), numeric keypads (`inputMode`), safe-area insets, tabular numbers.
 Use the tokens on `:root` in `styles.css`; no hard-coded colours. The app is
 used mid-workout on a phone: fewest taps wins.
+Home, Training and Essen share a calm card style, scoped by the class `screen-calm`
+on their root `div.screen` (the other screens keep the plain 16px cards): uppercase
+heavy page titles (`.page-title`), on Home and Training a pill with the flame and the
+streak on the right, small uppercase section headings (`.section-head`), cards with
+`--radius-card` and a faint `--card-edge` border, and round icons left of the card
+titles. Training and Essen put the header and the week on a calendar surface
+(`.cal-surface`) that reaches the top and side edges on the phone. The selected day is
+a light square (`--text` with the number in `--bg`); under the days a pill marks
+strength and a round dot cardio, filled = done, hollow = planned.
 
 There is a light token set under `:root[data-theme="light"]`; every colour token
 must be defined in both sets, and no colour literals live outside them. The theme
@@ -220,6 +230,13 @@ background uses `--on-accent-soft` / `--on-cardio-soft`.
 The layout is phone-first with one breakpoint at `min-width: 700px` (nav on top,
 grids, max width 1200px); lists of cards are wrapped in `.cards` to become a grid
 on wide screens. Hover styles only inside `(hover: hover) and (pointer: fine)`.
+
+Tokens of the calm card style: `--radius-card`, the type scale `--fs-page`,
+`--fs-card-title` and `--fs-section`, and the colours `--card-edge` and `--rest-glow`
+(rest-day gradient). The shared header is `PageHead` in `src/components/PageHead.tsx`
+(title plus the optional flame pill); `CardHead`/`PlanMeta` (`CardHead.tsx`) are the
+round icon with the card title and the minutes/exercises line, the icons live in
+`Icons.tsx`.
 
 ## Design skills
 
