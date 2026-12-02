@@ -101,7 +101,7 @@ export function Food({ goSettings }: { goSettings: () => void }) {
       </div>
       <h2 className="section-head">Übersicht</h2>
       <div className="cards">
-        <section className="card">
+        <section className="card food-overview">
           <div className="food-top">
             <span className="food-side"><b>{fmtInt(day?.kcal ?? 0)}</b><span className="muted small">Gegessen</span></span>
             <Gauge eaten={day?.kcal ?? 0} goal={goals.kcal} />
