@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, getMeta, type DayValues } from '../db';
-import { dotGrid, lastDayKeys, sessionDayKeys, weekDayCount, weekSessionCount } from '../habits';
+import { dotGrid, lastDayKeys, sessionDayKeys, weekSessionCount } from '../habits';
 import { WeightCard } from './Weight';
 import { cardioOnly, strengthOnly } from '../cardio';
 import { goalProgress, parseGoals, stepsWeek, type Goals } from '../dayValues';
@@ -15,12 +15,13 @@ import type { DayView } from '../screens/DayValues';
 function HabitCard({ title, dots, count, target, tab, onOpen }: {
   title: string;
   dots: string[]; // CSS-Klasse je Punkt
-  count: number;
-  target: number;
+  count?: number; // ohne count/target: nur die Punkte
+  target?: number;
   tab: HabitKind;
   onOpen: (tab: HabitKind) => void;
 }) {
-  const fill = target > 0 ? Math.min(count / target, 1) : 0;
+  const counted = count != null && target != null;
+  const fill = counted && target > 0 ? Math.min(count / target, 1) : 0;
   return (
     <section className="habit">
       <div className="habit-title">{title}</div>
@@ -28,14 +29,18 @@ function HabitCard({ title, dots, count, target, tab, onOpen }: {
       <div className="habit-dots" aria-hidden="true">
         {dots.map((c, i) => <span key={i} className={c} />)}
       </div>
-      <div className="habit-bar" aria-hidden="true"><span style={{ width: `${fill * 100}%` }} /></div>
-      <div className="habit-count" aria-hidden="true">
-        <span className="habit-num">{count}/{target}</span> <span className="muted small">diese Woche</span>
-      </div>
+      {counted && (
+        <>
+          <div className="habit-bar" aria-hidden="true"><span style={{ width: `${fill * 100}%` }} /></div>
+          <div className="habit-count" aria-hidden="true">
+            <span className="habit-num">{count}/{target}</span> <span className="muted small">diese Woche</span>
+          </div>
+        </>
+      )}
       <button
         className="habit-hit"
         onClick={() => onOpen(tab)}
-        aria-label={`${title}, ${count} von ${target} diese Woche, Monatsübersicht öffnen`}
+        aria-label={counted ? `${title}, ${count} von ${target} diese Woche, Monatsübersicht öffnen` : `${title}, Monatsübersicht öffnen`}
       />
     </section>
   );
@@ -170,7 +175,7 @@ export function Habits({ templateCount, goHabit, goWeight, goDay, goFood, goSett
       <div className="cards cards-habits">
         <HabitCard
           title="Weigh-In" tab="weights" onOpen={goHabit}
-          dots={dotGrid(weighed, now).map((on) => (on ? 'dot dot-on' : 'dot'))} count={weekDayCount(weighed, now)} target={7}
+          dots={dotGrid(weighed, now).map((on) => (on ? 'dot dot-on' : 'dot'))}
         />
         <HabitCard
           title="Trainings" tab="sessions" onOpen={goHabit}
