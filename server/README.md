@@ -1,13 +1,13 @@
 # Mini-Server für Health-Tageswerte
 
 Ein kleiner Server (Cloudflare Worker), der die Tageswerte aus Apple Health
-weiterreicht: Schritte, Kalorien und Protein pro Tag. Ein iOS-Kurzbefehl schickt
-die Werte hierher, die App holt sie später ab.
+weiterreicht: Schritte, Kalorien, Protein, Kohlenhydrate und Fett pro Tag. Ein
+iOS-Kurzbefehl schickt die Werte hierher, die App holt sie später ab.
 
 - Die App funktioniert vollständig ohne diesen Server. Er ist nur ein optionaler
   Briefkasten für die Health-Werte.
-- Gespeichert werden nur Datum, Schritte, kcal und Protein. Keine Namen, keine
-  Geräte-IDs, keine IP-Adressen, keine Logs.
+- Gespeichert werden nur Datum, Schritte, kcal, Protein, Kohlenhydrate und Fett.
+  Keine Namen, keine Geräte-IDs, keine IP-Adressen, keine Logs.
 - Jeder Tag läuft nach **30 Tagen** automatisch ab, auch wenn ihn nie jemand abholt.
 - Die Factory deployt diesen Server nicht. Die Einrichtung machst du einmal selbst
   mit den Schritten unten.
@@ -89,11 +89,13 @@ was nicht mitgeschickt wird, ist danach weg).
 Body ist JSON, höchstens 1024 Bytes, mit mindestens einem dieser Felder und keinen
 anderen:
 
-| Feld       | Bedeutung        | Erlaubt                     |
-| ---------- | ---------------- | --------------------------- |
-| `steps`    | Schritte         | ganze Zahl von 0 bis 200000 |
-| `kcal`     | Kalorien         | Zahl von 0 bis 20000        |
-| `proteinG` | Protein in Gramm | Zahl von 0 bis 1000         |
+| Feld       | Bedeutung              | Erlaubt                       |
+| ---------- | ---------------------- | ----------------------------- |
+| `steps`    | Schritte               | ganze Zahl von 0 bis 200000   |
+| `kcal`     | Kalorien               | Zahl von 0 bis 20000          |
+| `proteinG` | Protein in Gramm       | Zahl von 0 bis 1000           |
+| `carbsG`   | Kohlenhydrate in Gramm | Zahl von 0 bis 1000, optional |
+| `fatG`     | Fett in Gramm          | Zahl von 0 bis 1000, optional |
 
 ```sh
 curl -X PUT https://DEIN-SERVER.workers.dev/v1/days/2026-11-24 \

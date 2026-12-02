@@ -32,6 +32,8 @@ function dayJson(day: Day): Day {
   if (day.steps !== undefined) out.steps = day.steps;
   if (day.kcal !== undefined) out.kcal = day.kcal;
   if (day.proteinG !== undefined) out.proteinG = day.proteinG;
+  if (day.carbsG !== undefined) out.carbsG = day.carbsG;
+  if (day.fatG !== undefined) out.fatG = day.fatG;
   return out;
 }
 
