@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import type { Template } from '../db';
 import { edgeEntered, touchAxis } from '../calendarGesture';
 import { native } from '../native';
-import { PUSH_RADIUS, PUSH_STRENGTH, isDrag, repel, springStep } from '../orbTouch';
+import {
+  EDGE_PAD, PUSH_RADIUS, PUSH_STRENGTH, edgeFade, isDrag, jitter, jitterAngle, jitterFactor, repel, springStep,
+} from '../orbTouch';
 import {
   MAX_PARTICLES, fitFont, fitWord, project, scatterPhase, scrollFade, spherePoints,
   type Projected,
@@ -33,6 +35,10 @@ const SPHERE_COLOR = SPHERE.map((_, i) => {
   return n < 0.04 ? 2 : n < 0.07 ? 3 : n < 0.1 ? 4 : n < 0.45 ? 0 : 1;
 });
 const SPHERE_FLICKER = SPHERE.map((_, i) => noise(i + 0.25) * Math.PI * 2);
+/** Eigene Abweichung pro Partikel beim Wegschieben, einmal gerechnet. */
+const JITTER_COS = Float32Array.from({ length: MAX_PARTICLES }, (_, i) => Math.cos(jitterAngle(i)));
+const JITTER_SIN = Float32Array.from({ length: MAX_PARTICLES }, (_, i) => Math.sin(jitterAngle(i)));
+const JITTER_FACTOR = Float32Array.from({ length: MAX_PARTICLES }, (_, i) => jitterFactor(i));
 
 interface TextParticles { count: number; size: number; x: Float32Array; y: Float32Array; dx: Float32Array; dy: Float32Array }
 
@@ -154,6 +160,7 @@ export function ParticleOrb({ content, openWorkout, goTraining }: {
     let last = 0;
     let family = '';
     let size = 0;
+    let pad = 0;
     let text: TextParticles | null = null;
     let inView = false;
     let raf = 0;
@@ -167,9 +174,11 @@ export function ParticleOrb({ content, openWorkout, goTraining }: {
     const layout = () => {
       size = orb.clientWidth;
       const dpr = window.devicePixelRatio || 1;
-      canvas.width = Math.round(size * dpr);
-      canvas.height = Math.round(size * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      // Die Leinwand ist rundum um pad größer als die Kugel (wie im CSS); gerechnet wird weiter ab der Kugel-Ecke.
+      pad = size * EDGE_PAD;
+      canvas.width = Math.round((size + 2 * pad) * dpr);
+      canvas.height = Math.round((size + 2 * pad) * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, pad * dpr, pad * dpr);
       text = size > 0 ? sampleText(word, size, dpr, colors[0], family) : null;
       rest();
     };
@@ -183,8 +192,10 @@ export function ParticleOrb({ content, openWorkout, goTraining }: {
 
     /** Federt den Versatz von Partikel i einen Schritt: weg vom Finger oder zurück auf 0. */
     const step = (i: number, x: number, y: number, dt: number) => {
-      if (finger.active) repel(x, y, finger.x, finger.y, size * PUSH_RADIUS, size * PUSH_STRENGTH, push);
-      else push.x = push.y = 0;
+      if (finger.active) {
+        repel(x, y, finger.x, finger.y, size * PUSH_RADIUS, size * PUSH_STRENGTH, push);
+        jitter(push, JITTER_COS[i], JITTER_SIN[i], JITTER_FACTOR[i]);
+      } else push.x = push.y = 0;
       springStep(ox[i], vx[i], push.x, dt, spring);
       ox[i] = spring.pos;
       vx[i] = spring.vel;
@@ -195,7 +206,7 @@ export function ParticleOrb({ content, openWorkout, goTraining }: {
 
     /** t = null: ruhiges Standbild ohne Drehung, Flimmern und Streuen; dt = Zeit seit dem letzten Bild. */
     const draw = (t: number | null, dt: number) => {
-      ctx.clearRect(0, 0, size, size);
+      ctx.clearRect(-pad, -pad, size + 2 * pad, size + 2 * pad);
       const c = size / 2;
       const radius = c - 2;
       const angle = t === null ? 0 : t * ROTATION_PER_MS;
@@ -212,7 +223,7 @@ export function ParticleOrb({ content, openWorkout, goTraining }: {
         for (let i = 0; i < SPHERE.length; i++) {
           if (SPHERE_COLOR[i] !== k) continue;
           const flicker = t === null ? 0.85 : 0.7 + 0.3 * Math.sin(t * 0.004 + SPHERE_FLICKER[i]);
-          ctx.globalAlpha = (0.2 + 0.7 * depth[i]) * flicker;
+          ctx.globalAlpha = (0.2 + 0.7 * depth[i]) * flicker * edgeFade(sx[i], sy[i], size, pad);
           const s = 0.9 + 1.1 * depth[i];
           ctx.fillRect(sx[i] - s / 2, sy[i] - s / 2, s, s);
         }
@@ -220,14 +231,14 @@ export function ParticleOrb({ content, openWorkout, goTraining }: {
       if (!text) return;
       const phase = t === null ? 0 : scatterPhase(t);
       ctx.fillStyle = colors[0];
-      ctx.globalAlpha = 1;
       const s = text.size;
       for (let i = 0; i < text.count; i++) {
         const j = SPHERE_COUNT + i;
         const x = text.x[i] + text.dx[i] * phase;
         const y = text.y[i] + text.dy[i] * phase;
         if (t !== null) step(j, x, y, dt);
-        if (phase !== 0) ctx.globalAlpha = text.dx[i] !== 0 || text.dy[i] !== 0 ? 1 - 0.6 * phase : 1;
+        const alpha = phase !== 0 && (text.dx[i] !== 0 || text.dy[i] !== 0) ? 1 - 0.6 * phase : 1;
+        ctx.globalAlpha = alpha * edgeFade(x + ox[j], y + oy[j], size, pad);
         ctx.fillRect(x + ox[j], y + oy[j], s, s);
       }
     };
@@ -267,7 +278,7 @@ export function ParticleOrb({ content, openWorkout, goTraining }: {
       }
       if (motion.matches) return;
       // Jedes Mal neu messen: stimmt auch, während die Seite scrollt oder die Kugel federt.
-      const rect = canvas.getBoundingClientRect();
+      const rect = orb.getBoundingClientRect();
       finger.x = clientX - rect.left;
       finger.y = clientY - rect.top;
       finger.active = true;

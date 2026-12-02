@@ -795,3 +795,5 @@ section > .section-head + .cards { margin-top: 12px; }
 /* Kein Text lässt sich markieren (Ziehen über Home markierte Überschriften), außer in Eingabefeldern. */
 body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 input, textarea { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+/* Die Leinwand der Kugel ragt rundum 25 % hinaus (EDGE_PAD in orbTouch.ts), damit weggeschobene Partikel ausblenden statt abgeschnitten zu werden; Berührungen gehen durch sie hindurch. */
+.orb canvas { inset: -25%; width: 150%; height: 150%; pointer-events: none; }
