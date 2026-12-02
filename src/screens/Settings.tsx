@@ -7,7 +7,7 @@ import { dayKey, dayTs, fmtWeight, weightSummary } from '../weight';
 import { ageOn, isValidBirthDate, isValidBodyFat, isValidHeight, parseProfile, type Gender, type Profile } from '../profile';
 import type { HistoryTab } from './History';
 import { parseThemePref, type ThemePref } from '../theme';
-import { parseTrainingPrefs } from '../lockScreen';
+import { parseHaptics, parseTrainingPrefs } from '../lockScreen';
 import { parseWeighReminder, type WeighReminder } from '../weighReminder';
 import { BackupSection } from './BackupSection';
 import { HealthSection } from './HealthSection';
@@ -247,15 +247,21 @@ function WeighCard() {
 function TrainingCard() {
   const stored = useLiveQuery(async () => ({ value: await getMeta<unknown>('training', undefined) }), []);
   const prefs = parseTrainingPrefs(stored?.value);
+  const haptics = parseHaptics(stored?.value);
   return (
     <>
       <h1 className="mt">Training</h1>
       <section className="card readable settings-form">
         <label className="toggle">
-          <input type="checkbox" checked={prefs.restSound} onChange={(e) => void setMeta('training', { ...prefs, restSound: e.target.checked })} />
+          <input type="checkbox" checked={prefs.restSound} onChange={(e) => void setMeta('training', { ...prefs, haptics, restSound: e.target.checked })} />
           <span>Ton bei Pausenende</span>
         </label>
         <p className="muted small">Auch für den Erfolgs-Ton.</p>
+        <label className="toggle">
+          <input type="checkbox" checked={haptics} onChange={(e) => void setMeta('training', { ...prefs, haptics: e.target.checked, restSound: prefs.restSound })} />
+          <span>Haptik</span>
+        </label>
+        <p className="muted small">Kurzer Stoß, wenn Wischen oder Ziehen am Rand ankommt. Nur in der iPhone-App.</p>
       </section>
     </>
   );

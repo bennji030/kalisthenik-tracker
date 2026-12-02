@@ -7,7 +7,9 @@ import { uid, WEEKDAYS } from '../util';
 import { isCardio } from '../cardio';
 import { DEFAULT_SLOT } from '../addedExercise';
 import { MUSCLES, parseMuscles, type Muscle } from '../muscles';
-import { cleanSlot, dropIndex, moveSlot, previewText, slotSummary } from '../planEdit';
+import { edgeEntered } from '../calendarGesture';
+import { native } from '../native';
+import { cleanSlot, dropEdge, dropIndex, moveSlot, previewText, slotSummary } from '../planEdit';
 import { suggest } from '../progression';
 import { slotHistory } from '../sessions';
 
@@ -128,7 +130,10 @@ function SlotList({ template: t, exMap, onOpen }: { template: Template; exMap: M
     const sum = (hs: number[]) => hs.reduce((a, h) => a + h, 0);
     const min = -sum(drag.heights.slice(0, drag.from));
     const max = sum(drag.heights.slice(drag.from + 1));
-    setDrag({ ...drag, dy: Math.min(max, Math.max(min, e.clientY - drag.startY)) });
+    const dy = Math.min(max, Math.max(min, e.clientY - drag.startY));
+    const count = drag.heights.length;
+    if (edgeEntered(dropEdge(to, count), dropEdge(dropIndex(drag.from, dy, drag.heights), count))) void native.edge();
+    setDrag({ ...drag, dy });
   };
   const up = () => {
     if (!drag) return;

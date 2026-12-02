@@ -5,6 +5,8 @@ export const TAB_ORDER = ['home', 'training', 'food', 'history'] as const;
 export type TabId = (typeof TAB_ORDER)[number];
 
 export const RUBBER_FRACTION = 0.12;
+/** Ab diesem Anteil des Gummiband-Maximums gilt der Rand als erreicht. */
+export const RUBBER_EDGE = 0.9;
 
 /** Nachbar von current in order (dir 1 = rechts in der Leiste, -1 = links) oder null am Rand. */
 export function adjacentTab<T>(order: readonly T[], current: T, dir: 1 | -1): T | null {
@@ -25,4 +27,9 @@ export function rubberBand(dx: number, width: number): number {
   if (dx === 0) return 0;
   const max = RUBBER_FRACTION * width;
   return Math.sign(dx) * max * (1 - Math.exp(-Math.abs(dx) / max));
+}
+
+/** Gummiband fast am Maximum: der Rand ist erreicht. */
+export function rubberAtEdge(offset: number, size: number): boolean {
+  return size > 0 && Math.abs(rubberBand(offset, size)) >= RUBBER_EDGE * RUBBER_FRACTION * size;
 }

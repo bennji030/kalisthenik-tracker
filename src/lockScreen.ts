@@ -13,6 +13,12 @@ export function parseTrainingPrefs(value: unknown): TrainingPrefs {
   };
 }
 
+/** Meta `training.haptics`: Stoß am Rand (an); der Rest von parseTrainingPrefs bleibt unberührt. */
+export function parseHaptics(value: unknown): boolean {
+  const v = value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
+  return typeof v.haptics === 'boolean' ? v.haptics : true;
+}
+
 export function fmtClock(sec: number): string {
   const s = Number.isFinite(sec) && sec > 0 ? Math.ceil(sec) : 0;
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
