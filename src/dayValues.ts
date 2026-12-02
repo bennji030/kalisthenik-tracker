@@ -4,10 +4,10 @@ import { isDayKey } from './profile';
 import { fmtShortDate } from './util';
 import { dayTs } from './weight';
 
-export type DayField = 'steps' | 'kcal' | 'proteinG';
+export type DayField = 'steps' | 'kcal' | 'proteinG' | 'carbsG' | 'fatG';
 export type DayPatch = Partial<Pick<DayValues, DayField>>;
 
-const FIELDS: DayField[] = ['steps', 'kcal', 'proteinG'];
+const FIELDS: DayField[] = ['steps', 'kcal', 'proteinG', 'carbsG', 'fatG'];
 
 function intIn(n: unknown, min: number, max: number): n is number {
   return typeof n === 'number' && Number.isInteger(n) && n >= min && n <= max;
@@ -16,6 +16,8 @@ function intIn(n: unknown, min: number, max: number): n is number {
 export const isValidSteps = (n: unknown): n is number => intIn(n, 0, 100000);
 export const isValidKcal = (n: unknown): n is number => intIn(n, 0, 10000);
 export const isValidProtein = (n: unknown): n is number => intIn(n, 0, 1000);
+export const isValidCarbs = (n: unknown): n is number => intIn(n, 0, 1000);
+export const isValidFat = (n: unknown): n is number => intIn(n, 0, 1000);
 
 /** Felder aus dem Patch überschreiben, fehlende bleiben; manuell gesetzt. */
 export function mergeDay(existing: DayValues | undefined, date: string, patch: DayPatch, now: number): DayValues {

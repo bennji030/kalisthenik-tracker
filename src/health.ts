@@ -1,5 +1,5 @@
 import type { DayValues } from './db';
-import { isValidKcal, isValidProtein, isValidSteps, manualFields, type DayField, type DayPatch } from './dayValues';
+import { isValidCarbs, isValidFat, isValidKcal, isValidProtein, isValidSteps, manualFields, type DayField, type DayPatch } from './dayValues';
 import { lastDayKeys } from './habits';
 import { isDayKey } from './profile';
 import { dayKey } from './weight';
@@ -24,7 +24,7 @@ export const TIMEOUT_MS = 10000;
 /** Größte Antwort, die gelesen wird (30 Tage brauchen nur wenige kB). */
 export const MAX_BODY = 100000;
 
-const FIELDS: DayField[] = ['steps', 'kcal', 'proteinG'];
+const FIELDS: DayField[] = ['steps', 'kcal', 'proteinG', 'carbsG', 'fatG'];
 
 export const ERRORS = {
   network: 'Keine Verbindung zum Server',
@@ -120,12 +120,16 @@ const LIMITS: Record<DayField, { max: number; int: boolean }> = {
   steps: { max: 200000, int: true },
   kcal: { max: 20000, int: false },
   proteinG: { max: 1000, int: false },
+  carbsG: { max: 1000, int: false },
+  fatG: { max: 1000, int: false },
 };
 
 const APP_VALID: Record<DayField, (n: unknown) => boolean> = {
   steps: isValidSteps,
   kcal: isValidKcal,
   proteinG: isValidProtein,
+  carbsG: isValidCarbs,
+  fatG: isValidFat,
 };
 
 function inServerRange(n: unknown, k: DayField): n is number {
@@ -135,7 +139,7 @@ function inServerRange(n: unknown, k: DayField): n is number {
 
 /**
  * Prüft die Antwort von GET /v1/days streng; null = ungültig, dann wird nichts gespeichert.
- * kcal und Protein werden gerundet, Werte außerhalb der App-Grenzen fallen weg,
+ * kcal, Protein, Kohlenhydrate und Fett werden gerundet, Werte außerhalb der App-Grenzen fallen weg,
  * Tage nach heute und Tage ohne Wert werden übersprungen.
  */
 export function parseDaysResponse(status: number, body: string, now: number): RemoteDay[] | null {
