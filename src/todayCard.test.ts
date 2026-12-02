@@ -20,12 +20,12 @@ describe('greeting', () => {
     expect(greeting(at(18, 0))).toBe('Guten Abend');
     expect(greeting(at(23, 59))).toBe('Guten Abend');
   });
-  it('hängt den Namen an', () => {
-    expect(greeting(at(8, 0), 'Benni')).toBe('Guten Morgen, Benni');
-    expect(greeting(at(12, 0), 'Benni')).toBe('Guten Tag, Benni');
-    expect(greeting(at(20, 0), ' Benni ')).toBe('Guten Abend, Benni');
+  it('mit Namen nur der Name, zu jeder Uhrzeit', () => {
+    expect(greeting(at(8, 0), 'Benni')).toBe('Benni');
+    expect(greeting(at(12, 0), 'Benni')).toBe('Benni');
+    expect(greeting(at(20, 0), ' Maximilian ')).toBe('Maximilian');
   });
-  it('ohne oder mit leerem Namen nur die Begrüßung', () => {
+  it('ohne oder mit leerem Namen die Begrüßung', () => {
     expect(greeting(at(8, 0), undefined)).toBe('Guten Morgen');
     expect(greeting(at(8, 0), '')).toBe('Guten Morgen');
     expect(greeting(at(8, 0), '   ')).toBe('Guten Morgen');

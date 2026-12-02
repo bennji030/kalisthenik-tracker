@@ -29,12 +29,12 @@ export function nextTraining(
   return null;
 }
 
-/** Begrüßung nach Uhrzeit: Morgen 5–10 Uhr, Tag 11–17 Uhr, sonst Abend; mit Namen dahinter. */
+/** Home-Titel: der Name aus dem Profil; ohne Namen die Begrüßung nach Uhrzeit (Morgen 5–10 Uhr, Tag 11–17 Uhr, sonst Abend). */
 export function greeting(now: number, name?: string): string {
-  const h = new Date(now).getHours();
-  const word = h >= 5 && h < 11 ? 'Guten Morgen' : h >= 11 && h < 18 ? 'Guten Tag' : 'Guten Abend';
   const n = name?.trim();
-  return n ? `${word}, ${n}` : word;
+  if (n) return n;
+  const h = new Date(now).getHours();
+  return h >= 5 && h < 11 ? 'Guten Morgen' : h >= 11 && h < 18 ? 'Guten Tag' : 'Guten Abend';
 }
 
 /** Deutsche Namen der Muskeln aus muscleLoad(), stärkste zuerst; gleich stark in der Reihenfolge von MUSCLES. */

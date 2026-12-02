@@ -94,7 +94,7 @@ src/stats.test.ts   tests for it
 src/today.ts        Home cards: duration estimate, next training, 30-day weight trend; orbContent() = word, chip and tap target of the Home particle orb
 src/today.test.ts   tests for it
 src/todayOrb.test.ts tests for orbContent()
-src/todayCard.test.ts tests for greeting() (Home title by time of day) and muscleNames() (muscle line of the today card), both in today.ts
+src/todayCard.test.ts tests for greeting() (Home title: the profile name, without one the greeting by time of day) and muscleNames() (muscle line of the today card), both in today.ts
 src/particleOrb.ts   Home particle orb, pure: spherePoints() (Fibonacci sphere, capped at MAX_PARTICLES), project(), scatterPhase(), scrollFade(), fitFont(), truncateText()
 src/particleOrb.test.ts tests for it
 src/nutrition.ts     Essen tab, pure: macroGoals(), remaining(), weekAverages() (8 Wochen), weekAverage(), hasNutritionData()
