@@ -68,3 +68,10 @@ export function truncateText(text: string, measure: (s: string) => number, maxWi
   }
   return '…';
 }
+
+/** Das Wort für die Kugel: ganz, wenn es passt; sonst ohne das Häkchen am Ende; erst dann mit "…" gekürzt. */
+export function fitWord(text: string, measure: (s: string) => number, maxWidth: number): string {
+  if (measure(text) <= maxWidth) return text;
+  const bare = text.endsWith(' ✓') ? text.slice(0, -2) : text;
+  return truncateText(bare, measure, maxWidth);
+}

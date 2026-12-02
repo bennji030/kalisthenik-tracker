@@ -4,7 +4,7 @@ import { edgeEntered, touchAxis } from '../calendarGesture';
 import { native } from '../native';
 import { PUSH_RADIUS, PUSH_STRENGTH, isDrag, repel, springStep } from '../orbTouch';
 import {
-  MAX_PARTICLES, fitFont, project, scatterPhase, scrollFade, spherePoints, truncateText,
+  MAX_PARTICLES, fitFont, fitWord, project, scatterPhase, scrollFade, spherePoints,
   type Projected,
 } from '../particleOrb';
 import { startSession } from '../sessions';
@@ -53,10 +53,15 @@ function sampleText(word: string, size: number, screenDpr: number, color: string
   const font = (px: number) => `700 ${px * dpr}px ${family}`;
   const available = size * TEXT_WIDTH * dpr;
   const base = Math.round(size * BASE_FONT);
+  const measure = (s: string) => ctx.measureText(s).width;
   ctx.font = font(base);
-  const px = fitFont(ctx.measureText(word).width, base, available);
-  ctx.font = font(px);
-  const text = truncateText(word, (s) => ctx.measureText(s).width, available);
+  ctx.font = font(fitFont(measure(word), base, available));
+  const text = fitWord(word, measure, available);
+  if (text !== word) {
+    // Die Schrift passt zu dem, was wirklich gezeichnet wird: ohne Häkchen darf sie wieder größer sein.
+    ctx.font = font(base);
+    ctx.font = font(fitFont(measure(text), base, available));
+  }
   ctx.fillStyle = color;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -377,8 +382,8 @@ export function ParticleOrb({ content, openWorkout, goTraining }: {
   }, []);
 
   return (
-    <div className="orb-wrap" ref={wrapRef}>
-      <button className="orb" ref={orbRef} onClick={tap} disabled={busy} data-no-swipe aria-label={`${word}: ${chip.replace(' ›', '')}`}>
+    <div className="orb-wrap" ref={wrapRef} data-no-swipe>
+      <button className="orb" ref={orbRef} onClick={tap} disabled={busy} aria-label={`${word}: ${chip.replace(' ›', '')}`}>
         <canvas ref={canvasRef} aria-hidden="true" />
       </button>
       <button className="chip orb-chip" onClick={run} disabled={busy} aria-label={chip.replace(' ›', '')}>{chip}</button>

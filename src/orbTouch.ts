@@ -2,9 +2,9 @@
 
 /** Ab dieser Strecke (px) ist eine Berührung ein Ziehen und kein Tippen mehr. */
 export const TAP_SLOP = 10;
-/** Reichweite und größter Schub des Fingers, als Anteil der Kugelbreite. Schub höchstens die halbe Reichweite, sonst stauen sich die Partikel zu einem harten Rand. */
-export const PUSH_RADIUS = 0.3;
-export const PUSH_STRENGTH = 0.12;
+/** Reichweite und größter Schub des Fingers, als Anteil der Kugelbreite: auf dem Handy (Kugel 143 px) reicht der Finger gut 85 px weit und schiebt bis zu 43 px. Schub höchstens die halbe Reichweite, sonst stauen sich die Partikel zu einem harten Rand; Reichweite höchstens 0,8, sonst wandert die ganze Kugel. */
+export const PUSH_RADIUS = 0.6;
+export const PUSH_STRENGTH = 0.3;
 /** Längster Zeitschritt der Feder: nach einer Pause springt nichts. */
 export const MAX_DT_MS = 32;
 
