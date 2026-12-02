@@ -1,16 +1,16 @@
-import { monthGrid, type DayStatus } from '../calendar';
+import { monthGrid, type CellStatus } from '../calendar';
 import { WEEKDAYS } from '../util';
 import { dayTs } from '../weight';
 
 const HEAD = [1, 2, 3, 4, 5, 6, 0].map((d) => WEEKDAYS[d]);
-const LABEL: Record<DayStatus, string> = {
+const LABEL: Record<CellStatus, string> = {
   done: ', erledigt', open: ', geplant', missed: ', verpasst', none: '',
-  cardio: ', Cardio erledigt', 'cardio-open': ', Cardio geplant',
+  cardio: ', Cardio erledigt', 'cardio-open': ', Cardio geplant', food: ', Essen eingetragen',
 };
 
 export function DayCell({ dayKey, status, today, selected, onSelect }: {
   dayKey: string;
-  status: DayStatus;
+  status: CellStatus;
   today: boolean;
   selected: boolean;
   onSelect: (key: string) => void;
@@ -39,7 +39,7 @@ export function MonthGrid({ year, month, todayKey, selectedKey, statusOf, onSele
   month: number;
   todayKey: string;
   selectedKey: string;
-  statusOf: (key: string) => DayStatus;
+  statusOf: (key: string) => CellStatus;
   onSelect: (key: string) => void;
 }) {
   return (

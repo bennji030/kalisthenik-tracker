@@ -2,21 +2,16 @@ import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, getMeta } from '../db';
 import { BarChart } from '../components/BarChart';
-import { DayCell, DayHeader } from '../components/MonthGrid';
+import { Calendar } from '../components/Calendar';
 import { PageHead } from '../components/PageHead';
-import { weekKeys } from '../calendar';
 import { parseGoals } from '../dayValues';
 import { fmtBalance, kcalBalance } from '../healthKit';
-import { hasNutritionData, macroGoals, remaining, weekAverage, weekAverages } from '../nutrition';
+import { foodDayKeys, hasNutritionData, macroGoals, remaining, weekAverage, weekAverages } from '../nutrition';
 import { dayBars } from '../statsCharts';
-import { fmtInt, fmtLongDate, fmtShortDate, WEEKDAYS } from '../util';
+import { fmtInt, fmtShortDate, WEEKDAYS } from '../util';
 import { dayKey, dayTs } from '../weight';
 
 const dash = (n: number | null) => (n === null ? '–' : fmtInt(n));
-const shiftDays = (key: string, n: number) => {
-  const d = new Date(dayTs(key));
-  return dayKey(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n).getTime());
-};
 
 function Gauge({ eaten, goal }: { eaten: number; goal: number }) {
   const rest = remaining(eaten, goal);
@@ -69,8 +64,7 @@ export function Food({ goSettings }: { goSettings: () => void }) {
 
   const now = Date.now();
   const todayKey = dayKey(now);
-  const keys = weekKeys(selected);
-  const isCurrentWeek = keys.includes(todayKey);
+  const foodDays = foodDayKeys(days);
   const day = days.find((d) => d.date === selected);
   const macros = macroGoals(goals);
   const bal = kcalBalance(day);
@@ -87,17 +81,7 @@ export function Food({ goSettings }: { goSettings: () => void }) {
     <div className="screen screen-calm">
       <div className="cal-surface">
         <PageHead title="Essen" />
-        <div className="cal-week">
-          <div className="cal-bar">
-            <p className="cal-date">{fmtLongDate(dayTs(selected))}</p>
-            <button className="cal-btn" aria-label="Vorherige Woche" onClick={() => setSelected(shiftDays(selected, -7))}>‹</button>
-            <button className="cal-btn" aria-label="Nächste Woche" disabled={isCurrentWeek} onClick={() => setSelected(shiftDays(selected, 7))}>›</button>
-          </div>
-          <DayHeader />
-          <div className="cal-row">
-            {keys.map((k) => <DayCell key={k} dayKey={k} status="none" today={k === todayKey} selected={k === selected} onSelect={setSelected} />)}
-          </div>
-        </div>
+        <Calendar selected={selected} todayKey={todayKey} statusOf={(k) => (foodDays.has(k) ? 'food' : 'none')} onSelect={setSelected} />
       </div>
       <h2 className="section-head">Übersicht</h2>
       <div className="cards">

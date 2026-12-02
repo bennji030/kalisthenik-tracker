@@ -3,6 +3,8 @@ import { weekStart } from './streak';
 import { dayKey, dayTs } from './weight';
 
 export type DayStatus = 'done' | 'open' | 'missed' | 'none' | 'cardio' | 'cardio-open';
+/** Anzeige-Status einer Kalenderzelle: Trainingsstatus oder Tag mit Essen (Essen-Tab). */
+export type CellStatus = DayStatus | 'food';
 
 /** Die 7 Tage-Keys (Mo–So) der Woche, die key enthält. */
 export function weekKeys(key: string): string[] {
