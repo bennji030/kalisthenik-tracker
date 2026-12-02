@@ -46,3 +46,8 @@ export function weekAverage(days: DayValues[], anyDayKey: string): Record<Field,
 
 export const hasNutritionData = (days: DayValues[]): boolean =>
   days.some((d) => d.kcal != null || d.proteinG != null || d.carbsG != null || d.fatG != null);
+
+/** Tage mit Essen: kcal, Protein, Kohlenhydrate oder Fett eingetragen (0 zählt). */
+export function foodDayKeys(days: DayValues[]): Set<string> {
+  return new Set(days.filter((d) => d.kcal != null || d.proteinG != null || d.carbsG != null || d.fatG != null).map((d) => d.date));
+}

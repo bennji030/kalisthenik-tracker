@@ -1,22 +1,20 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type Exercise, type Session, type Template } from '../db';
-import { dayStatus, plannedWeekdays, weekKeys } from '../calendar';
+import { dayStatus, plannedWeekdays } from '../calendar';
 import { defaultTemplate } from '../entryDay';
 import { sessionDayKeys } from '../habits';
 import { cardioOnly, cardioSummary, isCardio, isCardioSession, strengthOnly } from '../cardio';
 import { planTemplate, startSession, type Plan } from '../sessions';
-import { DayCell, DayHeader, MonthGrid } from '../components/MonthGrid';
+import { Calendar } from '../components/Calendar';
 import { SessionLog } from '../components/SessionLog';
 import { CardioCheck } from '../components/CardioCheck';
 import { PageHead } from '../components/PageHead';
 import { CardHead, PlanMeta } from '../components/CardHead';
 import { ListIcon, PlusIcon } from '../components/Icons';
 import { streak } from '../streak';
-import { fmtDate, fmtAddedKg, fmtLongDate, fmtMonth, WEEKDAYS } from '../util';
+import { fmtDate, fmtAddedKg, WEEKDAYS } from '../util';
 import { dayKey, dayTs } from '../weight';
-import { shiftWeek } from '../calendarGesture';
-import { useCalendarGesture } from '../useCalendarGesture';
 
 export function Training({ onOpen, onPlan }: { onOpen: (sessionId: string) => void; onPlan: () => void }) {
   const templates = useLiveQuery(() => db.templates.orderBy('order').toArray(), []);
@@ -26,34 +24,9 @@ export function Training({ onOpen, onPlan }: { onOpen: (sessionId: string) => vo
   const [selectedDay, setSelectedDay] = useState(todayKey);
   const [selected, setSelected] = useState<string | null>(null);
   const [entering, setEntering] = useState(false);
-  const [expanded, setExpanded] = useState(false);
-  const [view, setView] = useState({ y: 0, m: 0 });
-  const [peek, setPeek] = useState(false);
   const [busy, setBusy] = useState(false);
-  const calRef = useRef<HTMLDivElement>(null);
-  const bodyRef = useRef<HTMLDivElement>(null);
 
   const pick = (k: string) => { setSelectedDay(k); setSelected(null); setEntering(false); };
-  const showMonthOf = (k: string) => {
-    const d = new Date(dayTs(k));
-    setView({ y: d.getFullYear(), m: d.getMonth() });
-  };
-  const toggle = () => {
-    if (!expanded) showMonthOf(selectedDay);
-    setExpanded(!expanded);
-  };
-  const shift = (n: number) => {
-    const d = new Date(view.y, view.m + n, 1);
-    setView({ y: d.getFullYear(), m: d.getMonth() });
-  };
-
-  useCalendarGesture(calRef, bodyRef, {
-    expanded,
-    peek: (on) => { if (on) showMonthOf(selectedDay); setPeek(on); },
-    open: () => { setExpanded(true); setPeek(false); },
-    close: () => setExpanded(false),
-    step: (n) => (expanded ? shift(n) : pick(shiftWeek(selectedDay, n))),
-  }, !!templates && !!sessions && !!exercises);
 
   if (!templates || !sessions || !exercises) return <div className="screen" />;
 
@@ -142,38 +115,7 @@ export function Training({ onOpen, onPlan }: { onOpen: (sessionId: string) => vo
     <div className="screen screen-calm">
       <div className="cal-surface">
         <PageHead title="Training" flames={flames} />
-        <div className="cal" ref={calRef}>
-          <div className="cal-bar">
-            {expanded && <button className="cal-btn" aria-label="Vorheriger Monat" onClick={() => shift(-1)}>‹</button>}
-            <p className="cal-date">{expanded ? fmtMonth(view.y, view.m) : fmtLongDate(dayTs(selectedDay))}</p>
-            {expanded && <button className="cal-btn" aria-label="Nächster Monat" onClick={() => shift(1)}>›</button>}
-            <button
-              className={`cal-btn cal-toggle${expanded ? ' open' : ''}`}
-              aria-expanded={expanded}
-              aria-label={expanded ? 'Monat ausblenden' : 'Monat anzeigen'}
-              onClick={toggle}
-            >
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M6 9l6 6 6-6" />
-              </svg>
-            </button>
-          </div>
-          <div className="cal-body" ref={bodyRef}>
-          {expanded || peek ? (
-            <MonthGrid year={view.y} month={view.m} todayKey={todayKey} selectedKey={selectedDay} statusOf={statusOf} onSelect={pick} />
-          ) : (
-            <div className="cal-week">
-              <DayHeader />
-              <div className="cal-row">
-                {weekKeys(selectedDay).map((k) => (
-                  <DayCell key={k} dayKey={k} status={statusOf(k)} today={k === todayKey} selected={k === selectedDay} onSelect={pick} />
-                ))}
-              </div>
-            </div>
-          )}
-          </div>
-          <div className="cal-handle" aria-hidden="true" />
-        </div>
+        <Calendar selected={selectedDay} todayKey={todayKey} statusOf={statusOf} onSelect={pick} />
       </div>
 
       {active && (

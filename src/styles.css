@@ -748,16 +748,16 @@ section > .section-head + .cards { margin-top: 12px; }
   margin: calc(-1 * (var(--safe-top) + 16px)) -16px 0; padding: calc(var(--safe-top) + 16px) 16px 0;
   background: var(--card); border-bottom: 1px solid var(--card-edge); border-radius: 0 0 var(--radius-card) var(--radius-card);
 }
-.cal-surface > .cal-week { display: flex; flex-direction: column; gap: 4px; padding-bottom: 16px; }
 .cal-date { flex: 1; min-width: 0; font-size: 17px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .screen-calm .day { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 2px 0; border: 0; border-radius: 12px; }
 .day-num { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; font-size: 17px; }
 .day-mark { width: 14px; height: 6px; border-radius: 3px; }
 .day-done .day-mark { background: var(--accent); }
 .day-open .day-mark { border: 1.5px solid var(--accent); }
-.day-cardio .day-mark, .day-cardio-open .day-mark { width: 6px; border-radius: 50%; }
+.day-cardio .day-mark, .day-cardio-open .day-mark, .day-food .day-mark { width: 6px; border-radius: 50%; }
 .day-cardio .day-mark { background: var(--cardio); }
 .day-cardio-open .day-mark { border: 1.5px solid var(--cardio); }
+.day-food .day-mark { background: var(--accent); }
 .day-missed .day-num { color: var(--muted); }
 .day-today .day-num { font-weight: 800; box-shadow: inset 0 0 0 1.5px var(--text); }
 .day-sel .day-num { background: var(--text); color: var(--bg); box-shadow: none; }
