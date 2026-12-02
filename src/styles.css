@@ -24,6 +24,12 @@
   --on-cardio: #04223a;
   --on-accent-soft: #ff7a3d;
   --on-cardio-soft: #4fb3ff;
+  --stat-training: #ff7a3d;
+  --stat-nutrition: #3fcf5e;
+  --stat-cardio: #a78bfa;
+  --stat-training-glow: rgba(255, 122, 61, 0.5);
+  --stat-nutrition-glow: rgba(63, 207, 94, 0.42);
+  --stat-cardio-glow: rgba(140, 100, 250, 0.52);
   --raised: #262a32;
   --body: #2a2e36;
   --body-muscle: #3d424d;
@@ -65,6 +71,12 @@
   --on-cardio: #ffffff;
   --on-accent-soft: #a83b0b;
   --on-cardio-soft: #0a60a6;
+  --stat-training: #b53f0a;
+  --stat-nutrition: #1a7034;
+  --stat-cardio: #6a3fc0;
+  --stat-training-glow: rgba(181, 63, 10, 0.2);
+  --stat-nutrition-glow: rgba(26, 112, 52, 0.2);
+  --stat-cardio-glow: rgba(106, 63, 192, 0.2);
   --raised: #fbf8f2;
   --body: #aebad0;
   --body-muscle: #d0d8e6;
@@ -277,19 +289,60 @@ p { margin: 0; }
 .chart-dot2 { fill: var(--muted); stroke: var(--card); stroke-width: 1.5; }
 .chart-bar-accent { fill: var(--accent); }
 .chart-bar-cardio { fill: var(--cardio); }
+.chart-bar-nutrition { fill: var(--stat-nutrition); }
+.chart-bar-statCardio { fill: var(--stat-cardio); }
+.chart-tone-training { --chart-tone: var(--stat-training); }
+.chart-tone-nutrition { --chart-tone: var(--stat-nutrition); }
+.chart-tone-cardio { --chart-tone: var(--stat-cardio); }
+.chart-toned .chart-line { stroke: var(--chart-tone); }
+.chart-toned .chart-value { fill: var(--chart-tone); }
+.chart-date { font-size: 11px; }
+.chart-empty { position: relative; display: block; }
+.chart-empty-bars { display: block; opacity: 0.16; }
+.chart-empty-text { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 0 16px; text-align: center; font-size: 15px; font-weight: 600; }
+/* Statistik: Farbverlauf je Reiter hinter dem Kopf, eine Ebene pro Reiter, Wechsel über die Deckkraft. */
+.stat-screen { position: relative; isolation: isolate; }
+.stat-glows { position: absolute; z-index: -1; top: 0; left: 0; right: 0; height: calc(var(--safe-top) + 360px); pointer-events: none; }
+.stat-glow { position: absolute; inset: 0; opacity: 0; transition: opacity 300ms cubic-bezier(0.23, 1, 0.32, 1); }
+.stat-glow.on { opacity: 1; }
+.stat-glow-training { background: linear-gradient(var(--stat-training-glow), transparent); }
+.stat-glow-nutrition { background: linear-gradient(var(--stat-nutrition-glow), transparent); }
+.stat-glow-cardio { background: linear-gradient(var(--stat-cardio-glow), transparent); }
+.stat-h1 { margin-top: 8px; font-size: 30px; font-weight: 900; text-transform: uppercase; letter-spacing: 0; }
+.stat-tabs { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.stat-tab { position: relative; min-width: 44px; min-height: 48px; padding: 0 4px; background: none; border: 0; font-size: 20px; font-weight: 600; color: var(--muted); transition: color 300ms cubic-bezier(0.23, 1, 0.32, 1); }
+.stat-tab.on { color: var(--text); }
+.stat-tab::after { content: ''; position: absolute; left: 4px; right: 4px; bottom: 2px; height: 3px; border-radius: 2px; opacity: 0; transition: opacity 300ms cubic-bezier(0.23, 1, 0.32, 1); }
+.stat-tab.on::after { opacity: 1; }
+.stat-tab-training::after { background: var(--stat-training); }
+.stat-tab-nutrition::after { background: var(--stat-nutrition); }
+.stat-tab-cardio::after { background: var(--stat-cardio); }
 .stat-group { display: flex; flex-direction: column; gap: 8px; }
-.stat-heading { margin: 8px 0 0; font-size: 17px; }
+.stat-heading { margin: 8px 0 0 4px; font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
 .stat-card { display: block; width: 100%; border: 0; color: inherit; text-align: left; font: inherit; }
 .stat-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
 .stat-name { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
 .stat-right { flex: none; align-items: flex-end; text-align: right; font-variant-numeric: tabular-nums; }
-.stat-title { font-weight: 600; }
+.stat-title { font-size: 18px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stat-side { flex: none; display: flex; align-items: center; gap: 8px; }
+.stat-chev { color: var(--muted); font-size: 22px; line-height: 1; }
+.stat-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.stat-tile { display: flex; flex-direction: column; gap: 8px; min-width: 0; text-align: center; }
+.stat-tile h2 { text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stat-tile-num { font-size: 26px; font-weight: 800; line-height: 1.15; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.stat-tile-num.up { color: var(--ok); }
+.stat-tile-num.down { color: var(--danger); }
+.stat-tile-unit { font-size: 15px; font-weight: 600; color: var(--muted); }
+.stat-tile-arrow { display: block; font-size: 28px; color: var(--text); }
 .stat-change { flex: none; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--muted); }
 .stat-change.up { color: var(--ok); }
 .stat-change.down { color: var(--danger); }
 .list > li.cardio-row { display: flex; justify-content: space-between; gap: 12px; padding: 14px; }
 .chart-dot { fill: var(--accent); }
 .chart-dot-muted { fill: var(--muted); }
+.chart-toned .chart-dot { fill: var(--chart-tone); }
+.chart-ring { fill: var(--card); stroke: var(--accent); stroke-width: 2; }
+.chart-toned .chart-ring { fill: var(--card); stroke: var(--chart-tone); }
 .chart-legend { display: flex; gap: 16px; flex-wrap: wrap; color: var(--muted); font-size: 13px; }
 .chart-legend span { display: inline-flex; align-items: center; gap: 6px; }
 .legend-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
@@ -547,6 +600,7 @@ main.tab-in-prev { animation: tab-in-prev 0.2s ease-out; }
   .finish-card { animation: none; }
   .scrim, .sheet { animation: none; }
   .slots-dragging li:not(.slot-drag) { transition: none; }
+  .stat-glow, .stat-tab, .stat-tab::after { transition: none; }
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -556,6 +610,7 @@ main.tab-in-prev { animation: tab-in-prev 0.2s ease-out; }
   .chip:hover:not(.chip-on) { background: var(--card-2); }
   .tabbar button:hover:not(.on):not(.sub) { color: var(--text); }
   .seg button:hover:not(.on) { color: var(--text); }
+  .stat-tab:hover:not(.on) { color: var(--text); }
   .list > li > button:hover { background: var(--card-2); }
   .card-toggle:hover { color: var(--accent); }
   .check:not(.checked):hover { background: var(--line); }
@@ -586,6 +641,11 @@ main.tab-in-prev { animation: tab-in-prev 0.2s ease-out; }
   .wo-actions { max-width: 560px; }
   .chart { max-width: 680px; }
   .readable { max-width: 720px; }
+  /* Breit: Verlauf läuft auch zu den Seiten aus, weil main schmaler als das Fenster sein kann. */
+  .stat-tabs { justify-content: flex-start; gap: 32px; }
+  .stat-glow-training { background: radial-gradient(ellipse 50% 100% at 50% 0, var(--stat-training-glow), transparent); }
+  .stat-glow-nutrition { background: radial-gradient(ellipse 50% 100% at 50% 0, var(--stat-nutrition-glow), transparent); }
+  .stat-glow-cardio { background: radial-gradient(ellipse 50% 100% at 50% 0, var(--stat-cardio-glow), transparent); }
   .cards-habits { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
   .cards-habits > .habit-weight { grid-column: 1 / -1; }
 
