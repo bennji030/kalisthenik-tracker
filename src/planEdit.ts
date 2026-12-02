@@ -28,6 +28,11 @@ export function dropIndex(from: number, dy: number, heights: number[]): number {
   return to;
 }
 
+/** Ziel ist die erste oder letzte Position (bei mindestens zwei Übungen). */
+export function dropEdge(index: number, count: number): boolean {
+  return count > 1 && (index === 0 || index === count - 1);
+}
+
 /** Kurzinfo einer Übung im Plan, z. B. "4 × 4–8 · +2,5 kg · 3 min". */
 export function slotSummary(slot: Slot, ex?: Exercise): string {
   if (!ex) return '';

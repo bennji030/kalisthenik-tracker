@@ -1,6 +1,7 @@
 import { useEffect, useRef, type RefObject } from 'react';
 import { flushSync } from 'react-dom';
-import { TOP_SLACK, startAllowed, touchAxis, touchSettle, verticalAllowedAt } from './calendarGesture';
+import { TOP_SLACK, startAllowed, touchAxis, touchSettle, verticalAllowedAt, verticalEdge } from './calendarGesture';
+import { native } from './native';
 
 export interface CalendarGestureActions {
   expanded: boolean;
@@ -138,7 +139,10 @@ export function useCalendarGesture(
         if (axis === null) return;
         touch.axis = axis;
         if (axis === 'y') {
-          if (!verticalAllowedAt(act.current.expanded, dy, touch.calTop)) touch.axis = 'none';
+          if (!verticalAllowedAt(act.current.expanded, dy, touch.calTop)) {
+            touch.axis = 'none';
+            if (verticalEdge(act.current.expanded, dy, touch.calTop)) void native.edge();
+          }
           else {
             touch.v = claimVertical(act.current.expanded) ?? undefined;
             if (!touch.v) touch.axis = 'none';

@@ -1,14 +1,15 @@
 import { useEffect, useRef, type RefObject } from 'react';
 import { flushSync } from 'react-dom';
-import { startAllowed, touchAxis } from './calendarGesture';
-import { rubberBand, swipeStep } from './tabSwipe';
+import { edgeEntered, startAllowed, touchAxis } from './calendarGesture';
+import { native } from './native';
+import { rubberAtEdge, rubberBand, swipeStep } from './tabSwipe';
 
 const OUT_MS = 120;
 const VELOCITY_WINDOW_MS = 100;
 const NO_SWIPE = '.cal, .confirm, [data-no-swipe], input, textarea, select';
 
 interface Sample { t: number; x: number }
-type Touch = { x0: number; y0: number; axis: 'x' | 'y' | 'none' | null; samples: Sample[] };
+type Touch = { x0: number; y0: number; axis: 'x' | 'y' | 'none' | null; edge: boolean; samples: Sample[] };
 
 function velocityX(samples: Sample[], endT: number): number {
   const last = samples[samples.length - 1];
@@ -75,7 +76,7 @@ export function useTabSwipe(
       touch = null;
       if (busy || e.touches.length !== 1 || !startAllowed(e.touches[0].clientX) || blocked(e.target as Element)) return;
       const t = e.touches[0];
-      touch = { x0: t.clientX, y0: t.clientY, axis: null, samples: [{ t: e.timeStamp, x: t.clientX }] };
+      touch = { x0: t.clientX, y0: t.clientY, axis: null, edge: false, samples: [{ t: e.timeStamp, x: t.clientX }] };
       const tgt = e.target as EventTarget;
       target = tgt;
       tgt.addEventListener('touchmove', onMove as EventListener, { passive: false });
@@ -100,6 +101,9 @@ export function useTabSwipe(
       if (touch.axis !== 'x') return;
       if (e.cancelable) e.preventDefault();
       const dir = dx < 0 ? 1 : -1;
+      const atEdge = !hasN.current(dir) && rubberAtEdge(dx, main.offsetWidth);
+      if (edgeEntered(touch.edge, atEdge)) void native.edge();
+      touch.edge = atEdge;
       main.style.transform = `translateX(${hasN.current(dir) ? dx : rubberBand(dx, main.offsetWidth)}px)`;
     };
 

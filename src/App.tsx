@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { getMeta } from './db';
+import { parseHaptics } from './lockScreen';
+import { native } from './native';
 import { applyTheme, parseThemePref, resolveTheme } from './theme';
 import { seedIfEmpty } from './seed';
 import { ensureCardioDayInDb } from './cardio';
@@ -57,6 +59,11 @@ export function App() {
   }, []);
 
   useHealthSync(ready);
+
+  const storedTraining = useLiveQuery(async () => ({ value: await getMeta<unknown>('training', undefined) }), []);
+  useEffect(() => {
+    if (storedTraining) native.setEdgeHaptics(parseHaptics(storedTraining.value));
+  }, [storedTraining]);
 
   const storedTheme = useLiveQuery(async () => ({ value: await getMeta<unknown>('theme', undefined) }), []);
   useEffect(() => {
