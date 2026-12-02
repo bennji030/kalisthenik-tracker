@@ -478,9 +478,17 @@ Ein Training starten, einen Satz abhaken und Punkt für Punkt prüfen:
 > wenn Xcode beim ersten Versuch Fehler zeigt: den Fehlertext wie in Schritt 15
 > in den Chat kopieren, dann wird die Datei korrigiert.
 
-Die native App liest Schritte, gegessene Kalorien, Protein und verbrauchte
-Kalorien (Aktivenergie + Ruheenergie) direkt aus Apple Health. Sie liest nur, sie
-schreibt nichts in Health. Server und Kurzbefehl der Web-App braucht sie nicht.
+Die native App liest Schritte, gegessene Kalorien, Protein, Kohlenhydrate, Fett
+und verbrauchte Kalorien (Aktivenergie + Ruheenergie) direkt aus Apple Health.
+Sie liest nur, sie schreibt nichts in Health. Server und Kurzbefehl der Web-App
+braucht sie nicht.
+
+**Neu: Kohlenhydrate und Fett (`carbsG`, `fatG`).** Lief die App schon mit Apple
+Health, muss sie nach dieser Änderung auf dem Mac neu gebaut werden (17.1, dann
+▶). Danach in der App noch einmal **Zugriff auf Apple Health erlauben** antippen
+und im Blatt von iOS „Kohlenhydrate“ und „Fett gesamt“ einschalten (17.6).
+Angezeigt werden die beiden Werte in der App noch nicht, sie werden nur
+gespeichert.
 
 **Voraussetzung:** Abschnitt 16 ist erledigt, die App läuft mit Live Activity auf
 dem iPhone. Die Reihenfolge ist: Teil 1 (Schritte 1 bis 11) → Live Activity
@@ -544,7 +552,7 @@ Das Target **RestWidget** bekommt **kein** HealthKit.
 4. Als Wert diesen Text eintragen:
 
    ```
-   Calisthenics liest Schritte, gegessene und verbrauchte Kalorien sowie Protein aus Apple Health und zeigt sie in der App an.
+   Calisthenics liest Schritte, gegessene und verbrauchte Kalorien sowie Protein, Kohlenhydrate und Fett aus Apple Health und zeigt sie in der App an.
    ```
 
 Ohne diesen Eintrag stürzt die App ab, sobald man den Zugriff erlauben will.
@@ -552,8 +560,8 @@ Ohne diesen Eintrag stürzt die App ab, sobald man den Zugriff erlauben will.
 ### 17.5 MyFitnessPal schreibt an Health
 
 In der App **MyFitnessPal**: Mehr → Einstellungen → „Apps & Geräte“ → „Health“.
-Dort „Nahrungsenergie“ und „Protein“ einschalten, damit MyFitnessPal sie an
-Health schreibt.
+Dort „Nahrungsenergie“, „Protein“, „Kohlenhydrate“ und „Fett“ einschalten, damit
+MyFitnessPal sie an Health schreibt.
 
 ### 17.6 Starten und Zugriff erlauben
 
@@ -561,7 +569,8 @@ Health schreibt.
 2. In der App: Einstellungen (Zahnrad auf Home) → **Apple Health** → **Zugriff
    auf Apple Health erlauben**.
 3. iOS zeigt ein Blatt mit den Kategorien. **Alle aktivieren** antippen (Schritte,
-   Nahrungsenergie, Protein, Aktivenergie, Ruheenergie), dann **Erlauben**.
+   Nahrungsenergie, Protein, Kohlenhydrate, Fett gesamt, Aktivenergie,
+   Ruheenergie), dann **Erlauben**.
 4. Unter dem Knopf steht danach „Apple Health verbunden“, darüber „Letzte
    Aktualisierung: …“.
 
@@ -586,6 +595,9 @@ die App, höchstens einmal pro Minute.
    warten, zurückkehren → der eingetragene Wert steht noch da.
 7. **Flugmodus**: Flugmodus einschalten, App neu öffnen → alles funktioniert wie
    vorher.
+8. **Kohlenhydrate und Fett**: werden noch nirgends angezeigt. Prüfen lässt sich
+   nur, dass der Abgleich weiter klappt: unter Einstellungen → Apple Health steht
+   eine frische „Letzte Aktualisierung“ und kein Fehler.
 
 ### 17.8 Typische Fehler bei Apple Health
 
