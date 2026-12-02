@@ -1,6 +1,6 @@
 export type ThemePref = 'dark' | 'light' | 'system';
 
-export const THEME_BG = { dark: '#0e0f12', light: '#f2f2f7' } as const;
+export const THEME_BG = { dark: '#0e0f12', light: '#f5f1e8' } as const;
 
 export function parseThemePref(value: unknown): ThemePref {
   return value === 'dark' || value === 'light' || value === 'system' ? value : 'dark';
