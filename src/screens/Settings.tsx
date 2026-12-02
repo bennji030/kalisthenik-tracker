@@ -8,6 +8,7 @@ import { ageOn, isValidBirthDate, isValidBodyFat, isValidHeight, parseProfile, t
 import type { HistoryTab } from './History';
 import { parseThemePref, type ThemePref } from '../theme';
 import { parseTrainingPrefs } from '../lockScreen';
+import { parseWeighReminder, type WeighReminder } from '../weighReminder';
 import { BackupSection } from './BackupSection';
 import { HealthSection } from './HealthSection';
 import { isValidKcalGoal, isValidProteinGoal, isValidStepsGoal, parseGoals, type Goals } from '../dayValues';
@@ -27,6 +28,7 @@ export function Settings({ toast, onBack, goHistory }: {
       {stored && <ProfileCard profile={parseProfile(stored.value, Date.now())} goHistory={goHistory} />}
       <ThemeCard />
       <TrainingCard />
+      <WeighCard />
       <HealthSection toast={toast} />
       <BackupSection toast={toast} onReset={onBack} />
     </div>
@@ -201,6 +203,38 @@ function ThemeCard() {
             </button>
           ))}
         </div>
+      </section>
+    </>
+  );
+}
+
+const REMINDER_MODES: [WeighReminder['mode'], string][] = [['weekly', 'Wöchentlich'], ['daily', 'Täglich'], ['off', 'Aus']];
+const WEEKDAYS: [number, string][] = [[1, 'Montag'], [2, 'Dienstag'], [3, 'Mittwoch'], [4, 'Donnerstag'], [5, 'Freitag'], [6, 'Samstag'], [0, 'Sonntag']];
+
+function WeighCard() {
+  const stored = useLiveQuery(async () => ({ value: await getMeta<unknown>('weighReminder', undefined) }), []);
+  const current = parseWeighReminder(stored?.value);
+  return (
+    <>
+      <h1 className="mt">Wiegen</h1>
+      <section className="card readable settings-form">
+        <div>Wiege-Erinnerung</div>
+        <div className="seg seg-tall">
+          {REMINDER_MODES.map(([mode, label]) => (
+            <button key={mode} className={current.mode === mode ? 'on' : ''} aria-pressed={current.mode === mode} onClick={() => void setMeta('weighReminder', { ...current, mode })}>
+              {label}
+            </button>
+          ))}
+        </div>
+        {current.mode === 'weekly' && (
+          <label className="field">
+            Wochentag
+            <select value={current.weekday} onChange={(e) => void setMeta('weighReminder', { ...current, weekday: Number(e.target.value) })}>
+              {WEEKDAYS.map(([day, label]) => <option key={day} value={day}>{label}</option>)}
+            </select>
+          </label>
+        )}
+        <p className="muted small">Gewicht eintragen geht jederzeit unter Statistik → Ernährung → Gewicht.</p>
       </section>
     </>
   );

@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, getMeta, saveWeight, setMeta, type WeightEntry } from '../db';
-import { dayKey, fmtDelta, fmtWeight, isValidKg, roundKg, weighPromptDue, weightSummary } from '../weight';
+import { dayKey, fmtDelta, fmtWeight, isValidKg, roundKg, weightSummary } from '../weight';
+import { parseWeighReminder, weighReminderDue } from '../weighReminder';
 import { weightTrend } from '../today';
 import { LineChart } from './LineChart';
 import { NumInput } from './NumInput';
@@ -26,13 +27,14 @@ export function WeightStats({ entries }: { entries: WeightEntry[] }) {
   );
 }
 
-/** Tägliche Gewichtsabfrage auf Home, bis heute gewogen oder übersprungen wurde. */
+/** Gewichtsabfrage auf Home nach der Wiege-Erinnerung, bis heute gewogen oder übersprungen wurde. */
 export function WeighPrompt({ accent }: { accent: boolean }) {
   const weights = useLiveQuery(() => db.weights.toArray(), []);
+  const reminder = useLiveQuery(async () => parseWeighReminder(await getMeta<unknown>('weighReminder', undefined)), []);
   const skip = useLiveQuery(async () => ({ day: await getMeta<string | null>('weighSkip', null) }), []);
   const [kg, setKg] = useState<number | null>(null);
 
-  if (!weights || !skip || !weighPromptDue(weights, skip.day, Date.now())) return null;
+  if (!weights || !skip || !reminder || !weighReminderDue(reminder, weights, skip.day, Date.now())) return null;
 
   return (
     <section className={accent ? 'card card-accent' : 'card'}>
