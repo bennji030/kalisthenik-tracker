@@ -119,12 +119,10 @@ export function Home({ goTraining, goSettings, goHabit, goDay, openWorkout, goWe
   const sessions = useLiveQuery(() => db.sessions.toArray(), []);
   const exercises = useLiveQuery(() => db.exercises.toArray(), []);
   const profile = useLiveQuery(async () => parseProfile(await getMeta<unknown>('profile', undefined), Date.now()), []);
-  const lastBackup = useLiveQuery(() => getMeta<number | null>('lastBackup', null), []);
 
   if (!templates || !sessions || !exercises) return <div className="screen" />;
 
   const finished = sessions.filter((s) => s.finishedAt);
-  const backupDue = finished.length > 0 && (!lastBackup || Date.now() - lastBackup > 7 * 864e5);
   // Cardio zählt extra: Flammen, 7-Tage-Zeile und Wochenziel nur mit Krafttagen.
   const strength = strengthOnly(finished);
   const strengthTemplates = strengthOnly(templates).length;
@@ -163,12 +161,6 @@ export function Home({ goTraining, goSettings, goHabit, goDay, openWorkout, goWe
       <TodayCard templates={templates} sessions={sessions} exercises={exercises} openWorkout={openWorkout} />
 
       <WeighPrompt accent={!sessions.some((s) => s.finishedAt == null)} />
-
-      {backupDue && (
-        <button className="banner" onClick={goSettings}>
-          💾 Letztes Backup {lastBackup ? `am ${fmtDate(lastBackup)}` : 'noch nie'} – jetzt sichern
-        </button>
-      )}
 
       <Habits templateCount={strengthTemplates} goHabit={goHabit} goWeight={goWeight} goDay={goDay} goSettings={goSettings} />
     </div>
