@@ -116,7 +116,7 @@ function KcalCard({ today, goals, onOpen, goSettings }: {
         <>
           <Ring parts={macroSegments(today, goals.kcal)}>
             <span className="ring-num">{show(kcal)}</span>
-            <span className="muted ring-sub">von {fmtInt(goals.kcal)} kcal</span>
+            <span className="muted ring-sub">von {fmtInt(goals.kcal)}</span>
           </Ring>
           <div className="small">Protein <b className="habit-val habit-protein">{show(protein)}</b> <span className="muted">/ {fmtInt(goals.proteinG)} g</span></div>
         </>

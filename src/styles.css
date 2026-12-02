@@ -467,7 +467,7 @@ select { width: 100%; appearance: none; }
 .ring-fat { stroke: var(--fat); }
 .ring-mid { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; white-space: nowrap; }
 .ring-num { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.ring-sub { font-size: 10px; font-variant-numeric: tabular-nums; }
+.ring-sub { font-size: 11px; font-variant-numeric: tabular-nums; }
 .habit-protein { color: var(--protein); }
 
 /* Schritte (Unterseite) */
@@ -475,7 +475,7 @@ select { width: 100%; appearance: none; }
 .steps-big { font-size: 34px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .steps-ok { color: var(--ok); font-weight: 700; }
 .steps-stats { display: flex; justify-content: space-between; gap: 12px; margin-top: 8px; }
-.steps-stats b { display: block; font-size: 20px; font-variant-numeric: tabular-nums; }
+.steps-stats b { color: var(--text); display: block; font-size: 20px; font-variant-numeric: tabular-nums; }
 .steps-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 12px 14px; }
 .steps-row > span:last-child { color: var(--muted); font-variant-numeric: tabular-nums; }
 
