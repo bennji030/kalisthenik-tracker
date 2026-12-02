@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Template } from '../db';
 import { edgeEntered, touchAxis } from '../calendarGesture';
 import { native } from '../native';
+import { PUSH_RADIUS, PUSH_STRENGTH, isDrag, repel, springStep } from '../orbTouch';
 import {
   MAX_PARTICLES, fitFont, project, scatterPhase, scrollFade, spherePoints, truncateText,
   type Projected,
@@ -100,6 +101,8 @@ export function ParticleOrb({ content, openWorkout, goTraining }: {
   const wrapRef = useRef<HTMLDivElement>(null);
   const orbRef = useRef<HTMLButtonElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  /** Die laufende Berührung wurde zum Ziehen: der Klick danach startet nichts. */
+  const dragged = useRef(false);
   const [busy, setBusy] = useState(false);
   const { word, chip, action } = content;
 
@@ -115,6 +118,11 @@ export function ParticleOrb({ content, openWorkout, goTraining }: {
     }
   };
 
+  const tap = () => {
+    if (dragged.current) dragged.current = false;
+    else void run();
+  };
+
   // Zeichnen: läuft nur, solange die Kugel sichtbar und die App offen ist.
   useEffect(() => {
     const orb = orbRef.current;
@@ -125,6 +133,20 @@ export function ParticleOrb({ content, openWorkout, goTraining }: {
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const colors: string[] = TOKENS.map(() => '');
     const p: Projected = { x: 0, y: 0, depth: 0 };
+    // Gezeichnete Kugelpunkte eines Bildes, damit die Farbdurchgänge nicht neu rechnen.
+    const sx = new Float32Array(SPHERE_COUNT);
+    const sy = new Float32Array(SPHERE_COUNT);
+    const depth = new Float32Array(SPHERE_COUNT);
+    // Versatz und Tempo pro Partikel durch den Finger: erst die Kugel, ab SPHERE_COUNT das Wort.
+    const ox = new Float32Array(MAX_PARTICLES);
+    const oy = new Float32Array(MAX_PARTICLES);
+    const vx = new Float32Array(MAX_PARTICLES);
+    const vy = new Float32Array(MAX_PARTICLES);
+    const push = { x: 0, y: 0 };
+    const spring = { pos: 0, vel: 0 };
+    const finger = { active: false, x: 0, y: 0 };
+    let touch: { x: number; y: number; drag: boolean } | null = null;
+    let last = 0;
     let family = '';
     let size = 0;
     let text: TextParticles | null = null;
@@ -144,23 +166,50 @@ export function ParticleOrb({ content, openWorkout, goTraining }: {
       canvas.height = Math.round(size * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       text = size > 0 ? sampleText(word, size, dpr, colors[0], family) : null;
+      rest();
     };
 
-    /** t = null: ruhiges Standbild ohne Drehung, Flimmern und Streuen. */
-    const draw = (t: number | null) => {
+    const rest = () => {
+      ox.fill(0);
+      oy.fill(0);
+      vx.fill(0);
+      vy.fill(0);
+    };
+
+    /** Federt den Versatz von Partikel i einen Schritt: weg vom Finger oder zurück auf 0. */
+    const step = (i: number, x: number, y: number, dt: number) => {
+      if (finger.active) repel(x, y, finger.x, finger.y, size * PUSH_RADIUS, size * PUSH_STRENGTH, push);
+      else push.x = push.y = 0;
+      springStep(ox[i], vx[i], push.x, dt, spring);
+      ox[i] = spring.pos;
+      vx[i] = spring.vel;
+      springStep(oy[i], vy[i], push.y, dt, spring);
+      oy[i] = spring.pos;
+      vy[i] = spring.vel;
+    };
+
+    /** t = null: ruhiges Standbild ohne Drehung, Flimmern und Streuen; dt = Zeit seit dem letzten Bild. */
+    const draw = (t: number | null, dt: number) => {
       ctx.clearRect(0, 0, size, size);
       const c = size / 2;
       const radius = c - 2;
       const angle = t === null ? 0 : t * ROTATION_PER_MS;
+      // Jeder Punkt wird einmal pro Bild gefedert, nicht einmal pro Farbe.
+      for (let i = 0; i < SPHERE.length; i++) {
+        project(SPHERE[i], angle, radius, c, c, p);
+        if (t !== null) step(i, p.x, p.y, dt);
+        sx[i] = p.x + ox[i];
+        sy[i] = p.y + oy[i];
+        depth[i] = p.depth;
+      }
       for (let k = 0; k < TOKENS.length; k++) {
         ctx.fillStyle = colors[k];
         for (let i = 0; i < SPHERE.length; i++) {
           if (SPHERE_COLOR[i] !== k) continue;
-          project(SPHERE[i], angle, radius, c, c, p);
           const flicker = t === null ? 0.85 : 0.7 + 0.3 * Math.sin(t * 0.004 + SPHERE_FLICKER[i]);
-          ctx.globalAlpha = (0.2 + 0.7 * p.depth) * flicker;
-          const s = 0.9 + 1.1 * p.depth;
-          ctx.fillRect(p.x - s / 2, p.y - s / 2, s, s);
+          ctx.globalAlpha = (0.2 + 0.7 * depth[i]) * flicker;
+          const s = 0.9 + 1.1 * depth[i];
+          ctx.fillRect(sx[i] - s / 2, sy[i] - s / 2, s, s);
         }
       }
       if (!text) return;
@@ -168,27 +217,64 @@ export function ParticleOrb({ content, openWorkout, goTraining }: {
       ctx.fillStyle = colors[0];
       ctx.globalAlpha = 1;
       const s = text.size;
-      if (phase === 0) {
-        for (let i = 0; i < text.count; i++) ctx.fillRect(text.x[i], text.y[i], s, s);
-        return;
-      }
       for (let i = 0; i < text.count; i++) {
-        const moving = text.dx[i] !== 0 || text.dy[i] !== 0;
-        ctx.globalAlpha = moving ? 1 - 0.6 * phase : 1;
-        ctx.fillRect(text.x[i] + text.dx[i] * phase, text.y[i] + text.dy[i] * phase, s, s);
+        const j = SPHERE_COUNT + i;
+        const x = text.x[i] + text.dx[i] * phase;
+        const y = text.y[i] + text.dy[i] * phase;
+        if (t !== null) step(j, x, y, dt);
+        if (phase !== 0) ctx.globalAlpha = text.dx[i] !== 0 || text.dy[i] !== 0 ? 1 - 0.6 * phase : 1;
+        ctx.fillRect(x + ox[j], y + oy[j], s, s);
       }
     };
 
     const frame = (t: number) => {
-      draw(t);
+      draw(t, last === 0 ? 0 : t - last);
+      last = t;
       raf = requestAnimationFrame(frame);
     };
     /** Startet oder stoppt die Schleife; mit reduzierter Bewegung gibt es nur ein Standbild. */
     const sync = () => {
       cancelAnimationFrame(raf);
       raf = 0;
-      if (motion.matches) draw(null);
-      else if (inView && document.visibilityState !== 'hidden') raf = requestAnimationFrame(frame);
+      last = 0;
+      if (motion.matches) {
+        finger.active = false;
+        rest();
+        draw(null, 0);
+      } else if (inView && document.visibilityState !== 'hidden') raf = requestAnimationFrame(frame);
+    };
+
+    // Finger auf der Kugel: ab TAP_SLOP verstreut er die Partikel in seiner Nähe. Nur passiv zuhören: die Seite scrollt weiter.
+    const onStart = (e: TouchEvent) => {
+      finger.active = false;
+      dragged.current = false;
+      touch = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY, drag: false } : null;
+    };
+    const onMove = (e: TouchEvent) => {
+      if (!touch) return;
+      if (e.touches.length !== 1) { onEnd(); return; }
+      const { clientX, clientY } = e.touches[0];
+      if (!touch.drag) {
+        if (!isDrag(clientX - touch.x, clientY - touch.y)) return;
+        touch.drag = true;
+        dragged.current = true;
+        if (!motion.matches) void native.edge();
+      }
+      if (motion.matches) return;
+      // Jedes Mal neu messen: stimmt auch, während die Seite scrollt oder die Kugel federt.
+      const rect = canvas.getBoundingClientRect();
+      finger.x = clientX - rect.left;
+      finger.y = clientY - rect.top;
+      finger.active = true;
+    };
+    const onEnd = () => {
+      finger.active = false;
+      touch = null;
+    };
+    /** Nach einem Abbruch (die Seite scrollt) kommt kein Klick mehr. */
+    const onCancel = () => {
+      onEnd();
+      dragged.current = false;
     };
 
     readTheme();
@@ -214,8 +300,16 @@ export function ParticleOrb({ content, openWorkout, goTraining }: {
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     document.addEventListener('visibilitychange', sync);
     motion.addEventListener('change', sync);
+    orb.addEventListener('touchstart', onStart, { passive: true });
+    orb.addEventListener('touchmove', onMove, { passive: true });
+    orb.addEventListener('touchend', onEnd, { passive: true });
+    orb.addEventListener('touchcancel', onCancel, { passive: true });
 
     return () => {
+      orb.removeEventListener('touchstart', onStart);
+      orb.removeEventListener('touchmove', onMove);
+      orb.removeEventListener('touchend', onEnd);
+      orb.removeEventListener('touchcancel', onCancel);
       cancelAnimationFrame(raf);
       io.disconnect();
       ro.disconnect();
@@ -252,7 +346,7 @@ export function ParticleOrb({ content, openWorkout, goTraining }: {
       start = { x: e.touches[0].clientX, y: e.touches[0].clientY, axis: null };
       edge = false;
     };
-    // Kein preventDefault: Tab-Wischen und normales Scrollen bleiben unberührt.
+    // Nur passiv zuhören: Tab-Wischen und normales Scrollen bleiben unberührt.
     const onMove = (e: TouchEvent) => {
       if (!start) return;
       if (e.touches.length !== 1) { settle(); return; }
@@ -284,7 +378,7 @@ export function ParticleOrb({ content, openWorkout, goTraining }: {
 
   return (
     <div className="orb-wrap" ref={wrapRef}>
-      <button className="orb" ref={orbRef} onClick={run} disabled={busy} aria-label={`${word}: ${chip.replace(' ›', '')}`}>
+      <button className="orb" ref={orbRef} onClick={tap} disabled={busy} data-no-swipe aria-label={`${word}: ${chip.replace(' ›', '')}`}>
         <canvas ref={canvasRef} aria-hidden="true" />
       </button>
       <button className="chip orb-chip" onClick={run} disabled={busy} aria-label={chip.replace(' ›', '')}>{chip}</button>
