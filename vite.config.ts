@@ -28,5 +28,5 @@ export default defineConfig({
     }),
   ],
   define: { __APP_VERSION__: JSON.stringify(new Date().toISOString().slice(0, 16).replace('T', ' ')) },
-  test: { environment: 'node' },
+  test: { environment: 'node', css: { include: /styles\.css/ } },
 });

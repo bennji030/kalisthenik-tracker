@@ -6,7 +6,7 @@ import {
   EDGE_PAD, PUSH_RADIUS, PUSH_STRENGTH, edgeFade, isDrag, jitter, jitterAngle, jitterFactor, repel, springStep,
 } from '../orbTouch';
 import {
-  MAX_PARTICLES, fitFont, fitWord, project, scatterPhase, scrollFade, spherePoints,
+  MAX_PARTICLES, fitFont, fitWord, project, scatterPhase, scrollFade, sphereAlpha, spherePoints,
   type Projected,
 } from '../particleOrb';
 import { startSession } from '../sessions';
@@ -21,7 +21,7 @@ const ROTATION_PER_MS = 0.00022;
 const TEXT_WIDTH = 0.74;
 const BASE_FONT = 0.2;
 const SCATTER_SHARE = 0.45;
-const TOKENS = ['--text', '--muted', '--accent', '--ok', '--cardio'] as const;
+const TOKENS = ['--orb-dot', '--orb-dot-dim', '--accent', '--ok', '--cardio'] as const;
 
 const SPHERE = spherePoints(SPHERE_COUNT);
 /** Fester Pseudo-Zufall pro Partikel: gleiche Kugel bei jedem Start. */
@@ -159,6 +159,8 @@ export function ParticleOrb({ content, openWorkout, goTraining }: {
     let touch: { x: number; y: number; drag: boolean } | null = null;
     let last = 0;
     let family = '';
+    let wordColor = '';
+    let floor = 0.2;
     let size = 0;
     let pad = 0;
     let text: TextParticles | null = null;
@@ -168,6 +170,8 @@ export function ParticleOrb({ content, openWorkout, goTraining }: {
     const readTheme = () => {
       const cs = getComputedStyle(document.documentElement);
       TOKENS.forEach((t, i) => { colors[i] = cs.getPropertyValue(t).trim(); });
+      wordColor = cs.getPropertyValue('--orb-word').trim();
+      floor = Number.parseFloat(cs.getPropertyValue('--orb-alpha-floor')) || 0.2;
       family = getComputedStyle(document.body).fontFamily;
     };
 
@@ -179,7 +183,7 @@ export function ParticleOrb({ content, openWorkout, goTraining }: {
       canvas.width = Math.round((size + 2 * pad) * dpr);
       canvas.height = Math.round((size + 2 * pad) * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, pad * dpr, pad * dpr);
-      text = size > 0 ? sampleText(word, size, dpr, colors[0], family) : null;
+      text = size > 0 ? sampleText(word, size, dpr, wordColor, family) : null;
       rest();
     };
 
@@ -223,14 +227,14 @@ export function ParticleOrb({ content, openWorkout, goTraining }: {
         for (let i = 0; i < SPHERE.length; i++) {
           if (SPHERE_COLOR[i] !== k) continue;
           const flicker = t === null ? 0.85 : 0.7 + 0.3 * Math.sin(t * 0.004 + SPHERE_FLICKER[i]);
-          ctx.globalAlpha = (0.2 + 0.7 * depth[i]) * flicker * edgeFade(sx[i], sy[i], size, pad);
+          ctx.globalAlpha = sphereAlpha(depth[i], floor) * flicker * edgeFade(sx[i], sy[i], size, pad);
           const s = 0.9 + 1.1 * depth[i];
           ctx.fillRect(sx[i] - s / 2, sy[i] - s / 2, s, s);
         }
       }
       if (!text) return;
       const phase = t === null ? 0 : scatterPhase(t);
-      ctx.fillStyle = colors[0];
+      ctx.fillStyle = wordColor;
       const s = text.size;
       for (let i = 0; i < text.count; i++) {
         const j = SPHERE_COUNT + i;
