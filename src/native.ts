@@ -37,6 +37,8 @@ export function restNotice(exercise: string | null): { title: string; body: stri
   return { title: 'Pause vorbei', body: exercise ? `Weiter mit ${exercise}` : 'Weiter geht’s' };
 }
 
+export type FitnessActivity = 'traditionalStrengthTraining' | 'highIntensityIntervalTraining';
+
 export interface Native {
   requestPermission(): Promise<void>;
   scheduleRest(endAt: number, exercise: string | null, sound: boolean, now?: number): Promise<void>;
@@ -53,6 +55,11 @@ export interface Native {
   healthAvailable(): boolean;
   requestHealth(): Promise<void>;
   readHealthDays(since: string): Promise<unknown>;
+  fitnessAvailable(): boolean;
+  requestFitness(): Promise<void>;
+  startWorkout(activity: FitnessActivity, start: number): Promise<void>;
+  finishWorkout(w: { activity: FitnessActivity; start: number; end: number; kcal: number }): Promise<void>;
+  discardWorkout(): Promise<void>;
 }
 
 export function createNative(bridge: Bridge | null): Native {
@@ -73,6 +80,12 @@ export function createNative(bridge: Bridge | null): Native {
   // Apple Health: ohne die Warteschlange, damit Fehler und Antworten beim Aufrufer ankommen (native/README.md, Abschnitt 17).
   const healthAvailable = () => bridge?.isPluginAvailable?.('HealthDays') === true;
   const missing = () => Promise.reject(new Error('HealthDays fehlt'));
+  // Apple Fitness: wie Health ohne die Warteschlange (native/README.md, Abschnitt 18).
+  const fitnessAvailable = () => bridge?.isPluginAvailable?.('FitnessWorkout') === true;
+  const fitness = (method: string, options?: unknown): Promise<void> =>
+    bridge && fitnessAvailable()
+      ? bridge.nativePromise('FitnessWorkout', method, options).then(() => undefined)
+      : Promise.reject(new Error('FitnessWorkout fehlt'));
   return {
     requestPermission() {
       if (!bridge || asked) return Promise.resolve();
@@ -111,6 +124,11 @@ export function createNative(bridge: Bridge | null): Native {
     requestHealth: () =>
       bridge && healthAvailable() ? bridge.nativePromise('HealthDays', 'requestAuthorization').then(() => undefined) : missing(),
     readHealthDays: (since) => (bridge && healthAvailable() ? bridge.nativePromise('HealthDays', 'readDays', { since }) : missing()),
+    fitnessAvailable,
+    requestFitness: () => fitness('requestAuthorization'),
+    startWorkout: (activity, start) => fitness('start', { activity, start }),
+    finishWorkout: (w) => fitness('finish', { activity: w.activity, start: w.start, end: w.end, kcal: w.kcal }),
+    discardWorkout: () => fitness('discard'),
   };
 }
 
