@@ -75,3 +75,8 @@ export function fitWord(text: string, measure: (s: string) => number, maxWidth: 
   const bare = text.endsWith(' ✓') ? text.slice(0, -2) : text;
   return truncateText(bare, measure, maxWidth);
 }
+
+/** Deckkraft eines Kugelpartikels: floor ganz hinten, 0,9 ganz vorn. */
+export function sphereAlpha(depth: number, floor: number): number {
+  return floor + (0.9 - floor) * depth;
+}
