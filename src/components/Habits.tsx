@@ -5,7 +5,8 @@ import { WeightCard } from './Weight';
 import { Ring } from './Ring';
 import { macroSegments, stepsDays } from '../steps';
 import { cardioOnly, strengthOnly } from '../cardio';
-import { goalProgress, parseGoals, type Goals } from '../dayValues';
+import { goalProgress, type Goals } from '../dayValues';
+import { useNutritionGoals } from '../useNutritionGoals';
 import { fmtBalance, kcalBalance } from '../healthKit';
 import { fmtInt } from '../util';
 import { dayKey } from '../weight';
@@ -144,7 +145,7 @@ export function Habits({ templateCount, goHabit, goWeight, goSteps, goFood, goSe
   const weights = useLiveQuery(() => db.weights.toArray(), []);
   const sessions = useLiveQuery(() => db.sessions.toArray(), []);
   const days = useLiveQuery(() => db.days.toArray(), []);
-  const goals = useLiveQuery(async () => parseGoals(await getMeta<unknown>('goals', undefined)), []);
+  const goals = useNutritionGoals()?.goals;
   const health = useLiveQuery(async () => parseHealthConfig(await getMeta<unknown>('health', undefined)), []);
   if (!weights || !sessions || !days || !goals || !health) return null;
   const now = Date.now();
