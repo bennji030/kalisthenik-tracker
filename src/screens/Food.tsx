@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { db, getMeta } from '../db';
+import { db } from '../db';
 import { BarChart } from '../components/BarChart';
 import { Calendar } from '../components/Calendar';
 import { PageHead } from '../components/PageHead';
-import { parseGoals } from '../dayValues';
 import { fmtBalance, kcalBalance } from '../healthKit';
 import { foodDayKeys, hasNutritionData, macroGoals, remaining, weekAverage, weekAverages } from '../nutrition';
 import { dayBars } from '../statsCharts';
+import { useNutritionGoals } from '../useNutritionGoals';
 import { fmtInt, fmtShortDate, WEEKDAYS } from '../util';
 import { dayKey, dayTs } from '../weight';
 
@@ -44,7 +44,7 @@ function Macro({ name, tone, value, goal }: { name: string; tone: 'protein' | 'c
 
 export function Food({ goSettings }: { goSettings: () => void }) {
   const days = useLiveQuery(() => db.days.toArray(), []);
-  const goals = useLiveQuery(async () => parseGoals(await getMeta<unknown>('goals', undefined)), []);
+  const goals = useNutritionGoals()?.goals;
   const [selected, setSelected] = useState(() => dayKey(Date.now()));
   const [range, setRange] = useState<'days' | 'weeks'>('days');
   if (!days || !goals) return <div className="screen" />;
