@@ -131,11 +131,12 @@ src/macros.test.ts   tests for carbsG/fatG (validators, backup validation, both 
 src/healthKit.ts     Apple Health via HealthKit, pure: parseNativeDays() (answer of the `HealthDays` plugin, burnedKcal = active + basal), runNativeHealthSync() (read passed in), kcalBalance(), fmtBalance()
 src/healthKit.test.ts tests for it (plus burnedKcal in mergeHealth/isDayValuesList, the `healthKit` flag, the Health calls of native.ts)
 src/useHealthSync.ts hook: sync once when ready and on every return to the app; useSyncRunning()
-src/lockScreen.ts     parseTrainingPrefs() (meta key `training`); the lock-screen helpers in it are unused since #75
+src/lockScreen.ts     parseTrainingPrefs() (meta key `training`); beepWav()/successWav() = rest.wav / success.wav of the native build; the other lock-screen helpers in it are unused since #75
 src/lockScreen.test.ts tests for it
-src/native.ts        bridge to the native shell via window.Capacitor.nativePromise (rest notification, haptics incl. edge() = light pulse when a swipe/drag reaches its limit (tab rubber band, blocked calendar pull, plan drag to first/last, Home orb pull) and once per touch on the first scatter of the Home orb, gated by setEdgeHaptics(on) from meta `training.haptics`, Live Activity for the rest through the `RestActivity` plugin, only when `isPluginAvailable` says so; nextSet(); Apple Health through the `HealthDays` plugin: isNative(), healthAvailable(), requestHealth(), readHealthDays(), which pass errors on); no-op in the browser
+src/native.ts        bridge to the native shell via window.Capacitor.nativePromise (rest notification, haptics incl. edge() = light pulse when a swipe/drag reaches its limit (tab rubber band, blocked calendar pull, plan drag to first/last, Home orb pull) and once per touch on the first scatter of the Home orb, gated by setEdgeHaptics(on) from meta `training.haptics`, Live Activity for the rest through the `RestActivity` plugin, only when `isPluginAvailable` says so; nextSet(); playSound() = rest/success sound through the `RestSound` plugin, only when `isPluginAvailable` says so, else false; Apple Health through the `HealthDays` plugin: isNative(), healthAvailable(), requestHealth(), readHealthDays(), which pass errors on); no-op in the browser
 src/native.test.ts   tests for it
 src/nativeActivity.test.ts tests for the Live Activity calls and nextSet()
+src/restSound.test.ts tests for playSound() and successWav()
 src/theme.ts         theme preference (dark/light/system), applyTheme()
 src/util.ts          formatting helpers (German number/date format)
 src/profile.ts       Profile type (name, gender, height, birth date, body fat, `goal` = Ziel `lose`/`gain`/`recomp`), validation, ageOn(); stored in meta key `profile`
@@ -147,7 +148,7 @@ src/bodyRegions.test.ts tests for it
 src/vendor/          third-party source copied in; bodyMuscles/ = SVG muscle paths from vulovix/body-muscles, Apache-2.0, keep LICENSE/NOTICE/header, see its README
 src/styles.css       all styles, tokens on :root
 factory/             the software factory (see below)
-native/              Capacitor iOS shell (own package.json; `npm run build` builds `native/www` with base `/` and no service worker, plus rest.wav; `npm run sync` = build + cap sync ios; `native/www` and `native/ios` are gitignored; setup checklist in native/README.md; `native/ios-src/` = Swift sources (Live Activity plugin, widget, `HealthDays` HealthKit plugin), untested, added to Xcode by hand, see README sections 16 and 17; `native/MAC-HANDOFF.md` = handoff for Claude Code on the Mac; `native/resources/icon.svg` = app icon source ("cali."), from which the `public/*-v3.png` icons and `AppIcon-1024.png` are rendered, see native/README.md)
+native/              Capacitor iOS shell (own package.json; `npm run build` builds `native/www` with base `/` and no service worker, plus rest.wav and success.wav; `npm run sync` = build + cap sync ios; `native/www` and `native/ios` are gitignored; setup checklist in native/README.md; `native/ios-src/` = Swift sources (Live Activity plugin, widget, `HealthDays` HealthKit plugin, `RestSound` plugin), untested, added to Xcode by hand, see README sections 16, 17 and 18; `native/MAC-HANDOFF.md` = handoff for Claude Code on the Mac; `native/resources/icon.svg` = app icon source ("cali."), from which the `public/*-v3.png` icons and `AppIcon-1024.png` are rendered, see native/README.md)
 server/              standalone Cloudflare Worker relaying daily Health totals (own package.json with wrangler; not part of the app build; tests in server/src/*.test.ts, e.g. macros.test.ts for carbsG/fatG, run with the root npm test; setup in server/README.md)
 ```
 
@@ -232,7 +233,7 @@ Base path is `/kalisthenik-tracker/` (GitHub Pages), set in `vite.config.ts`.
   card shows a front/back body graphic with today's planned or finished strength
   muscles, stronger the more sets; no graphic on rest/cardio days or while a session
   runs. Muscles are edited per exercise under Training → Trainingsplan → Übungsliste → "Muskeln"; a tap saves at once.
-- Meta key `training` `{ restSound, haptics }` (`haptics` read by `parseHaptics()`, default on, controls only the edge pulse; set-checked and save haptics stay always on): `restSound` (default on) controls the rest-end beep and the success sound, played via Web Audio only while the app is open, with the audio session set to `ambient` so other music keeps playing; an old stored `lockScreen` field is ignored.
+- Meta key `training` `{ restSound, haptics }` (`haptics` read by `parseHaptics()`, default on, controls only the edge pulse; set-checked and save haptics stay always on): `restSound` (default on) controls the rest-end beep and the success sound, played only while the app is open: in the native app with the `RestSound` plugin natively, ducking other music (also with the mute switch on), otherwise via Web Audio with the audio session set to `ambient` so other music keeps playing; an old stored `lockScreen` field is ignored.
 - Goal: fat loss while keeping strength. Body weight with a 7-day average
   exists (one entry per day; entry on Home only on reminder days (default weekly on Monday, `Täglich`/`Aus` selectable under Einstellungen → Wiegen), always via the weight subpage under Statistik → Ernährung).
   Calories, protein, steps and macros come from Apple Health (no manual entry).

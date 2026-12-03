@@ -75,6 +75,22 @@ export function silentWav(seconds = 5): Uint8Array {
   return wav(s);
 }
 
+/** Erfolgs-Dreiklang wie successSound(): C, E, G bei 0 / 0,12 / 0,24 s, der letzte Ton länger. */
+export function successWav(): Uint8Array {
+  const s = new Int16Array(Math.round(RATE * 0.75));
+  [523.25, 659.25, 783.99].forEach((f, k) => {
+    const len = k === 2 ? 0.5 : 0.2;
+    const n = Math.round(RATE * len);
+    const start = Math.round(RATE * k * 0.12);
+    for (let i = 0; i < n; i++) {
+      const t = i / RATE;
+      const env = Math.min(1, t / 0.02) * Math.max(0, 1 - Math.max(0, t - 0.02) / (len - 0.02));
+      s[start + i] += Math.round(Math.sin(2 * Math.PI * f * t) * env * 0.3 * 32767);
+    }
+  });
+  return wav(s);
+}
+
 /** Dreiklang wie der Web-Audio-Piep: 880, 880, 1320 Hz bei 0 / 0,25 / 0,5 s. */
 export function beepWav(): Uint8Array {
   const s = new Int16Array(Math.round(RATE * 0.75));
