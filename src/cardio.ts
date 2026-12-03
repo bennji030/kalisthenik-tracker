@@ -1,5 +1,6 @@
 import { db, getMeta, setMeta, type Session, type Template } from './db';
 import { entryNoon } from './entryDay';
+import { cardioFitness } from './fitnessWorkout';
 import { uid } from './util';
 import { dayKey } from './weight';
 
@@ -55,7 +56,11 @@ export function cardioSession(
 }
 
 export async function logCardio(template: Template, day: string | undefined, minutes: number | null, note: string) {
-  await db.sessions.add(cardioSession(template, day, minutes, note, Date.now()));
+  const now = Date.now();
+  await db.sessions.add(cardioSession(template, day, minutes, note, now));
+  // Nur für heute und mit Dauer: ein Workout ohne Dauer oder für einen anderen Tag gibt es in Apple Fitness nicht.
+  const today = !day || day === dayKey(now);
+  if (today && minutes != null && Number.isFinite(minutes) && Math.round(minutes) > 0) void cardioFitness(minutes, now);
 }
 
 /** Storage used by ensureCardioDay(); transaction() must run its callbacks one at a time. */

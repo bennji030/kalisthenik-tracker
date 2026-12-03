@@ -7,6 +7,7 @@ import { RestTimer, beep, successSound, unlockAudio } from '../components/RestTi
 import { parseTrainingPrefs } from '../lockScreen';
 import { native, nextExercise, nextSet } from '../native';
 import { entryDayFor, entryNoon, entryTimes } from '../entryDay';
+import { discardFitness, finishFitness } from '../fitnessWorkout';
 import { backdatedLabel, flameGain, sessionStats, trainingNumber, type FinishStats } from '../finishSummary';
 import { strengthOnly } from '../cardio';
 import { REPS_STEP, SEC_STEP, stepValue, weightStep } from '../stepper';
@@ -199,6 +200,7 @@ export function Workout({ sessionId, onClose, onDone }: { sessionId: string; onC
         }
         await db.sessions.put(s);
       });
+      if (!backdated) void finishFitness(s.startedAt, now);
       setRestTimer(null);
       const [all, templates] = await Promise.all([db.sessions.toArray(), db.templates.toArray()]);
       const f = flameGain(all, s.id, strengthOnly(templates).length, now);
@@ -248,6 +250,7 @@ export function Workout({ sessionId, onClose, onDone }: { sessionId: string; onC
       if (e?.sessionId === session.id) await db.meta.delete(ENTRY_DAY_KEY);
       await db.sessions.delete(session.id);
     });
+    void discardFitness();
     setRestTimer(null);
     onClose('Training verworfen');
   };

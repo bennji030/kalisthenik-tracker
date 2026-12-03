@@ -1,3 +1,4 @@
+import { startFitness } from './fitnessWorkout';
 import { db, type EntryLog, type Exercise, type Session, type Slot, type Template } from './db';
 import { suggest, type Suggestion } from './progression';
 import { summarizeSets, uid, fmtShortDate } from './util';
@@ -79,6 +80,7 @@ export async function startSession(t: Template, day?: string): Promise<string> {
     });
   } else {
     await db.sessions.add(session);
+    void startFitness(session.startedAt);
   }
   return session.id;
 }
