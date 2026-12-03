@@ -1,6 +1,6 @@
 import { useEffect, useRef, type RefObject } from 'react';
 import { flushSync } from 'react-dom';
-import { TOP_SLACK, startAllowed, touchAxis, touchSettle, verticalAllowedAt, verticalEdge } from './calendarGesture';
+import { blockScroll, startAllowed, touchAxis, touchSettle, verticalAllowedAt, verticalEdge } from './calendarGesture';
 import { native } from './native';
 
 export interface CalendarGestureActions {
@@ -21,8 +21,6 @@ interface Sample { t: number; x: number; y: number }
 type Touch = {
   x0: number; y0: number;
   axis: 'x' | 'y' | 'none' | null;
-  /** Kalender oben sichtbar: Seitenscrollen für diesen Touch von Anfang an unterbinden. */
-  claim: boolean;
   calTop: number;
   samples: Sample[];
   v?: VerticalDrag;
@@ -64,6 +62,7 @@ export function useCalendarGesture(
 
     let touch: Touch | null = null;
     let target: EventTarget | null = null;
+    let handled: TouchEvent | null = null;
     let settling = false;
     let suppressClick = false;
 
@@ -115,7 +114,7 @@ export function useCalendarGesture(
       if (settling || e.touches.length !== 1 || !startAllowed(e.touches[0].clientX)) return;
       const t = e.touches[0];
       const calTop = cal.getBoundingClientRect().top;
-      touch = { x0: t.clientX, y0: t.clientY, axis: null, claim: calTop >= -TOP_SLACK, calTop, samples: [{ t: e.timeStamp, x: t.clientX, y: t.clientY }] };
+      touch = { x0: t.clientX, y0: t.clientY, axis: null, calTop, samples: [{ t: e.timeStamp, x: t.clientX, y: t.clientY }] };
       const tgt = e.target as EventTarget;
       target = tgt;
       tgt.addEventListener('touchmove', onMove as EventListener, { passive: false });
@@ -123,7 +122,10 @@ export function useCalendarGesture(
       tgt.addEventListener('touchcancel', cancel);
     };
 
+    // Hängt am Start-Element und am Kalender: jedes Event nur einmal verarbeiten.
     const onMove = (e: TouchEvent) => {
+      if (e === handled) return;
+      handled = e;
       if (!touch) return;
       if (e.touches.length !== 1) { cancel(); return; }
       const t = e.touches[0];
@@ -132,11 +134,8 @@ export function useCalendarGesture(
       touch.samples.push({ t: e.timeStamp, x: t.clientX, y: t.clientY });
       touch.samples = touch.samples.filter((s) => e.timeStamp - s.t <= VELOCITY_WINDOW_MS);
 
-      if (touch.claim && e.cancelable) e.preventDefault();
-
-      if (touch.axis === null) {
-        const axis = touchAxis(dx, dy);
-        if (axis === null) return;
+      const axis = touch.axis === null ? touchAxis(dx, dy) : null;
+      if (axis !== null) {
         touch.axis = axis;
         if (axis === 'y') {
           if (!verticalAllowedAt(act.current.expanded, dy, touch.calTop)) {
@@ -153,8 +152,8 @@ export function useCalendarGesture(
           body.setAttribute('data-drag', '');
         }
       }
-      if (touch.axis === 'none') return;
-      if (e.cancelable) e.preventDefault();
+      if (e.cancelable && blockScroll(act.current.expanded, touch.calTop, dy, touch.axis)) e.preventDefault();
+      if (touch.axis === null || touch.axis === 'none') return;
       if (touch.axis === 'x') {
         const el = content();
         if (el) el.style.transform = `translateX(${dx}px)`;
@@ -211,10 +210,13 @@ export function useCalendarGesture(
       suppressClick = false;
     };
 
+    // touchmove muss schon vor dem Touch nicht-passiv am Kalender hängen, sonst ist es nicht abbrechbar.
     cal.addEventListener('touchstart', onStart, { passive: true });
+    cal.addEventListener('touchmove', onMove, { passive: false });
     cal.addEventListener('click', onClick, true);
     return () => {
       cal.removeEventListener('touchstart', onStart);
+      cal.removeEventListener('touchmove', onMove);
       unlisten();
       cal.removeEventListener('click', onClick, true);
     };

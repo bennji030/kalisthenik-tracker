@@ -63,6 +63,17 @@ export function verticalEdge(expanded: boolean, dy: number, calTop: number): boo
   return calTop >= -TOP_SLACK && (expanded ? dy > 0 : dy < 0);
 }
 
+/**
+ * Soll dieses touchmove das Seitenscrollen unterbinden? axis = Achse nach der Entscheidung dieses Moves.
+ * Aufgeklappt und sichtbar: ab dem ersten Move; eingeklappt: nur der Zug nach unten, bis die Achse feststeht.
+ */
+export function blockScroll(expanded: boolean, calTop: number, dy: number, axis: 'x' | 'y' | 'none' | null): boolean {
+  if (axis === 'x' || axis === 'y') return true;
+  if (calTop < -TOP_SLACK) return false;
+  if (expanded) return true;
+  return axis === null && dy > 0;
+}
+
 /** Nur der Moment des Ankommens am Limit zählt, nicht das Verweilen. */
 export function edgeEntered(was: boolean, now: boolean): boolean {
   return !was && now;
