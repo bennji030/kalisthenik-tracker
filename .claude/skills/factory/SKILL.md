@@ -116,8 +116,18 @@ Do the step for the job's current `stage`, then the script call that moves it on
   - any `CHANGES`, no rounds left: `factory/bin/job advance <job> needs-human`.
 - **approve**: spawn `approver`. Read `decision.md`'s first line:
   - `APPROVE`: `factory/bin/job merge <job>`.
-  - `ESCALATE`: `factory/bin/job advance <job> needs-human`.
-- **merging**: `factory/bin/job merge <job>` (it finishes or escalates by itself).
+  - `ESCALATE`: `factory/bin/job advance <job> needs-human`. If the only reason
+    in `decision.md` is a merge conflict, try **remerge** below.
+- **merging**: `factory/bin/job merge <job>` (it finishes or escalates by itself;
+  if it escalates on a conflict, try **remerge**).
+- **remerge** (owner rule: the factory resolves small `CLAUDE.md` conflicts
+  itself): run `factory/bin/job remerge <job>`. It refuses unless the job is in
+  `needs-human` and the only conflicting file is `CLAUDE.md`; then the job waits
+  for the user as usual. On success spawn a fresh `builder` named
+  `builder-<job-id>` with `<paths> Issue: #<n>. Rework: read rework-<k>.md and
+  address it, then update build.md for round <N>. Port: <port>.` and continue at
+  **build** (gate, reviews, approver run again). Do it at most once per job and
+  escalation, so a job never loops.
 - **needs-human**, **needs-info**: the job waits for the user. Say what it needs.
 
 If `SendMessage` to `builder-<job-id>` fails because that agent no longer exists
