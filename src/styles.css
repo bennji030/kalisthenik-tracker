@@ -260,12 +260,13 @@ p { margin: 0; }
 .pick-row .small { flex-shrink: 0; }
 
 .rest {
-  position: fixed; left: 50%; transform: translateX(-50%);
-  bottom: calc(var(--safe-bottom) + 12px);
-  width: min(528px, calc(100% - 32px));
-  background: var(--raised); border-radius: 18px; padding: 10px;
+  position: fixed; left: 0; right: 0; bottom: 0; margin: 0 auto; max-width: 528px;
+  background: var(--raised); border-radius: var(--radius-card) var(--radius-card) 0 0;
+  padding: 10px 12px calc(var(--safe-bottom) + 10px);
   display: flex; align-items: center; gap: 8px; overflow: hidden;
   box-shadow: var(--shadow-lg);
+  border-top: 1px solid var(--line);
+  animation: sheet-up 0.2s cubic-bezier(0.32, 0.72, 0, 1);
 }
 .rest-bar { position: absolute; left: 0; top: 0; height: 3px; background: var(--accent); transition: width 0.25s linear; }
 .rest-time { flex: 1; text-align: center; font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; display: flex; flex-direction: column; line-height: 1.1; }
@@ -592,6 +593,7 @@ main.tab-in-prev { animation: tab-in-prev 0.2s ease-out; }
 }
 @media (prefers-reduced-motion: reduce) {
   .cal-month, .cal-week { animation: none; }
+  .rest { animation: none; }
   .ring-seg { animation: none; }
   .cal-toggle svg { transition: none; }
   .cal-settle, .cal-settle .cal-rows, .cal-settle .cal-week, .cal-settle .cal-month { transition: none; }
