@@ -165,7 +165,7 @@ function DoneCard({ s, exMap }: { s: Session; exMap: Map<string, Exercise> }) {
     <section className="card">
       <CardHead kind="strength" title={s.templateName} />
       <p className="muted small">{fmtDate(s.startedAt, true)} · {mins} min</p>
-      <SessionLog entries={s.entries} exMap={exMap} />
+      <SessionLog entries={s.entries} exMap={exMap} warmupSec={s.warmupSec} />
       <DeleteSession id={s.id} />
     </section>
   );
