@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { getMeta, type Template } from '../db';
@@ -133,5 +133,24 @@ export function IntervalTimer({ template, config, onClose }: {
       )}
     </div>,
     document.body,
+  );
+}
+
+// Der Timer lebt außerhalb von CardioCheck: das Speichern ersetzt die Karte, der Timer muss bleiben.
+interface Running { template: Template; config: IntervalConfig; onLogged?: () => void }
+let running: Running | null = null;
+const listeners = new Set<() => void>();
+const set = (r: Running | null) => { running = r; listeners.forEach((l) => l()); };
+
+export const startIntervalTimer = (template: Template, config: IntervalConfig, onLogged?: () => void) =>
+  set({ template, config, onLogged });
+
+/** Einmal in App eingehängt; zeigt den laufenden Timer. */
+export function IntervalHost() {
+  const r = useSyncExternalStore((l) => { listeners.add(l); return () => { listeners.delete(l); }; }, () => running);
+  if (!r) return null;
+  return (
+    <IntervalTimer template={r.template} config={r.config}
+      onClose={(logged) => { set(null); if (logged) r.onLogged?.(); }} />
   );
 }
