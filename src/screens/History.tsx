@@ -8,7 +8,7 @@ import { NumInput } from '../components/NumInput';
 import { WeightStats } from '../components/Weight';
 import { SessionLog } from '../components/SessionLog';
 import { cardioOnly, cardioSummary, isCardioSession, strengthOnly } from '../cardio';
-import { parseGoals } from '../dayValues';
+import { useNutritionGoals } from '../useNutritionGoals';
 import { burnedWeek, cardioWeeks, dayBars, stepsWeekChange, weightWeek, weightWeekChange } from '../statsCharts';
 import { exerciseGroup, exerciseOrder, exerciseWindow, fmtChange, GROUPS, WINDOW, windowChange } from '../stats';
 import { fmtDate, fmtInt, fmtShortDate, monthDayLabel, summarizeSets, weekdayDayLabel, WEEKDAYS } from '../util';
@@ -190,9 +190,9 @@ function NutritionStats({ openWeight, goFood }: { openWeight: () => void; goFood
   const data = useLiveQuery(async () => ({
     weights: await db.weights.toArray(),
     days: await db.days.toArray(),
-    goals: parseGoals(await getMeta<unknown>('goals', undefined)),
   }), []);
-  if (!data) return null;
+  const goals = useNutritionGoals()?.goals;
+  if (!data || !goals) return null;
   const now = Date.now();
   const win = weightWeek(data.weights, now);
   const change = weightWeekChange(win);
@@ -222,8 +222,8 @@ function NutritionStats({ openWeight, goFood }: { openWeight: () => void; goFood
             emptyText="Ab zwei Einträgen in den letzten 7 Tagen gibt es hier eine Kurve." />
         )}
       </button>
-      <DayBarCard title="Kalorien" unit="kcal" field="kcal" hint="Noch keine Kalorien" days={data.days} goal={data.goals.kcal} now={now} open={open} />
-      <DayBarCard title="Protein" unit="g" field="proteinG" hint="Noch kein Protein" days={data.days} goal={data.goals.proteinG} now={now} open={open} />
+      <DayBarCard title="Kalorien" unit="kcal" field="kcal" hint="Noch keine Kalorien" days={data.days} goal={goals.kcal} now={now} open={open} />
+      <DayBarCard title="Protein" unit="g" field="proteinG" hint="Noch kein Protein" days={data.days} goal={goals.proteinG} now={now} open={open} />
     </div>
   );
 }

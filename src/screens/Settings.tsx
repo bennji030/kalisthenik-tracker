@@ -2,17 +2,19 @@ import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, getMeta, setMeta } from '../db';
 import { NumInput } from '../components/NumInput';
-import { fmtDate } from '../util';
+import { fmtDate, fmtInt } from '../util';
 import { dayKey, dayTs, fmtWeight, weightSummary } from '../weight';
-import { ageOn, isValidBirthDate, isValidBodyFat, isValidHeight, parseProfile, type Gender, type Profile } from '../profile';
+import { ageOn, isValidBirthDate, isValidBodyFat, isValidHeight, parseProfile, type BodyGoal, type Gender, type Profile } from '../profile';
 import type { HistoryTab } from './History';
 import { parseThemePref, type ThemePref } from '../theme';
 import { parseHaptics, parseTrainingPrefs } from '../lockScreen';
 import { parseWeighReminder, type WeighReminder } from '../weighReminder';
 import { BackupSection } from './BackupSection';
 import { HealthSection } from './HealthSection';
-import { isValidCarbsGoal, isValidFatGoal, isValidKcalGoal, isValidProteinGoal, isValidStepsGoal, parseGoals, type Goals } from '../dayValues';
+import { isValidStepsGoal, parseGoals, type Goals } from '../dayValues';
 import { macroGoals } from '../nutrition';
+import { missingText } from '../nutritionGoals';
+import { useNutritionGoals } from '../useNutritionGoals';
 
 export function Settings({ toast, onBack, goHistory }: {
   toast: (m: string) => void;
@@ -81,6 +83,14 @@ function ProfileCard({ profile, goHistory }: { profile: Profile; goHistory: (tab
             <option value="diverse">divers</option>
           </select>
         </label>
+        <label className="field">Ziel
+          <select value={profile.goal ?? ''} onChange={(e) => void save({ goal: (e.target.value || undefined) as BodyGoal | undefined })}>
+            <option value="">–</option>
+            <option value="lose">Abnehmen</option>
+            <option value="gain">Zunehmen</option>
+            <option value="recomp">Rekomposition</option>
+          </select>
+        </label>
         <label className="field">Größe (cm)
           <NumInput
             value={profile.heightCm ?? null}
@@ -123,6 +133,7 @@ function ProfileCard({ profile, goHistory }: { profile: Profile; goHistory: (tab
           {bad.bodyFat && <span className="hint-warn">3–60 %</span>}
           {profile.bodyFat != null && profile.bodyFatDate && !bad.bodyFat && <span>geändert am {fmtDate(dayTs(profile.bodyFatDate))}</span>}
         </label>
+        <NutritionGoalField />
         <GoalFields />
         <div className="field">Gewicht
           {latest && summary ? (
@@ -140,13 +151,29 @@ function ProfileCard({ profile, goHistory }: { profile: Profile; goHistory: (tab
   );
 }
 
-const GOAL_FIELDS: { key: keyof Goals; label: string; valid: (n: unknown) => boolean; range: string }[] = [
-  { key: 'kcal', label: 'Kalorienziel (kcal)', valid: isValidKcalGoal, range: '1000–6000 kcal' },
-  { key: 'proteinG', label: 'Proteinziel (g)', valid: isValidProteinGoal, range: '20–400 g' },
-  { key: 'carbsG', label: 'Kohlenhydratziel (g)', valid: isValidCarbsGoal, range: '20–1000 g' },
-  { key: 'fatG', label: 'Fettziel (g)', valid: isValidFatGoal, range: '10–400 g' },
+const GOAL_FIELDS: { key: 'steps'; label: string; valid: (n: unknown) => boolean; range: string }[] = [
   { key: 'steps', label: 'Schrittziel', valid: isValidStepsGoal, range: '1000–50000 Schritte' },
 ];
+
+/** Ernährungsziel, berechnet aus Profil und Ziel; ohne vollständige Angaben der Standard mit Hinweis, was fehlt. */
+function NutritionGoalField() {
+  const data = useNutritionGoals();
+  if (!data) return null;
+  const { computed } = data;
+  const g = macroGoals(data.goals);
+  return (
+    <div className="field">Ernährungsziel
+      <span className="settings-val">
+        {computed.goals ? 'Dein Ziel' : 'Standard'}: {fmtInt(data.goals.kcal)} kcal · {fmtInt(g.proteinG)} g Protein · {fmtInt(g.carbsG)} g Kohlenhydrate · {fmtInt(g.fatG)} g Fett
+      </span>
+      <span className="muted small">
+        {computed.goals
+          ? computed.source === 'burned' ? 'Aus deinem Verbrauch der letzten 14 Tage' : 'Aus Grundumsatz × 1,55'
+          : `Für ein berechnetes Ziel fehlt: ${missingText(computed.missing)}`}
+      </span>
+    </div>
+  );
+}
 
 /** Ziele in meta `goals`; ein geleertes Feld entfernt das Ziel, dann gilt der Standard. */
 function GoalFields() {
@@ -155,8 +182,7 @@ function GoalFields() {
   // Neu aufbauen, damit ein geleertes Feld nach dem Verlassen wieder das geltende Ziel zeigt.
   const [rev, setRev] = useState<Partial<Record<keyof Goals, number>>>({});
   if (!stored) return null;
-  const parsed = parseGoals(stored.value);
-  const goals = { ...parsed, ...macroGoals(parsed) };
+  const goals = parseGoals(stored.value);
 
   const save = (key: keyof Goals, value: number | undefined) =>
     db.transaction('rw', db.meta, async () => {
