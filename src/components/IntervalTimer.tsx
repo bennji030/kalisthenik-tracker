@@ -119,7 +119,7 @@ export function IntervalTimer({ template, config, onClose }: {
               <p>Timer beenden? {minutesSoFar > 0 ? `${minutesSoFar} min gelaufen.` : 'Noch unter 1 min gelaufen.'}</p>
               <div className="row">
                 <button className="btn btn-primary wo-answer" onClick={() => void finish(minutesSoFar).then(() => onClose(true))}>Eintragen</button>
-                <button className="btn wo-answer" onClick={() => onClose(false)}>Nicht eintragen</button>
+                <button className="btn wo-answer" onClick={() => onClose(false)}>Verwerfen</button>
                 <button className="btn wo-answer" onClick={resume}>Weiter</button>
               </div>
             </div>
