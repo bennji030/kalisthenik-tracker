@@ -40,10 +40,10 @@ export function resetAll(store: ResetStore): Promise<void> {
 const inside = (fn: () => Promise<void>) => fn();
 
 const dbStore: ResetStore = {
-  transaction: (fn) => db.transaction('rw', [db.exercises, db.templates, db.sessions, db.meta, db.weights, db.days], fn),
+  transaction: (fn) => db.transaction('rw', [db.exercises, db.templates, db.sessions, db.meta, db.weights, db.days, db.supplements, db.supplementLogs], fn),
   meta: () => db.meta.toArray(),
   clearAll: async () => {
-    await Promise.all([db.exercises.clear(), db.templates.clear(), db.sessions.clear(), db.meta.clear(), db.weights.clear(), db.days.clear()]);
+    await Promise.all([db.exercises.clear(), db.templates.clear(), db.sessions.clear(), db.meta.clear(), db.weights.clear(), db.days.clear(), db.supplements.clear(), db.supplementLogs.clear()]);
   },
   putMeta: async (rows) => { await db.meta.bulkAdd(rows); },
   seed: { ...seedDbStore, transaction: inside },
