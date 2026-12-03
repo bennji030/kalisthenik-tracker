@@ -20,6 +20,10 @@ const ROTATION_PER_MS = 0.00022;
 /** Anteil der Kugelbreite für das Wort, Basis-Schriftgröße als Anteil der Kugelbreite. */
 const TEXT_WIDTH = 0.74;
 const BASE_FONT = 0.2;
+/** Das Wort in der Kugel: Partikel-Budget, Breite und Schrift als Anteil der Kugelbreite, Punkt als Anteil des Rasters. */
+const WORD_SHAPE: TextShape = { budget: TEXT_MAX, width: TEXT_WIDTH, font: BASE_FONT, dot: 1 };
+/** Die Momentum-Zahl steht allein: alle Partikel, große Schrift („100“ passt in die Breite), Punkte mit Lücke. */
+const NUMBER_SHAPE: TextShape = { budget: MAX_PARTICLES, width: 0.92, font: 0.8, dot: 0.62 };
 const SCATTER_SHARE = 0.45;
 const TOKENS = ['--orb-dot', '--orb-dot-dim', '--accent', '--ok', '--cardio'] as const;
 
@@ -40,14 +44,15 @@ const JITTER_COS = Float32Array.from({ length: MAX_PARTICLES }, (_, i) => Math.c
 const JITTER_SIN = Float32Array.from({ length: MAX_PARTICLES }, (_, i) => Math.sin(jitterAngle(i)));
 const JITTER_FACTOR = Float32Array.from({ length: MAX_PARTICLES }, (_, i) => jitterFactor(i));
 
+interface TextShape { budget: number; width: number; font: number; dot: number }
 interface TextParticles { count: number; size: number; x: Float32Array; y: Float32Array; dx: Float32Array; dy: Float32Array }
 
-/** Zeichnet das Wort unsichtbar und macht aus seinen deckenden Pixeln höchstens TEXT_MAX Partikel (Koordinaten in CSS-Pixeln). */
-function sampleText(word: string, size: number, screenDpr: number, color: string, family: string): TextParticles {
+/** Zeichnet das Wort unsichtbar und macht aus seinen deckenden Pixeln höchstens shape.budget Partikel (Koordinaten in CSS-Pixeln). */
+function sampleText(word: string, size: number, screenDpr: number, color: string, family: string, shape: TextShape): TextParticles {
   // Mindestens dreifach abtasten, damit das Raster auch auf einfachen Displays fein wählbar ist.
   const dpr = Math.max(3, screenDpr);
   const tp: TextParticles = {
-    count: 0, size: 1, x: new Float32Array(TEXT_MAX), y: new Float32Array(TEXT_MAX), dx: new Float32Array(TEXT_MAX), dy: new Float32Array(TEXT_MAX),
+    count: 0, size: 1, x: new Float32Array(shape.budget), y: new Float32Array(shape.budget), dx: new Float32Array(shape.budget), dy: new Float32Array(shape.budget),
   };
   const off = document.createElement('canvas');
   const w = Math.round(size * dpr);
@@ -57,8 +62,8 @@ function sampleText(word: string, size: number, screenDpr: number, color: string
   if (!ctx || w === 0) return tp;
 
   const font = (px: number) => `700 ${px * dpr}px ${family}`;
-  const available = size * TEXT_WIDTH * dpr;
-  const base = Math.round(size * BASE_FONT);
+  const available = size * shape.width * dpr;
+  const base = Math.round(size * shape.font);
   const measure = (s: string) => ctx.measureText(s).width;
   ctx.font = font(base);
   ctx.font = font(fitFont(measure(word), base, available));
@@ -80,7 +85,7 @@ function sampleText(word: string, size: number, screenDpr: number, color: string
   for (; ; step++) {
     let n = 0;
     for (let y = 0; y < w; y += step) for (let x = 0; x < w; x += step) if (opaque(x, y)) n++;
-    if (n <= TEXT_MAX) break;
+    if (n <= shape.budget) break;
   }
   let i = 0;
   for (let y = 0; y < w; y += step) {
@@ -99,23 +104,27 @@ function sampleText(word: string, size: number, screenDpr: number, color: string
     }
   }
   tp.count = i;
-  tp.size = step / dpr;
+  tp.size = (step / dpr) * shape.dot;
   return tp;
 }
 
-/** Partikel-Kugel mit dem heutigen Training in der Mitte, darunter der Chip; beide führen zum selben Ziel. */
-export function ParticleOrb({ content, openWorkout, goTraining }: {
+/** Partikel-Kugel mit dem heutigen Training in der Mitte; mit Momentum bilden die Partikel stattdessen die Zahl, und Antippen tut nichts. */
+export function ParticleOrb({ content, momentum, openWorkout, goTraining }: {
   content: OrbContent<Template>;
+  momentum: number | null;
   openWorkout: (id: string) => void;
   goTraining: () => void;
 }) {
   const wrapRef = useRef<HTMLDivElement>(null);
-  const orbRef = useRef<HTMLButtonElement>(null);
+  const orbRef = useRef<HTMLElement | null>(null);
+  const setOrb = (el: HTMLElement | null) => { orbRef.current = el; };
   const canvasRef = useRef<HTMLCanvasElement>(null);
   /** Die laufende Berührung wurde zum Ziehen: der Klick danach startet nichts. */
   const dragged = useRef(false);
   const [busy, setBusy] = useState(false);
   const { word, chip, action } = content;
+  const isNumber = momentum !== null;
+  const shown = isNumber ? String(momentum) : word;
 
   const run = async () => {
     if (action.type === 'open') openWorkout(action.sessionId);
@@ -148,7 +157,8 @@ export function ParticleOrb({ content, openWorkout, goTraining }: {
     const sx = new Float32Array(SPHERE_COUNT);
     const sy = new Float32Array(SPHERE_COUNT);
     const depth = new Float32Array(SPHERE_COUNT);
-    // Versatz und Tempo pro Partikel durch den Finger: erst die Kugel, ab SPHERE_COUNT das Wort.
+    // Versatz und Tempo pro Partikel durch den Finger: erst die Kugel, ab SPHERE_COUNT das Wort; die Zahl beginnt bei 0.
+    const textStart = isNumber ? 0 : SPHERE_COUNT;
     const ox = new Float32Array(MAX_PARTICLES);
     const oy = new Float32Array(MAX_PARTICLES);
     const vx = new Float32Array(MAX_PARTICLES);
@@ -183,7 +193,7 @@ export function ParticleOrb({ content, openWorkout, goTraining }: {
       canvas.width = Math.round((size + 2 * pad) * dpr);
       canvas.height = Math.round((size + 2 * pad) * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, pad * dpr, pad * dpr);
-      text = size > 0 ? sampleText(word, size, dpr, wordColor, family) : null;
+      text = size > 0 ? sampleText(shown, size, dpr, wordColor, family, isNumber ? NUMBER_SHAPE : WORD_SHAPE) : null;
       rest();
     };
 
@@ -215,7 +225,8 @@ export function ParticleOrb({ content, openWorkout, goTraining }: {
       const radius = c - 2;
       const angle = t === null ? 0 : t * ROTATION_PER_MS;
       // Jeder Punkt wird einmal pro Bild gefedert, nicht einmal pro Farbe.
-      for (let i = 0; i < SPHERE.length; i++) {
+      const points = isNumber ? 0 : SPHERE.length;
+      for (let i = 0; i < points; i++) {
         project(SPHERE[i], angle, radius, c, c, p);
         if (t !== null) step(i, p.x, p.y, dt);
         sx[i] = p.x + ox[i];
@@ -224,7 +235,7 @@ export function ParticleOrb({ content, openWorkout, goTraining }: {
       }
       for (let k = 0; k < TOKENS.length; k++) {
         ctx.fillStyle = colors[k];
-        for (let i = 0; i < SPHERE.length; i++) {
+        for (let i = 0; i < points; i++) {
           if (SPHERE_COLOR[i] !== k) continue;
           const flicker = t === null ? 0.85 : 0.7 + 0.3 * Math.sin(t * 0.004 + SPHERE_FLICKER[i]);
           ctx.globalAlpha = sphereAlpha(depth[i], floor) * flicker * edgeFade(sx[i], sy[i], size, pad);
@@ -237,7 +248,7 @@ export function ParticleOrb({ content, openWorkout, goTraining }: {
       ctx.fillStyle = wordColor;
       const s = text.size;
       for (let i = 0; i < text.count; i++) {
-        const j = SPHERE_COUNT + i;
+        const j = textStart + i;
         const x = text.x[i] + text.dx[i] * phase;
         const y = text.y[i] + text.dy[i] * phase;
         if (t !== null) step(j, x, y, dt);
@@ -337,7 +348,7 @@ export function ParticleOrb({ content, openWorkout, goTraining }: {
       document.removeEventListener('visibilitychange', sync);
       motion.removeEventListener('change', sync);
     };
-  }, [word]);
+  }, [shown, isNumber]);
 
   // Scrollen blendet aus; ganz oben nach unten ziehen federt die Kugel.
   useEffect(() => {
@@ -394,14 +405,19 @@ export function ParticleOrb({ content, openWorkout, goTraining }: {
       document.removeEventListener('touchend', settle);
       document.removeEventListener('touchcancel', settle);
     };
-  }, []);
+  }, [isNumber]);
 
   return (
     <div className="orb-wrap" ref={wrapRef} data-no-swipe>
-      <button className="orb" ref={orbRef} onClick={tap} disabled={busy} aria-label={`${word}: ${chip.replace(' ›', '')}`}>
-        <canvas ref={canvasRef} aria-hidden="true" />
-      </button>
-      <button className="chip orb-chip" onClick={run} disabled={busy} aria-label={chip.replace(' ›', '')}>{chip}</button>
+      {isNumber ? (
+        <div className="orb" ref={setOrb} role="img" aria-label={`Momentum ${momentum} von 100`}>
+          <canvas ref={canvasRef} aria-hidden="true" />
+        </div>
+      ) : (
+        <button className="orb" ref={setOrb} onClick={tap} disabled={busy} aria-label={`${word}: ${chip.replace(' ›', '')}`}>
+          <canvas ref={canvasRef} aria-hidden="true" />
+        </button>
+      )}
     </div>
   );
 }

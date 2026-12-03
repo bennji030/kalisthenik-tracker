@@ -3,6 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db, getMeta, type Exercise, type Session, type Template } from '../db';
 import { startSession } from '../sessions';
 import { greeting, muscleNames, nextTraining, orbContent } from '../today';
+import { momentum } from '../momentum';
 import { dayKey } from '../weight';
 import { parseProfile } from '../profile';
 import { streak } from '../streak';
@@ -125,15 +126,17 @@ export function Home({ goTraining, goSettings, goHabit, goSteps, goFood, openWor
   const templates = useLiveQuery(() => db.templates.orderBy('order').toArray(), []);
   const sessions = useLiveQuery(() => db.sessions.toArray(), []);
   const exercises = useLiveQuery(() => db.exercises.toArray(), []);
+  const weights = useLiveQuery(() => db.weights.toArray(), []);
   const profile = useLiveQuery(async () => parseProfile(await getMeta<unknown>('profile', undefined), Date.now()), []);
 
-  if (!templates || !sessions || !exercises) return <div className="screen" />;
+  if (!templates || !sessions || !exercises || !weights || !profile) return <div className="screen" />;
 
   const finished = sessions.filter((s) => s.finishedAt);
   // Cardio zählt extra: Flammen, 7-Tage-Zeile und Wochenziel nur mit Krafttagen.
   const strength = strengthOnly(finished);
   const strengthTemplates = strengthOnly(templates).length;
   const flames = streak(strength, strengthTemplates, Date.now());
+  const score = momentum({ templates, sessions, exercises, weights, goal: profile?.goal }, Date.now());
 
   return (
     <div className="screen screen-calm">
@@ -150,7 +153,7 @@ export function Home({ goTraining, goSettings, goHabit, goSteps, goFood, openWor
         <button className="home-hit" onClick={goTraining} aria-label="Zum Training" />
       </section>
 
-      <ParticleOrb content={orbContent(templates, sessions, Date.now())} openWorkout={openWorkout} goTraining={goTraining} />
+      <ParticleOrb content={orbContent(templates, sessions, Date.now())} momentum={score?.value ?? null} openWorkout={openWorkout} goTraining={goTraining} />
 
       <h2 className="section-head">Heute</h2>
       <TodayCard templates={templates} sessions={sessions} exercises={exercises} openWorkout={openWorkout} />
