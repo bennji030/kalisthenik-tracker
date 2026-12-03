@@ -5,6 +5,8 @@ import {
   DEFAULT_SHORTCUT, isConfigured, isValidServerUrl, isValidToken, maskToken, normalizeUrl, parseHealthConfig,
   parseHealthStatus, type HealthConfig,
 } from '../health';
+import { FITNESS_ERRORS } from '../fitness';
+import { setFitnessError } from '../fitnessWorkout';
 import { syncHealth } from '../healthSync';
 import { native } from '../native';
 import { useSyncRunning } from '../useHealthSync';
@@ -33,6 +35,27 @@ function NativeHealthCard({ config, status }: { config: HealthConfig; status: Re
   const [busy, setBusy] = useState(false);
   const running = useSyncRunning();
   const available = native.healthAvailable();
+  const fitness = native.fitnessAvailable();
+
+  // Schreibrechte für Workouts; ein Fehler hier steht nur unter dem Schalter und hält nichts auf.
+  const askFitness = async () => {
+    try {
+      await native.requestFitness();
+      await setFitnessError(null);
+    } catch {
+      await setFitnessError(FITNESS_ERRORS.request);
+    }
+  };
+
+  const setFitness = async (on: boolean) => {
+    await db.transaction('rw', db.meta, async () => {
+      const { fitness: _old, ...rest } = parseHealthConfig(await getMeta<unknown>('health', undefined));
+      await setMeta('health', on ? rest : { ...rest, fitness: false });
+    });
+    if (on) await askFitness();
+    // Ein noch laufendes Workout nicht in iOS hängen lassen, wenn mitten im Training ausgeschaltet wird.
+    else void native.discardWorkout().catch(() => undefined);
+  };
 
   // busy sperrt den Knopf, solange die Abfrage von iOS offen ist (kein zweiter Tipp).
   const allow = async () => {
@@ -49,6 +72,7 @@ function NativeHealthCard({ config, status }: { config: HealthConfig; status: Re
     } finally {
       setBusy(false);
     }
+    if (fitness) await askFitness();
     const r = await syncHealth(true);
     if (r && r.kind !== 'skipped') setResult(r.error ?? 'Apple Health verbunden');
   };
@@ -70,6 +94,16 @@ function NativeHealthCard({ config, status }: { config: HealthConfig; status: Re
       {!available && <p className="muted small">Apple Health ist in dieser App-Version nicht eingebaut.</p>}
       <button className="btn" disabled={!available || running || busy} onClick={allow}>Zugriff auf Apple Health erlauben</button>
       {result && <p className="small" role="status">{result}</p>}
+      {config.healthKit && fitness && (
+        <>
+          <label className="toggle">
+            <input type="checkbox" checked={config.fitness !== false} onChange={(e) => void setFitness(e.target.checked)} />
+            <span>Trainings in Apple Fitness speichern</span>
+          </label>
+          <p className="muted small">Krafttrainings und Cardio mit Dauer erscheinen in der Fitness-App und zählen für die Ringe.</p>
+          {config.fitnessError && <p className="muted small">{config.fitnessError}</p>}
+        </>
+      )}
     </section>
   );
 }
