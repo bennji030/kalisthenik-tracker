@@ -139,7 +139,7 @@ src/bodyRegions.test.ts tests for it
 src/vendor/          third-party source copied in; bodyMuscles/ = SVG muscle paths from vulovix/body-muscles, Apache-2.0, keep LICENSE/NOTICE/header, see its README
 src/styles.css       all styles, tokens on :root
 factory/             the software factory (see below)
-native/              Capacitor iOS shell (own package.json; `npm run build` builds `native/www` with base `/` and no service worker, plus rest.wav; `npm run sync` = build + cap sync ios; `native/www` and `native/ios` are gitignored; setup checklist in native/README.md; `native/ios-src/` = Swift sources (Live Activity plugin, widget, `HealthDays` HealthKit plugin), untested, added to Xcode by hand, see README sections 16 and 17; `native/MAC-HANDOFF.md` = handoff for Claude Code on the Mac)
+native/              Capacitor iOS shell (own package.json; `npm run build` builds `native/www` with base `/` and no service worker, plus rest.wav; `npm run sync` = build + cap sync ios; `native/www` and `native/ios` are gitignored; setup checklist in native/README.md; `native/ios-src/` = Swift sources (Live Activity plugin, widget, `HealthDays` HealthKit plugin), untested, added to Xcode by hand, see README sections 16 and 17; `native/MAC-HANDOFF.md` = handoff for Claude Code on the Mac; `native/resources/icon.svg` = app icon source ("cali."), from which the `public/*-v3.png` icons and `AppIcon-1024.png` are rendered, see native/README.md)
 server/              standalone Cloudflare Worker relaying daily Health totals (own package.json with wrangler; not part of the app build; tests in server/src/*.test.ts, e.g. macros.test.ts for carbsG/fatG, run with the root npm test; setup in server/README.md)
 ```
 

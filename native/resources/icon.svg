@@ -1,0 +1,15 @@
+<!-- Original artwork drawn for this repo: the word "cali." as plain stroke shapes. No font file and no third-party logo is used. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <rect width="1024" height="1024" fill="#f5f1e8"/>
+  <g transform="translate(0 67)" fill="none" stroke="#ff7a3d" stroke-width="68" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M291.5 470.5A70 70 0 1 0 291.5 569.5"/>
+    <circle cx="478" cy="520" r="70"/>
+    <path d="M548 450V590"/>
+    <path d="M644 300V590"/>
+    <path d="M740 470V590"/>
+    </g>
+  <g transform="translate(0 67)" fill="#ff7a3d">
+    <circle cx="740" cy="372" r="38"/>
+    <circle cx="844" cy="582" r="42"/>
+  </g>
+</svg>
