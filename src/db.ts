@@ -91,6 +91,23 @@ export interface DayValues {
   manual?: DayField[]; // von Hand gesetzte Felder; Health überschreibt sie nicht
 }
 
+/** Ein Supplement mit fester Menge; pausiert (active: false) erscheint es nicht im Essen-Tab. */
+export interface Supplement {
+  id: string;
+  name: string;
+  unit: 'g' | 'Kapseln';
+  amount: number; // ganze Zahl 1–100
+  active: boolean;
+  order: number;
+}
+
+/** Ein abgehaktes Supplement; höchstens ein Eintrag pro Supplement und lokalem Kalendertag. */
+export interface SupplementLog {
+  supplementId: string;
+  date: string; // YYYY-MM-DD
+  takenAt: number; // ms, Zeitpunkt des Abhakens
+}
+
 export interface Meta {
   key: string;
   value: unknown;
@@ -103,6 +120,8 @@ class KalisthenikDB extends Dexie {
   meta!: Table<Meta, string>;
   weights!: Table<WeightEntry, string>;
   days!: Table<DayValues, string>;
+  supplements!: Table<Supplement, string>;
+  supplementLogs!: Table<SupplementLog, [string, string]>;
 
   constructor() {
     super('kalisthenik');
@@ -114,6 +133,7 @@ class KalisthenikDB extends Dexie {
     });
     this.version(2).stores({ weights: 'date' });
     this.version(3).stores({ days: 'date' });
+    this.version(4).stores({ supplements: 'id, order', supplementLogs: '[supplementId+date], supplementId, date' });
   }
 }
 

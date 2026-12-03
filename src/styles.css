@@ -804,6 +804,64 @@ section > .section-head + .cards { margin-top: 12px; }
   .food-overview > p { grid-column: 1 / -1; }
 }
 
+/* Supplements: Karten zum Abhaken im Essen-Tab, Verwaltung (Unterseite) und Mengen-Rad im Sheet */
+.section-link { min-height: 44px; margin: -14px -8px; padding: 0 8px; background: none; border: 0; letter-spacing: inherit; text-transform: inherit; }
+.section-link:active { opacity: 0.7; }
+.screen-calm .supp-card { flex-direction: row; align-items: center; gap: 12px; }
+.supp-icon { color: var(--accent); }
+.supp-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.supp-name { font-weight: 600; overflow-wrap: anywhere; }
+.supp-text .small, .supp-row-days .small { font-variant-numeric: tabular-nums; }
+.supp-check {
+  flex: none; width: 44px; height: 44px; padding: 9px; border: 2px solid var(--muted); border-radius: 50%; background: none; color: var(--on-ok);
+  transition: background-color 0.15s ease-out, border-color 0.15s ease-out, transform 0.1s ease-out;
+}
+.supp-check.checked { background: var(--ok); border-color: var(--ok); }
+.supp-check:active { transform: scale(0.94); }
+.supp-check:disabled { opacity: 0.4; }
+.supp-row { position: relative; }
+.supp-row-top { display: flex; align-items: center; gap: 12px; }
+.supp-row-days { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.supp-row-days .small { white-space: nowrap; }
+.supp-dots { grid-template-columns: repeat(10, 10px); justify-content: start; gap: 4px; width: auto; margin: 0; }
+/* Liegt über dem habit-hit der Zeile: ein Tipp auf den Schalter öffnet das Sheet nicht. */
+.supp-switch { position: relative; z-index: 1; flex: none; }
+.supp-switch input {
+  position: relative; width: 51px; height: 31px; margin: 0; border-radius: 999px; background: var(--tile-off);
+  appearance: none; -webkit-appearance: none; cursor: pointer; transition: background-color 0.2s ease-out;
+}
+.supp-switch input::before {
+  content: ''; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: var(--text);
+  transition: transform 0.2s ease-out;
+}
+.supp-switch input:checked { background: var(--accent); }
+.supp-switch input:checked::before { background: var(--on-accent); transform: translateX(20px); }
+.supp-switch input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sheet .seg { flex: none; background: var(--card-2); }
+.sheet .seg button.on { background: var(--raised); box-shadow: 0 0 0 1px var(--line); }
+/* Rad: 5 Zeilen zu 40 px (ITEM_HEIGHT in Wheel.tsx), die mittlere liegt im Band. */
+.wheel { position: relative; flex: none; height: 200px; border-radius: 12px; background: var(--card-2); overflow: hidden; }
+.wheel::before {
+  content: ''; position: absolute; left: 8px; right: 8px; top: 80px; height: 40px; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--raised); pointer-events: none;
+}
+.wheel:has(.wheel-list:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.wheel-list {
+  position: relative; height: 100%; padding: 80px 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
+  scroll-snap-type: y mandatory; touch-action: pan-y;
+}
+.wheel-list::-webkit-scrollbar { display: none; }
+.wheel-list:focus { outline: none; }
+.wheel-item { height: 40px; display: grid; place-items: center; scroll-snap-align: center; font-size: 20px; font-variant-numeric: tabular-nums; color: var(--muted); }
+.wheel-item.on { color: var(--text); font-weight: 700; }
+@media (prefers-reduced-motion: reduce) {
+  .supp-check, .supp-switch input, .supp-switch input::before { transition: none; }
+}
+@media (hover: hover) and (pointer: fine) {
+  .section-link:hover { color: var(--text); }
+  .supp-check:not(.checked):not(:disabled):hover { border-color: var(--text); }
+}
+
 /* Kein Text lässt sich markieren (Ziehen über Home markierte Überschriften), außer in Eingabefeldern. */
 body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 input, textarea { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
