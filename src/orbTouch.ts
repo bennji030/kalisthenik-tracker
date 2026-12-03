@@ -2,9 +2,15 @@
 
 /** Ab dieser Strecke (px) ist eine Berührung ein Ziehen und kein Tippen mehr. */
 export const TAP_SLOP = 10;
-/** Reichweite und größter Schub des Fingers, als Anteil der Kugelbreite. Schub höchstens die halbe Reichweite, sonst stauen sich die Partikel zu einem harten Rand. */
-export const PUSH_RADIUS = 0.3;
-export const PUSH_STRENGTH = 0.12;
+/** Reichweite und größter Schub des Fingers, als Anteil der Kugelbreite: auf dem Handy (Kugel 143 px) reicht der Finger gut 85 px weit und schiebt bis zu 43 px. Schub höchstens die halbe Reichweite, sonst stauen sich die Partikel zu einem harten Rand; Reichweite höchstens 0,8, sonst wandert die ganze Kugel. */
+export const PUSH_RADIUS = 0.6;
+export const PUSH_STRENGTH = 0.3;
+/** Jeder Partikel weicht ein wenig anders aus: Richtung um bis zu ±JITTER_ANGLE (rad) gedreht, Schub mal JITTER_MIN bis JITTER_MAX. So verwischt die Wolke, statt sich als Ring um den Finger zu legen. */
+export const JITTER_ANGLE = 0.6;
+export const JITTER_MIN = 0.6;
+export const JITTER_MAX = 1.4;
+/** Rand um die Kugel, als Anteil der Kugelbreite: so weit dürfen Partikel hinausfliegen, dabei blenden sie aus. */
+export const EDGE_PAD = 0.25;
 /** Längster Zeitschritt der Feder: nach einer Pause springt nichts. */
 export const MAX_DT_MS = 32;
 
@@ -46,4 +52,36 @@ export function springStep(
   out.vel = v;
   out.pos = pos + v * dt;
   return out;
+}
+
+/** Fester Pseudo-Zufall 0 bis 1 pro Partikel und Kanal: bei jedem Start gleich. */
+function hash(i: number, salt: number): number {
+  const v = Math.sin((i + salt) * 12.9898) * 43758.5453;
+  return v - Math.floor(v);
+}
+
+/** Fester Drehwinkel von Partikel i, zwischen -JITTER_ANGLE und +JITTER_ANGLE. */
+export function jitterAngle(i: number): number {
+  return (hash(i, 0.37) * 2 - 1) * JITTER_ANGLE;
+}
+
+/** Fester Schub-Faktor von Partikel i, zwischen JITTER_MIN und JITTER_MAX. */
+export function jitterFactor(i: number): number {
+  return JITTER_MIN + hash(i, 0.83) * (JITTER_MAX - JITTER_MIN);
+}
+
+/** Dreht den Schub um den Winkel mit (cos, sin) und streckt ihn um factor; ändert push selbst (keine Allokation pro Bild). */
+export function jitter(push: { x: number; y: number }, cos: number, sin: number, factor: number): { x: number; y: number } {
+  const x = (push.x * cos - push.y * sin) * factor;
+  push.y = (push.x * sin + push.y * cos) * factor;
+  push.x = x;
+  return push;
+}
+
+/** Deckkraft eines Partikels bei (x, y): 1 in der Kugelfläche (0 bis size), außerhalb weich auf 0 bis zum Rand pad. */
+export function edgeFade(x: number, y: number, size: number, pad: number): number {
+  const outside = Math.max(-x, x - size, -y, y - size);
+  if (outside <= 0) return 1;
+  if (pad <= 0 || outside >= pad) return 0;
+  return 1 - outside / pad;
 }
