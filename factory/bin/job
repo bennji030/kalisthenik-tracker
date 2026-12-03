@@ -12,6 +12,7 @@ Usage:
   job advance <job> <stage>      move a job to <stage>, or refuse
   job merge <job>                APPROVE → sync with the base branch, gate, merge the PR
   job rework <job>               needs-human → build, with your PR comments as rework-<k>.md
+  job remerge <job>              needs-human → build when the only conflict with the base is CLAUDE.md
   job agents <job> <json>        record the routed agent set (called by factory/bin/route)
   job sync <job>                 refresh reviews, gate and cost from the job's files
   job summary [<job>...]         table of jobs: issue, stage, PR, cost, time
@@ -623,6 +624,38 @@ def cmd_rework(job):
     print(f"{job['id']}: rework-{k}.md, round {job['round']}")
 
 
+# Conflicts the factory may resolve without asking: both sides of these files are kept.
+AUTO_MERGE_FILES = {"CLAUDE.md"}
+
+
+def cmd_remerge(job):
+    if job["stage"] != "needs-human":
+        die(f"{job['id']} is in {job['stage']}, not needs-human")
+    git(job, "fetch", "origin", BASE)
+    tree = git(job, "merge-tree", "--write-tree", "--name-only", f"origin/{BASE}", "HEAD", check=False)
+    if tree.returncode == 0:
+        die(f"{job['id']}: no conflict with {BASE}; nothing to remerge")
+    if tree.returncode != 1:
+        die(f"git merge-tree failed:\n{tree.stdout}{tree.stderr}")
+    files = []
+    for line in tree.stdout.splitlines()[1:]:
+        if not line.strip():
+            break
+        files.append(line.strip())
+    other = sorted(set(files) - AUTO_MERGE_FILES)
+    if not files or other:
+        die(f"{job['id']}: conflicts in {', '.join(other or ['?'])}; that needs a human")
+    d = job_dir(job["id"])
+    k = len(list(d.glob("rework-*.md"))) + 1
+    (d / f"rework-{k}.md").write_text("\n".join([
+        f"# Rework {k}", "",
+        f"Automatic: the branch conflicts with {BASE} only in {', '.join(sorted(files))}.", "",
+        f"Merge origin/{BASE} into the branch and resolve the conflict keeping both sides "
+        "(main's text and this branch's additions). Change nothing else.", ""]))
+    save(advance(sync(job), "build"))
+    print(f"{job['id']}: rework-{k}.md (auto: {', '.join(sorted(files))}), round {job['round']}")
+
+
 def cmd_agents(job, spec):
     if job["stage"] != "intake" or (job["intake"] or {}).get("decision") != "ACCEPT":
         die(f"{job['id']}: route only an intake job that intake ACCEPTed")
@@ -668,6 +701,8 @@ def main(argv):
             cmd_merge(resolve(args[0]))
         elif cmd == "rework" and len(args) == 1:
             cmd_rework(resolve(args[0]))
+        elif cmd == "remerge" and len(args) == 1:
+            cmd_remerge(resolve(args[0]))
         elif cmd == "agents" and len(args) == 2:
             cmd_agents(sync(resolve(args[0])), args[1])
         elif cmd == "sync" and len(args) == 1:
