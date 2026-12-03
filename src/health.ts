@@ -5,7 +5,8 @@ import { isDayKey } from './profile';
 import { dayKey } from './weight';
 
 /** Apple-Health-Abgleich über den eigenen Server (meta `health`), nur auf diesem Gerät. */
-export type HealthConfig = { url: string; token: string; shortcut: string; healthKit?: true };
+/** `fitness: false` = „Trainings in Apple Fitness speichern“ ausgeschaltet; `fitnessError` = letzter Fehler dabei (nur native App). */
+export type HealthConfig = { url: string; token: string; shortcut: string; healthKit?: true; fitness?: false; fitnessError?: string };
 
 /** Ergebnis des letzten Abgleichs (meta `healthStatus`). */
 export type HealthStatus = { lastSync: number | null; error: string | null };
@@ -68,6 +69,8 @@ export function parseHealthConfig(value: unknown): HealthConfig {
     token: typeof v.token === 'string' ? v.token : '',
     shortcut: shortcut || DEFAULT_SHORTCUT,
     ...(v.healthKit === true ? { healthKit: true as const } : {}),
+    ...(v.fitness === false ? { fitness: false as const } : {}),
+    ...(typeof v.fitnessError === 'string' && v.fitnessError ? { fitnessError: v.fitnessError } : {}),
   };
 }
 

@@ -5,7 +5,7 @@ import HealthKit
 // Achtung, ungetestet: ohne Mac geschrieben, nie kompiliert. Kompiliert und nachgebessert wird auf dem Mac
 // (native/README.md, Abschnitt 17).
 // Nur App-Target. Von src/native.ts als Plugin "HealthDays" aufgerufen.
-// Liest nur (nichts wird in Health geschrieben): Schritte, gegessene Kalorien, Protein, Kohlenhydrate, Fett, Aktiv- und
+// Liest nur (geschrieben wird in FitnessWorkoutPlugin.swift): Schritte, gegessene Kalorien, Protein, Kohlenhydrate, Fett, Aktiv- und
 // Ruheenergie als Tagessummen. Aktiv- und Ruheenergie gehen getrennt zurück, addiert wird in src/healthKit.ts.
 @objc(HealthDaysPlugin)
 public class HealthDaysPlugin: CAPPlugin, CAPBridgedPlugin {

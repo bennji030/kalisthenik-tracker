@@ -7,5 +7,6 @@ class MainViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(RestActivityPlugin())
         bridge?.registerPluginInstance(RestSoundPlugin())
         bridge?.registerPluginInstance(HealthDaysPlugin())
+        bridge?.registerPluginInstance(FitnessWorkoutPlugin())
     }
 }
