@@ -49,3 +49,11 @@ export function MoonIcon() {
     </svg>
   );
 }
+
+export function PillIcon() {
+  return <Icon><path d="M10.5 20.5a5 5 0 0 1-7-7l7-7a5 5 0 0 1 7 7zM8.5 8.5l7 7" /></Icon>;
+}
+
+export function CheckIcon() {
+  return <Icon><path d="M5 12.5l4.5 4.5L19 7.5" /></Icon>;
+}

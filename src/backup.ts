@@ -2,6 +2,7 @@ import { db, setMeta } from './db';
 import { BACKUP_APP, DEVICE_META_KEYS, exportMeta, importMeta, isBackup } from './backupFormat';
 import { isWeightList } from './weight';
 import { isDayValuesList } from './dayValues';
+import { isSupplementList, isSupplementLogList } from './supplements';
 
 export async function exportBackup(): Promise<'shared' | 'downloaded' | 'cancelled'> {
   const data = {
@@ -14,6 +15,8 @@ export async function exportBackup(): Promise<'shared' | 'downloaded' | 'cancell
     meta: exportMeta(await db.meta.toArray()),
     weights: await db.weights.toArray(),
     days: await db.days.toArray(),
+    supplements: await db.supplements.toArray(),
+    supplementLogs: await db.supplementLogs.toArray(),
   };
   const json = JSON.stringify(data, null, 1);
   const name = `calisthenics-backup-${new Date().toISOString().slice(0, 10)}.json`;
@@ -46,7 +49,13 @@ export async function importBackup(file: File): Promise<number> {
   if (hasWeights && !isWeightList(data.weights)) throw new Error('Die Gewichtsdaten im Backup sind ungültig.');
   const hasDays = 'days' in data;
   if (hasDays && !isDayValuesList(data.days)) throw new Error('Die Tageswerte im Backup sind ungültig.');
-  await db.transaction('rw', [db.exercises, db.templates, db.sessions, db.meta, db.weights, db.days], async () => {
+  // Alte Backups ohne "supplements" lassen die vorhandenen Supplements und ihre Haken stehen.
+  const hasSupplements = 'supplements' in data;
+  if (hasSupplements && !isSupplementList(data.supplements)) throw new Error('Die Supplements im Backup sind ungültig.');
+  const hasSupplementLogs = 'supplementLogs' in data;
+  const supplementIds = new Set<string>(hasSupplements ? data.supplements.map((s: { id: string }) => s.id) : []);
+  if (hasSupplementLogs && !isSupplementLogList(data.supplementLogs, supplementIds)) throw new Error('Die abgehakten Supplements im Backup sind ungültig.');
+  await db.transaction('rw', [db.exercises, db.templates, db.sessions, db.meta, db.weights, db.days, db.supplements, db.supplementLogs], async () => {
     // Apple-Health-Einstellungen gehören zum Gerät und bleiben beim Import stehen.
     const device = await db.meta.bulkGet(DEVICE_META_KEYS);
     await Promise.all([db.exercises.clear(), db.templates.clear(), db.sessions.clear(), db.meta.clear()]);
@@ -62,6 +71,13 @@ export async function importBackup(file: File): Promise<number> {
       await db.days.clear();
       await db.days.bulkAdd(data.days);
     }
+    if (hasSupplements) {
+      await db.supplements.clear();
+      await db.supplements.bulkAdd(data.supplements);
+    }
+    // Mit neuen Supplements gehen auch die alten Haken: sie würden sonst auf gelöschte Supplements zeigen.
+    if (hasSupplements || hasSupplementLogs) await db.supplementLogs.clear();
+    if (hasSupplementLogs) await db.supplementLogs.bulkAdd(data.supplementLogs);
     await setMeta('seeded', true);
     // Ein gelöschter Cardio-Tag soll nach dem Import nicht wieder angelegt werden.
     await setMeta('cardioDay', true);
