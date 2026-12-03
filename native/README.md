@@ -147,6 +147,26 @@ Der letzte Befehl öffnet Xcode mit dem Projekt.
 4. Die Datei `native/resources/AppIcon-1024.png` aus dem Finder in dieses Feld
    ziehen.
 
+Die Quelle des Symbols ist `native/resources/icon.svg` (Wort „cali.“). Alle sechs
+PNGs neu erzeugen, im Repo-Hauptordner:
+
+```
+rsvg-convert -w 64 -h 64 native/resources/icon.svg -o public/favicon-v3.png
+rsvg-convert -w 180 -h 180 native/resources/icon.svg -o public/apple-touch-icon-v3.png
+rsvg-convert -w 192 -h 192 native/resources/icon.svg -o public/icon-v3-192.png
+rsvg-convert -w 512 -h 512 native/resources/icon.svg -o public/icon-v3-512.png
+rsvg-convert -w 512 -h 512 native/resources/icon.svg -o public/icon-v3-maskable-512.png
+rsvg-convert -w 1024 -h 1024 native/resources/icon.svg -o native/resources/AppIcon-1024.png
+python3 -c "from PIL import Image; import glob; [Image.open(p).convert('RGB').save(p) for p in glob.glob('public/*-v3*.png') + ['native/resources/AppIcon-1024.png']]"
+```
+
+Neue Web-Symbol-Dateien bekommen einen neuen Versions-Zusatz (`-v4` …), damit iOS
+kein altes Symbol aus dem Cache nimmt; dazu die Namen in `vite.config.ts` und
+`index.html` anpassen. Nach dem Ersetzen von `AppIcon-1024.png` die Datei wie oben
+noch einmal in Xcode ziehen; das neue Symbol erscheint nach dem nächsten Build. Die
+installierte Web-App zeigt das neue Symbol erst, wenn sie erneut zum Home-Bildschirm
+hinzugefügt wird.
+
 ## 6. Signieren in Xcode
 
 1. Links im Navigator ganz oben das Projekt **App** anklicken → in der Mitte unter

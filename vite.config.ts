@@ -8,7 +8,7 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon-v2.png', 'apple-touch-icon-v2.png'],
+      includeAssets: ['favicon-v3.png', 'apple-touch-icon-v3.png'],
       manifest: {
         name: 'Calisthenics',
         short_name: 'Calisthenics',
@@ -19,9 +19,9 @@ export default defineConfig({
         background_color: '#0e0f12',
         theme_color: '#0e0f12',
         icons: [
-          { src: 'icon-v2-192.png', sizes: '192x192', type: 'image/png' },
-          { src: 'icon-v2-512.png', sizes: '512x512', type: 'image/png' },
-          { src: 'icon-v2-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          { src: 'icon-v3-192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'icon-v3-512.png', sizes: '512x512', type: 'image/png' },
+          { src: 'icon-v3-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
       workbox: { globPatterns: ['**/*.{js,css,html,svg,png}'] },

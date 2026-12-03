@@ -1,6 +1,7 @@
 import { dayKey } from './weight';
 
 export type Gender = 'male' | 'female' | 'diverse';
+export type BodyGoal = 'lose' | 'gain' | 'recomp';
 
 export interface Profile {
   name?: string;
@@ -9,6 +10,7 @@ export interface Profile {
   birthDate?: string;
   bodyFat?: number;
   bodyFatDate?: string;
+  goal?: BodyGoal;
 }
 
 export function isValidHeight(n: unknown): n is number {
@@ -42,6 +44,7 @@ export function parseProfile(value: unknown, now: number): Profile {
   if (isValidBirthDate(v.birthDate, now)) p.birthDate = v.birthDate;
   if (isValidBodyFat(v.bodyFat)) p.bodyFat = v.bodyFat;
   if (isDayKey(v.bodyFatDate)) p.bodyFatDate = v.bodyFatDate;
+  if (v.goal === 'lose' || v.goal === 'gain' || v.goal === 'recomp') p.goal = v.goal;
   return p;
 }
 
