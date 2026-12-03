@@ -23,7 +23,7 @@ const BASE_FONT = 0.2;
 /** Das Wort in der Kugel: Partikel-Budget, Breite und Schrift als Anteil der Kugelbreite, Punkt als Anteil des Rasters. */
 const WORD_SHAPE: TextShape = { budget: TEXT_MAX, width: TEXT_WIDTH, font: BASE_FONT, dot: 1 };
 /** Die Momentum-Zahl steht allein: alle Partikel, große Schrift („100“ passt in die Breite), Punkte mit Lücke. */
-const NUMBER_SHAPE: TextShape = { budget: MAX_PARTICLES, width: 0.92, font: 0.6, dot: 0.62 };
+const NUMBER_SHAPE: TextShape = { budget: MAX_PARTICLES, width: 0.92, font: 0.8, dot: 0.62 };
 const SCATTER_SHARE = 0.45;
 const TOKENS = ['--orb-dot', '--orb-dot-dim', '--accent', '--ok', '--cardio'] as const;
 
