@@ -275,7 +275,7 @@ export function ParticleOrb({ content, momentum, openWorkout, goTraining }: {
       } else if (inView && document.visibilityState !== 'hidden') raf = requestAnimationFrame(frame);
     };
 
-    // Finger auf der Kugel: ab TAP_SLOP verstreut er die Partikel in seiner Nähe. Nur passiv zuhören: die Seite scrollt weiter.
+    // Finger auf der Kugel: ab TAP_SLOP verstreut er die Partikel in seiner Nähe. Nur zuhören: Scrollen sperrt der Wrap (touch-action: none plus nicht passives touchmove, siehe unten).
     const onStart = (e: TouchEvent) => {
       finger.active = false;
       dragged.current = false;
@@ -350,11 +350,18 @@ export function ParticleOrb({ content, momentum, openWorkout, goTraining }: {
     };
   }, [shown, isNumber]);
 
-  // Scrollen blendet aus; ganz oben nach unten ziehen federt die Kugel.
+  // Scrollen blendet aus; ganz oben nach unten ziehen federt die Kugel, aber nur bei Berührungen außerhalb der Zone.
   useEffect(() => {
     const wrap = wrapRef.current;
     const orb = orbRef.current;
     if (!wrap || !orb) return;
+
+    // Die ganze Zone sperrt die Seite: ohne reduzierte Bewegung scrollt dort nichts. Muss vor der Berührung nicht passiv sein, damit preventDefault wirkt; touchstart bleibt unberührt, Taps gehen weiter.
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const block = (e: TouchEvent) => {
+      if (!motion.matches && e.cancelable) e.preventDefault();
+    };
+    wrap.addEventListener('touchmove', block, { passive: false });
 
     const onScroll = () => {
       const bottom = orb.getBoundingClientRect().bottom + window.scrollY;
@@ -373,11 +380,12 @@ export function ParticleOrb({ content, momentum, openWorkout, goTraining }: {
     const onStart = (e: TouchEvent) => {
       start = null;
       if (e.touches.length !== 1 || window.scrollY > 0) return;
+      if (e.target instanceof Node && wrap.contains(e.target)) return;
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
       start = { x: e.touches[0].clientX, y: e.touches[0].clientY, axis: null };
       edge = false;
     };
-    // Nur passiv zuhören: Tab-Wischen und normales Scrollen bleiben unberührt.
+    // Nur passiv zuhören: Tab-Wischen und normales Scrollen außerhalb der Zone bleiben unberührt.
     const onMove = (e: TouchEvent) => {
       if (!start) return;
       if (e.touches.length !== 1) { settle(); return; }
@@ -399,6 +407,7 @@ export function ParticleOrb({ content, momentum, openWorkout, goTraining }: {
     document.addEventListener('touchend', settle);
     document.addEventListener('touchcancel', settle);
     return () => {
+      wrap.removeEventListener('touchmove', block);
       window.removeEventListener('scroll', onScroll);
       document.removeEventListener('touchstart', onStart);
       document.removeEventListener('touchmove', onMove);
