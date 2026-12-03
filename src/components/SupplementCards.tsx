@@ -32,7 +32,7 @@ export function SupplementCards({ day, todayKey, onOpen }: { day: string; todayK
           <section key={s.id} className="card supp-card">
             <span className="card-icon supp-icon"><PillIcon /></span>
             <div className="supp-text">
-              <span className="supp-name">{s.name}</span>
+              <h2 className="supp-name">{s.name}</h2>
               <span className="muted small">{log ? takenLabel(log.takenAt) : fmtAmount(s)}</span>
             </div>
             <button

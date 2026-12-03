@@ -11,7 +11,7 @@ function Row({ supplement: s, logs, now, onEdit }: { supplement: Supplement; log
     <section className="card supp-row">
       <div className="supp-row-top">
         <div className="supp-text">
-          <span className="supp-name">{s.name}</span>
+          <h2 className="supp-name">{s.name}</h2>
           <span className="muted small">{fmtAmount(s)}</span>
         </div>
         <label className="toggle supp-switch">
