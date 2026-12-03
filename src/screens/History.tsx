@@ -76,7 +76,7 @@ function SessionCard({ s, exMap }: { s: Session; exMap: Map<string, Exercise> })
       </button>
       {open && (
         <>
-          {!cardio && <SessionLog entries={s.entries} exMap={exMap} />}
+          {!cardio && <SessionLog entries={s.entries} exMap={exMap} warmupSec={s.warmupSec} />}
           {!del ? (
             <button className="btn btn-small btn-ghost danger" onClick={() => setDel(true)}>Training löschen</button>
           ) : (

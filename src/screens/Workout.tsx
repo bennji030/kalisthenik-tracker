@@ -13,6 +13,7 @@ import { REPS_STEP, SEC_STEP, stepValue, weightStep } from '../stepper';
 import { ENTRY_DAY_KEY, type EntryDay } from '../sessions';
 import { fmtAddedKg, fmtDate, fmtKg, uid } from '../util';
 import { TYPE_LABEL } from './PlanEditor';
+import { fmtWarmupClock, isWarmupRunning, startWarmup, stopWarmup, warmupElapsed } from '../warmup';
 
 const KIND_CLASS: Record<string, string> = {
   'up-reps': 'pill-up', 'up-weight': 'pill-up', first: 'pill-neutral', repeat: 'pill-warn',
@@ -39,6 +40,7 @@ interface Summary {
   number: number;
   backdated: string | null;
   stats: FinishStats;
+  warmupSec: number | null;
   flames: number;
   gain: number;
 }
@@ -185,13 +187,14 @@ export function Workout({ sessionId, onClose, onDone }: { sessionId: string; onC
     setError(null);
     try {
       const now = Date.now();
-      let s: Session = { ...session, finishedAt: now };
+      const base = stopWarmup(session, now);
+      let s: Session = { ...base, finishedAt: now };
       let backdated = false;
       await db.transaction('rw', db.sessions, db.meta, async () => {
         const e = await getMeta<EntryDay | null>(ENTRY_DAY_KEY, null);
         if (e?.sessionId === session.id) {
           const day = entryDayFor(e, session.id);
-          if (day) { s = { ...session, ...entryTimes(day, session.startedAt, now) }; backdated = true; }
+          if (day) { s = { ...base, ...entryTimes(day, session.startedAt, now) }; backdated = true; }
           await db.meta.delete(ENTRY_DAY_KEY);
         }
         await db.sessions.put(s);
@@ -204,6 +207,7 @@ export function Workout({ sessionId, onClose, onDone }: { sessionId: string; onC
         number: trainingNumber(all),
         backdated: backdated ? backdatedLabel(s.startedAt) : null,
         stats: sessionStats(s),
+        warmupSec: s.warmupSec ? s.warmupSec : null,
         flames: f.after,
         gain: f.gain,
       });
@@ -260,6 +264,12 @@ export function Workout({ sessionId, onClose, onDone }: { sessionId: string; onC
         </div>
         {!questions && <button className="btn btn-ghost" onClick={() => onClose()}>Zurück</button>}
       </header>
+
+      {!questions && entry !== undefined && entryDay == null && (
+        <WarmupRow session={session}
+          onStart={() => setSession((s) => s && startWarmup(s, Date.now()))}
+          onStop={() => setSession((s) => s && stopWarmup(s, Date.now()))} />
+      )}
 
       {questions ? (
         <section className="card">
@@ -331,6 +341,35 @@ export function Workout({ sessionId, onClose, onDone }: { sessionId: string; onC
   );
 }
 
+function WarmupRow({ session, onStart, onStop }: { session: Session; onStart: () => void; onStop: () => void }) {
+  const [now, setNow] = useState(Date.now);
+  const running = isWarmupRunning(session);
+  useEffect(() => {
+    if (!running) return;
+    setNow(Date.now());
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [running]);
+  const sec = warmupElapsed(session, now);
+  if (running) {
+    return (
+      <div className="warmup-row">
+        <span>Warm-up <b className="warmup-time">{fmtWarmupClock(sec)}</b></span>
+        <button className="btn" onClick={onStop}>Stopp</button>
+      </div>
+    );
+  }
+  if (sec > 0) {
+    return (
+      <div className="warmup-row">
+        <span>Warm-up <b className="warmup-time">{fmtWarmupClock(sec)}</b></span>
+        <button className="btn" onClick={onStart}>Weiter</button>
+      </div>
+    );
+  }
+  return <div className="warmup-row"><button className="btn" onClick={onStart}>Warm-up starten</button></div>;
+}
+
 function FinishCard({ s, onDone }: { s: Summary; onDone: () => void }) {
   const { stats } = s;
   return (
@@ -340,6 +379,7 @@ function FinishCard({ s, onDone }: { s: Summary; onDone: () => void }) {
         <p className="finish-name">{s.name}</p>
         <ul className="finish-stats">
           <li><b>{stats.minutes.toLocaleString('de-DE')}</b> min</li>
+          {s.warmupSec != null && <li><b>{fmtWarmupClock(s.warmupSec)}</b> Warm-up</li>}
           <li><b>{stats.sets.toLocaleString('de-DE')}</b> {stats.sets === 1 ? 'Satz' : 'Sätze'}</li>
           <li><b>{stats.reps.toLocaleString('de-DE')}</b> {stats.reps === 1 ? 'Wiederholung' : 'Wiederholungen'}</li>
           {stats.judged > 0 && <li><b>{stats.hits}/{stats.judged}</b> Ziele geschafft</li>}
