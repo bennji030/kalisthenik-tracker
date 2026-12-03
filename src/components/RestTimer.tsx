@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { native } from '../native';
 
 let audioCtx: AudioContext | null = null;
 
@@ -16,6 +17,7 @@ export function unlockAudio() {
 }
 
 export function beep() {
+  if (native.playSound('rest')) return;
   if (!audioCtx) return;
   const t = audioCtx.currentTime;
   [0, 0.25, 0.5].forEach((d, i) => {
@@ -33,6 +35,7 @@ export function beep() {
 
 /** Kurzer aufsteigender Dreiklang beim Erfolgs-Bildschirm. */
 export function successSound() {
+  if (native.playSound('success')) return;
   if (!audioCtx) return;
   const ctx = audioCtx;
   const t = ctx.currentTime;

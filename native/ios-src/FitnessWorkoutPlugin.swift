@@ -3,7 +3,7 @@ import Foundation
 import HealthKit
 
 // Achtung, ungetestet: ohne Mac geschrieben, nie kompiliert. Kompiliert und nachgebessert wird auf dem Mac
-// (native/README.md, Abschnitt 18).
+// (native/README.md, Abschnitt 19).
 // Nur App-Target. Von src/native.ts als Plugin "FitnessWorkout" aufgerufen.
 // Schreibt Trainings als Workout in Apple Health (Fitness-App, Ringe): das Workout selbst und eine Aktivenergie.
 // Gelesen wird hier nichts. Ab iOS 26 läuft während des Trainings eine echte Workout-Session

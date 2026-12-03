@@ -72,15 +72,16 @@ sind schon erledigt?) und sag mir dann, womit wir weitermachen.
 - **Reihenfolge:** Teil 1 (`native/README.md`, Schritte 1 bis 11) → Live Activity
   (Abschnitt 16) → Apple Health (Abschnitt 17). Jeder Teil hat eine Testliste;
   erst wenn sie klappt, kommt der nächste.
-- **Ungetestet:** Die sechs Swift-Dateien in `native/ios-src/` wurden auf einem
+- **Ungetestet:** Die sieben Swift-Dateien in `native/ios-src/` wurden auf einem
   Linux-Laptop ohne Xcode geschrieben. Sie werden hier zum ersten Mal kompiliert
   und mit dem Xcode-Build nachgebessert. Fehler beim ersten Build sind erwartbar.
-  - `MainViewController.swift`: meldet die drei Plugins an.
+  - `MainViewController.swift`: meldet die vier Plugins an.
   - `RestActivityAttributes.swift`, `RestActivityPlugin.swift`,
     `RestActivityWidget.swift`: Live Activity.
   - `HealthDaysPlugin.swift`: HealthKit (nur lesen).
+  - `RestSoundPlugin.swift`: Pausenton über der Musik (README Abschnitt 18).
   - `FitnessWorkoutPlugin.swift`: Trainings als Workout in Apple Health
-    schreiben (README Abschnitt 18).
+    schreiben (README Abschnitt 19).
 - **Web-Seite dazu** (getestet, läuft auch ohne die Plugins): `src/native.ts`
   (Brücke), `src/healthKit.ts` (prüft die Antwort des Health-Plugins, rechnet
   verbraucht = Aktiv- + Ruheenergie), `src/healthSync.ts` (Abgleich),
@@ -97,8 +98,8 @@ sind schon erledigt?) und sag mir dann, womit wir weitermachen.
   Request, kommt nach Teil 3. Das Plugin `FitnessWorkout`
   (`FitnessWorkoutPlugin.swift`) speichert Krafttrainings und Cardio mit Dauer
   als Workout, ab iOS 26 mit laufender Workout-Session. Einbau und Testliste:
-  README Abschnitt 18 (`NSHealthUpdateUsageDescription`, Schreibfreigabe für
-  „Trainings“ und „Aktivenergie“, Testliste 18.7). Web-Seite dazu:
+  README Abschnitt 19 (`NSHealthUpdateUsageDescription`, Schreibfreigabe für
+  „Trainings“ und „Aktivenergie“, Testliste 19.7). Web-Seite dazu:
   `src/fitness.ts` (Schätzung der Kalorien), `src/fitnessWorkout.ts`
   (Start/Speichern/Verwerfen). Der Pull Request wird erst nach dieser Testliste
   gemergt.

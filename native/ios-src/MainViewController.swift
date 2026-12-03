@@ -5,6 +5,7 @@ import UIKit
 class MainViewController: CAPBridgeViewController {
     override open func capacitorDidLoad() {
         bridge?.registerPluginInstance(RestActivityPlugin())
+        bridge?.registerPluginInstance(RestSoundPlugin())
         bridge?.registerPluginInstance(HealthDaysPlugin())
         bridge?.registerPluginInstance(FitnessWorkoutPlugin())
     }

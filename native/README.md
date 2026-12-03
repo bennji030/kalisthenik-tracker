@@ -24,7 +24,7 @@ Das Terminal findest du unter Programme → Dienstprogramme → Terminal (oder
   **noch ungetestet**: siehe Abschnitt 17, nach Abschnitt 16.
 - Trainings speichert die native App als Workout in Apple Health, damit sie in
   der Fitness-App stehen und für die Ringe zählen. Auch das ist **noch
-  ungetestet**: siehe Abschnitt 18, nach Abschnitt 17.
+  ungetestet**: siehe Abschnitt 19, nach Abschnitt 17.
 - Wer mit Claude Code auf dem Mac weitermacht: `native/MAC-HANDOFF.md` lesen.
 
 ## 2. Voraussetzungen
@@ -241,6 +241,7 @@ Ein Training starten und Punkt für Punkt prüfen:
    **✕**, „Training beenden“ und „Training verwerfen“ → es kommt keine Mitteilung
    mehr.
 6. **Erfolgsbildschirm** nach „Training beenden“ → Erfolgs-Vibration.
+7. **Pausenton über der Musik**: siehe Abschnitt 18 (ungetestet, von Hand eingebaut).
 
 ## 12. Später aktualisieren
 
@@ -271,6 +272,9 @@ Dann in Xcode auf ▶ klicken.
   Schritte und Kalorien in der nativen App von Hand ein.
 - Die Live Activity (Pause auf dem Sperrbildschirm) ist **ungetestet** und wird
   in Xcode von Hand eingebaut: siehe Abschnitt 16.
+- Der Pausenton, der die Musik kurz leiser macht, ist **ungetestet** und wird
+  ebenfalls von Hand eingebaut: siehe Abschnitt 18. Ohne ihn spielt die App den
+  alten Web-Audio-Ton (Musik läuft weiter, Stummschalter schaltet ihn aus).
 
 ## 14. Typische Fehler
 
@@ -368,12 +372,12 @@ Xcode hat links im Navigator eine neue Gruppe **RestWidget** angelegt.
 1. Links im Navigator Rechtsklick auf die Gruppe **App** (die mit
    `AppDelegate.swift` darin) → **Add Files to “App”…**
 2. Im Dateifenster zum Ordner `kalisthenik-tracker/native/ios-src` gehen und alle
-   fünf Dateien markieren (⌘A).
+   sieben Dateien markieren (⌘A).
 3. Unten im Fenster: **Copy items if needed** muss **aus** sein (je nach
    Xcode-Version heißt die Auswahl „Action“: dann **Reference files in place**
    wählen). So holt ein späteres `git pull` Korrekturen automatisch.
 4. Auf **Add** klicken.
-5. Jetzt für jede der fünf Dateien die Zugehörigkeit einstellen: Datei links
+5. Jetzt für jede der sieben Dateien die Zugehörigkeit einstellen: Datei links
    anklicken, rechts den File inspector öffnen (⌥⌘1), dort im Abschnitt **Target
    Membership** die Haken genau so setzen:
 
@@ -384,6 +388,8 @@ Xcode hat links im Navigator eine neue Gruppe **RestWidget** angelegt.
    | `MainViewController.swift` | an | aus |
    | `RestActivityWidget.swift` | aus | an |
    | `HealthDaysPlugin.swift` | an | aus |
+   | `RestSoundPlugin.swift` | an | aus |
+   | `FitnessWorkoutPlugin.swift` | an | aus |
 
    Fehlt ein Target in der Liste, dort auf `+` klicken und es hinzufügen.
 
@@ -391,6 +397,14 @@ Xcode hat links im Navigator eine neue Gruppe **RestWidget** angelegt.
    schon jetzt dabei sein, weil `MainViewController.swift` sie anmeldet. Die
    übrigen Einstellungen für Health folgen in Abschnitt 17; bis dahin läuft die
    App ohne Health.
+
+   `RestSoundPlugin.swift` gehört zu Abschnitt 18 (Pausenton). Die Datei muss
+   ebenfalls schon jetzt im Target App sein, weil `MainViewController.swift` sie
+   anmeldet.
+
+   `FitnessWorkoutPlugin.swift` gehört zu Abschnitt 19 (Trainings in Apple
+   Fitness). Auch sie muss schon jetzt im Target App sein, weil
+   `MainViewController.swift` sie anmeldet.
 
 ### 16.5 Plugin anmelden
 
@@ -503,7 +517,7 @@ Ein Training starten, einen Satz abhaken und Punkt für Punkt prüfen:
 
 Die native App liest Schritte, gegessene Kalorien, Protein, Kohlenhydrate, Fett
 und verbrauchte Kalorien (Aktivenergie + Ruheenergie) direkt aus Apple Health.
-Dieser Teil liest nur. Geschrieben wird allein in Abschnitt 18 (Trainings als
+Dieser Teil liest nur. Geschrieben wird allein in Abschnitt 19 (Trainings als
 Workout). Server und Kurzbefehl der Web-App braucht sie nicht.
 
 **Neu: Kohlenhydrate und Fett (`carbsG`, `fatG`).** Lief die App schon mit Apple
@@ -636,14 +650,84 @@ die App, höchstens einmal pro Minute.
 | „No such module 'Capacitor'“ in `HealthDaysPlugin.swift` | Die Datei gehört fälschlich zum Target RestWidget. Haken dort entfernen, siehe 17.2, Punkt 5. |
 | Ein anderer Swift-Fehler in `HealthDaysPlugin.swift` | Erwartbar, die Datei ist ungetestet. Fehlertext und Dateiname wie in Schritt 15 in den Chat kopieren. |
 
-## 18. Trainings in Apple Fitness
+## 18. Pausenton über der Musik
+
+> **Achtung, ungetestet.** `RestSoundPlugin.swift` in `native/ios-src/` wurde
+> ohne Mac geschrieben. Die Datei konnte weder kompiliert noch ausprobiert werden.
+> Kompiliert und nachgebessert wird erst hier auf dem Mac. Es ist also normal,
+> wenn Xcode beim ersten Versuch Fehler zeigt: den Fehlertext wie in Schritt 15
+> in den Chat kopieren, dann wird die Datei korrigiert.
+
+Läuft in einer anderen App Musik, wird sie kurz leiser, solange der Pausenton
+(und beim Beenden des Trainings der Erfolgston) spielt, danach ist sie wieder
+normal laut. Die Musik wird nie gestoppt oder pausiert. Der Ton klingt auch bei
+eingeschaltetem **Stummschalter**. Er kommt nur, wenn unter Einstellungen →
+Training „Ton bei Pausenende“ an ist, und nur bei geöffneter App. Fehlt das
+Plugin, spielt die App den alten Web-Audio-Ton.
+
+### 18.1 Code holen
+
+Im Ordner `kalisthenik-tracker`:
+
+```
+git pull --rebase
+```
+
+```
+cd native
+```
+
+```
+npm run sync
+```
+
+```
+npx cap open ios
+```
+
+### 18.2 Datei hinzufügen (nur falls sie fehlt)
+
+Steht `RestSoundPlugin.swift` in Xcode schon links in der Gruppe **App**, weiter
+mit 18.3. Sonst wie in 17.2: Rechtsklick auf die Gruppe **App** → **Add Files
+to “App”…**, im Ordner `kalisthenik-tracker/native/ios-src` die Datei
+`RestSoundPlugin.swift` auswählen, **Copy items if needed** aus, **Add**. Dann
+im File inspector (⌥⌘1) unter **Target Membership**: **App** an, **RestWidget**
+aus.
+
+### 18.3 Starten
+
+Oben auf ▶ drücken, wie in Abschnitt 8.
+
+### 18.4 Testliste
+
+Auf dem iPhone:
+
+1. In einer anderen App (z. B. Musik) Musik abspielen, dann Calisthenics öffnen,
+   ein Training starten und einen Satz abhaken. Die Pause bei geöffneter App
+   ablaufen lassen → die Musik wird leiser, der Piep ist deutlich zu hören, danach
+   ist die Musik wieder normal laut.
+2. Dasselbe mit eingeschaltetem Stummschalter → der Piep ist trotzdem zu hören.
+3. Training beenden → der Erfolgston macht die Musik genauso kurz leiser.
+4. Einstellungen → Training → „Ton bei Pausenende“ aus → kein Ton, die Musik
+   bleibt unverändert.
+
+### 18.5 Typische Fehler beim Pausenton
+
+| Symptom | Was tun |
+| --- | --- |
+| „Cannot find 'RestSoundPlugin' in scope“ | `RestSoundPlugin.swift` fehlt im Projekt oder gehört nicht zum Target App. Siehe 18.2. |
+| „No such module 'Capacitor'“ in `RestSoundPlugin.swift` | Die Datei gehört fälschlich zum Target RestWidget. Haken dort entfernen, siehe 18.2. |
+| Die Musik bleibt nach dem Ton leiser | Die Audio-Sitzung wurde nicht beendet. Genau beschreiben, wann es passiert, und in den Chat kopieren. |
+| Ein anderer Swift-Fehler in `RestSoundPlugin.swift` | Erwartbar, die Datei ist ungetestet. Fehlertext und Dateiname wie in Schritt 15 in den Chat kopieren. |
+
+## 19. Trainings in Apple Fitness
 
 > **Achtung, ungetestet.** `FitnessWorkoutPlugin.swift` in `native/ios-src/`
 > wurde ohne Mac geschrieben. Die Datei konnte weder kompiliert noch ausprobiert
 > werden. Kompiliert und nachgebessert wird erst hier auf dem Mac. Es ist also
 > normal, wenn Xcode beim ersten Versuch Fehler zeigt: den Fehlertext wie in
 > Schritt 15 in den Chat kopieren, dann wird die Datei korrigiert. **Der Pull
-> Request dazu wird nicht gemergt, bevor die Testliste in 18.7 geklappt hat.**
+> Request dazu wird nicht gemergt, bevor die Testliste in 19.7 geklappt hat.**
 
 Die native App speichert jedes Krafttraining als Workout „Traditionelles
 Krafttraining“ in Apple Health. Es erscheint in der Fitness-App und zählt für
@@ -664,7 +748,7 @@ die Ringe (Trainieren und Bewegen). Cardio mit eingetragenen Minuten wird als
 
 **Voraussetzung:** Abschnitt 17 ist erledigt, Apple Health läuft in der App.
 
-### 18.1 Code holen
+### 19.1 Code holen
 
 Im Ordner `kalisthenik-tracker`:
 
@@ -687,7 +771,10 @@ npm run sync
 npx cap open ios
 ```
 
-### 18.2 Datei hinzufügen
+### 19.2 Datei hinzufügen (nur falls sie fehlt)
+
+Steht `FitnessWorkoutPlugin.swift` in Xcode schon links in der Gruppe **App**,
+weiter mit 19.3. Sonst:
 
 1. Links im Navigator Rechtsklick auf die Gruppe **App** (die mit
    `AppDelegate.swift` darin) → **Add Files to “App”…**
@@ -699,24 +786,25 @@ npx cap open ios
 5. Datei links anklicken, rechts im File inspector (⌥⌘1) unter **Target
    Membership**: **App** an, **RestWidget** aus.
 
-### 18.3 Anmeldung prüfen
+### 19.3 Anmeldung prüfen
 
-`MainViewController.swift` links anklicken. Dort müssen jetzt drei Zeilen stehen:
+`MainViewController.swift` links anklicken. Dort müssen jetzt vier Zeilen stehen:
 
 ```swift
 bridge?.registerPluginInstance(RestActivityPlugin())
+bridge?.registerPluginInstance(RestSoundPlugin())
 bridge?.registerPluginInstance(HealthDaysPlugin())
 bridge?.registerPluginInstance(FitnessWorkoutPlugin())
 ```
 
-Fehlt die dritte, ist der Code nicht aktuell: 18.1 wiederholen.
+Fehlt die vierte, ist der Code nicht aktuell: 19.1 wiederholen.
 
-### 18.4 HealthKit
+### 19.4 HealthKit
 
 Die Capability **HealthKit** ist seit 17.3 beim Target **App** eingeschaltet.
 Hier ist nichts zu tun, die beiden Haken bleiben aus.
 
-### 18.5 Erklärtext für das Speichern eintragen
+### 19.5 Erklärtext für das Speichern eintragen
 
 1. Links im Navigator `App` → `App` → `Info.plist` anklicken.
 2. Mit der Maus über eine Zeile fahren und auf das `+` klicken.
@@ -731,7 +819,7 @@ Hier ist nichts zu tun, die beiden Haken bleiben aus.
 Ohne diesen Eintrag stürzt die App ab, sobald man den Zugriff erlauben will.
 `NSHealthShareUsageDescription` aus 17.4 bleibt daneben stehen.
 
-### 18.6 Starten und Zugriff erlauben
+### 19.6 Starten und Zugriff erlauben
 
 1. In Xcode das Schema **App** und das eigene iPhone auswählen, dann ▶ (⌘R).
 2. In der App: Einstellungen (Zahnrad auf Home) → **Apple Health** → noch einmal
@@ -741,7 +829,7 @@ Ohne diesen Eintrag stürzt die App ab, sobald man den Zugriff erlauben will.
 4. Unter dem Knopf steht jetzt der Schalter **Trainings in Apple Fitness
    speichern**. Er ist an.
 
-### 18.7 Testliste
+### 19.7 Testliste
 
 1. **Krafttraining**: auf Home ein Training starten, ein paar Sätze abhaken,
    mindestens zwei Minuten warten, „Training beenden“ → „Speichern“. Die
@@ -770,14 +858,14 @@ Ohne diesen Eintrag stürzt die App ab, sobald man den Zugriff erlauben will.
    Fitness-App.
 9. **Flugmodus**: alles oben funktioniert auch ohne Netz.
 
-### 18.8 Typische Fehler bei Apple Fitness
+### 19.8 Typische Fehler bei Apple Fitness
 
 | Symptom | Was tun |
 | --- | --- |
-| App stürzt ab, sobald man „Zugriff auf Apple Health erlauben“ antippt | `NSHealthUpdateUsageDescription` fehlt in der `Info.plist` der App. Eintragen, siehe 18.5. |
-| „Cannot find 'FitnessWorkoutPlugin' in scope“ | `FitnessWorkoutPlugin.swift` fehlt im Projekt oder gehört nicht zum Target App. Siehe 18.2. |
-| „No such module 'Capacitor'“ in `FitnessWorkoutPlugin.swift` | Die Datei gehört fälschlich zum Target RestWidget. Haken dort entfernen, siehe 18.2, Punkt 5. |
-| Der Schalter „Trainings in Apple Fitness speichern“ fehlt | Das Plugin ist nicht angemeldet (18.2, 18.3, `npm run sync` aus 18.1) oder „Zugriff auf Apple Health erlauben“ wurde noch nie angetippt (18.6). |
+| App stürzt ab, sobald man „Zugriff auf Apple Health erlauben“ antippt | `NSHealthUpdateUsageDescription` fehlt in der `Info.plist` der App. Eintragen, siehe 19.5. |
+| „Cannot find 'FitnessWorkoutPlugin' in scope“ | `FitnessWorkoutPlugin.swift` fehlt im Projekt oder gehört nicht zum Target App. Siehe 19.2. |
+| „No such module 'Capacitor'“ in `FitnessWorkoutPlugin.swift` | Die Datei gehört fälschlich zum Target RestWidget. Haken dort entfernen, siehe 19.2, Punkt 5. |
+| Der Schalter „Trainings in Apple Fitness speichern“ fehlt | Das Plugin ist nicht angemeldet (19.2, 19.3, `npm run sync` aus 19.1) oder „Zugriff auf Apple Health erlauben“ wurde noch nie angetippt (19.6). |
 | „Kein Zugriff zum Speichern in Apple Fitness“ unter Einstellungen → Apple Health | Die Schreibfreigabe fehlt. iPhone → Health-App → Profilbild oben rechts → **Apps** → **Calisthenics** → „Trainings“ und „Aktivenergie“ unter Schreiben einschalten. |
 | „Training konnte nicht in Apple Fitness gespeichert werden“ auf iOS 26, in der Xcode-Konsole ein Fehler zur Workout-Session | Möglicherweise braucht die Session den Background Mode: Target **App** → **Signing & Capabilities** → **+ Capability** → **Background Modes** → Haken bei **Workout processing**. Dann wieder ▶. Hilft das nicht: Fehlertext aus der Konsole wie in Schritt 15 kopieren. |
 | Das Workout hat keine Kalorien oder zählt nicht für den Bewegen-Ring | Freigabe „Aktivenergie“ unter Schreiben fehlt (siehe zwei Zeilen darüber). |

@@ -1,14 +1,15 @@
-// Build für die native iOS-Hülle: Basis `/`, kein Service Worker, dazu rest.wav für die Pausen-Mitteilung.
+// Build für die native iOS-Hülle: Basis `/`, kein Service Worker, dazu rest.wav (Pausen-Mitteilung und Pausenton) und success.wav (Erfolgston).
 import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
-import { beepWav } from '../src/lockScreen.ts';
+import { beepWav, successWav } from '../src/lockScreen.ts';
 
 const restWav: Plugin = {
   name: 'rest-wav',
   generateBundle() {
     this.emitFile({ type: 'asset', fileName: 'rest.wav', source: beepWav() });
+    this.emitFile({ type: 'asset', fileName: 'success.wav', source: successWav() });
   },
 };
 

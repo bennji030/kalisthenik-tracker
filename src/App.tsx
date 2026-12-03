@@ -20,6 +20,7 @@ import { PlanScreen } from './screens/PlanEditor';
 import { HabitMonths, type HabitKind } from './screens/HabitMonths';
 import { Settings } from './screens/Settings';
 import { Steps } from './screens/Steps';
+import { IntervalHost } from './components/IntervalTimer';
 import { Supplements } from './screens/Supplements';
 
 type Tab = TabId;
@@ -100,6 +101,7 @@ export function App() {
 
   return (
     <>
+      <IntervalHost />
       <main ref={mainRef}>
         {workoutId ? (
           <Workout sessionId={workoutId} onDone={() => go('home')} onClose={(m) => { setWorkoutId(null); if (m) toast(m); window.scrollTo(0, 0); }} />
