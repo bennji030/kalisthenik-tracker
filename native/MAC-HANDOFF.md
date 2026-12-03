@@ -72,13 +72,15 @@ sind schon erledigt?) und sag mir dann, womit wir weitermachen.
 - **Reihenfolge:** Teil 1 (`native/README.md`, Schritte 1 bis 11) → Live Activity
   (Abschnitt 16) → Apple Health (Abschnitt 17). Jeder Teil hat eine Testliste;
   erst wenn sie klappt, kommt der nächste.
-- **Ungetestet:** Die fünf Swift-Dateien in `native/ios-src/` wurden auf einem
+- **Ungetestet:** Die sechs Swift-Dateien in `native/ios-src/` wurden auf einem
   Linux-Laptop ohne Xcode geschrieben. Sie werden hier zum ersten Mal kompiliert
   und mit dem Xcode-Build nachgebessert. Fehler beim ersten Build sind erwartbar.
-  - `MainViewController.swift`: meldet die beiden Plugins an.
+  - `MainViewController.swift`: meldet die drei Plugins an.
   - `RestActivityAttributes.swift`, `RestActivityPlugin.swift`,
     `RestActivityWidget.swift`: Live Activity.
   - `HealthDaysPlugin.swift`: HealthKit (nur lesen).
+  - `FitnessWorkoutPlugin.swift`: Trainings als Workout in Apple Health
+    schreiben (README Abschnitt 18).
 - **Web-Seite dazu** (getestet, läuft auch ohne die Plugins): `src/native.ts`
   (Brücke), `src/healthKit.ts` (prüft die Antwort des Health-Plugins, rechnet
   verbraucht = Aktiv- + Ruheenergie), `src/healthSync.ts` (Abgleich),
@@ -91,6 +93,15 @@ sind schon erledigt?) und sag mir dann, womit wir weitermachen.
   Kohlenhydrate (`carbsG`) und Fett (`fatG`). Dafür muss die App auf dem Mac neu
   gebaut und in der App die Health-Freigabe für „Kohlenhydrate“ und „Fett
   gesamt“ erlaubt werden (README 17, Hinweis am Anfang, und 17.4 bis 17.6).
+- **Trainings in Apple Fitness (Issue #132):** eigener Branch und eigener Pull
+  Request, kommt nach Teil 3. Das Plugin `FitnessWorkout`
+  (`FitnessWorkoutPlugin.swift`) speichert Krafttrainings und Cardio mit Dauer
+  als Workout, ab iOS 26 mit laufender Workout-Session. Einbau und Testliste:
+  README Abschnitt 18 (`NSHealthUpdateUsageDescription`, Schreibfreigabe für
+  „Trainings“ und „Aktivenergie“, Testliste 18.7). Web-Seite dazu:
+  `src/fitness.ts` (Schätzung der Kalorien), `src/fitnessWorkout.ts`
+  (Start/Speichern/Verwerfen). Der Pull Request wird erst nach dieser Testliste
+  gemergt.
 - **Kostenlose Apple-ID:** Mit einer kostenlosen Apple-ID (Personal Team) ist
   HealthKit möglicherweise nicht verfügbar – dann entweder das bezahlte Apple
   Developer Program nutzen oder die Capability HealthKit wieder entfernen und

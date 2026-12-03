@@ -22,6 +22,9 @@ Das Terminal findest du unter Programme → Dienstprogramme → Terminal (oder
 - Apple Health (Schritte, gegessene und verbrauchte Kalorien, Protein) liest die
   native App direkt aus HealthKit, ohne Server und ohne Kurzbefehl. Auch das ist
   **noch ungetestet**: siehe Abschnitt 17, nach Abschnitt 16.
+- Trainings speichert die native App als Workout in Apple Health, damit sie in
+  der Fitness-App stehen und für die Ringe zählen. Auch das ist **noch
+  ungetestet**: siehe Abschnitt 18, nach Abschnitt 17.
 - Wer mit Claude Code auf dem Mac weitermacht: `native/MAC-HANDOFF.md` lesen.
 
 ## 2. Voraussetzungen
@@ -500,8 +503,8 @@ Ein Training starten, einen Satz abhaken und Punkt für Punkt prüfen:
 
 Die native App liest Schritte, gegessene Kalorien, Protein, Kohlenhydrate, Fett
 und verbrauchte Kalorien (Aktivenergie + Ruheenergie) direkt aus Apple Health.
-Sie liest nur, sie schreibt nichts in Health. Server und Kurzbefehl der Web-App
-braucht sie nicht.
+Dieser Teil liest nur. Geschrieben wird allein in Abschnitt 18 (Trainings als
+Workout). Server und Kurzbefehl der Web-App braucht sie nicht.
 
 **Neu: Kohlenhydrate und Fett (`carbsG`, `fatG`).** Lief die App schon mit Apple
 Health, muss sie nach dieser Änderung auf dem Mac neu gebaut werden (17.1, dann
@@ -632,3 +635,151 @@ die App, höchstens einmal pro Minute.
 | „Cannot find 'HealthDaysPlugin' in scope“ | `HealthDaysPlugin.swift` fehlt im Projekt oder gehört nicht zum Target App. Siehe 17.2. |
 | „No such module 'Capacitor'“ in `HealthDaysPlugin.swift` | Die Datei gehört fälschlich zum Target RestWidget. Haken dort entfernen, siehe 17.2, Punkt 5. |
 | Ein anderer Swift-Fehler in `HealthDaysPlugin.swift` | Erwartbar, die Datei ist ungetestet. Fehlertext und Dateiname wie in Schritt 15 in den Chat kopieren. |
+
+## 18. Trainings in Apple Fitness
+
+> **Achtung, ungetestet.** `FitnessWorkoutPlugin.swift` in `native/ios-src/`
+> wurde ohne Mac geschrieben. Die Datei konnte weder kompiliert noch ausprobiert
+> werden. Kompiliert und nachgebessert wird erst hier auf dem Mac. Es ist also
+> normal, wenn Xcode beim ersten Versuch Fehler zeigt: den Fehlertext wie in
+> Schritt 15 in den Chat kopieren, dann wird die Datei korrigiert. **Der Pull
+> Request dazu wird nicht gemergt, bevor die Testliste in 18.7 geklappt hat.**
+
+Die native App speichert jedes Krafttraining als Workout „Traditionelles
+Krafttraining“ in Apple Health. Es erscheint in der Fitness-App und zählt für
+die Ringe (Trainieren und Bewegen). Cardio mit eingetragenen Minuten wird als
+„Hochintensives Intervalltraining“ gespeichert.
+
+- **Start** eines Trainings startet das Workout, **Speichern** beendet und
+  speichert es, **Training verwerfen** verwirft es.
+- Ab iOS 26 läuft während des Trainings eine echte Workout-Session. Auf älteren
+  iOS-Versionen wird das Workout erst beim Speichern angelegt.
+- Die verbrauchten Kalorien schätzt die App aus Dauer und Körpergewicht (letzter
+  Gewichtseintrag, ohne Eintrag 75 kg). Die Schätzung wird nur eingetragen, wenn
+  iOS für das Workout keine eigene Aktivenergie gemessen hat.
+- Nichts gespeichert wird für Trainings, die für einen anderen Tag eingetragen
+  werden, und für Cardio ohne Minuten oder für einen anderen Tag.
+- Ein Fehler hält das Training nie auf. Er steht nur unter Einstellungen → Apple
+  Health.
+
+**Voraussetzung:** Abschnitt 17 ist erledigt, Apple Health läuft in der App.
+
+### 18.1 Code holen
+
+Im Ordner `kalisthenik-tracker`:
+
+```
+git pull --rebase
+```
+
+Dasselbe gilt später vor jedem `git push`: erst `git pull --rebase`, dann
+pushen. Niemals `--force` verwenden.
+
+```
+cd native
+```
+
+```
+npm run sync
+```
+
+```
+npx cap open ios
+```
+
+### 18.2 Datei hinzufügen
+
+1. Links im Navigator Rechtsklick auf die Gruppe **App** (die mit
+   `AppDelegate.swift` darin) → **Add Files to “App”…**
+2. Im Ordner `kalisthenik-tracker/native/ios-src` die Datei
+   `FitnessWorkoutPlugin.swift` auswählen.
+3. **Copy items if needed** muss **aus** sein (oder bei „Action“ **Reference
+   files in place** wählen).
+4. Auf **Add** klicken.
+5. Datei links anklicken, rechts im File inspector (⌥⌘1) unter **Target
+   Membership**: **App** an, **RestWidget** aus.
+
+### 18.3 Anmeldung prüfen
+
+`MainViewController.swift` links anklicken. Dort müssen jetzt drei Zeilen stehen:
+
+```swift
+bridge?.registerPluginInstance(RestActivityPlugin())
+bridge?.registerPluginInstance(HealthDaysPlugin())
+bridge?.registerPluginInstance(FitnessWorkoutPlugin())
+```
+
+Fehlt die dritte, ist der Code nicht aktuell: 18.1 wiederholen.
+
+### 18.4 HealthKit
+
+Die Capability **HealthKit** ist seit 17.3 beim Target **App** eingeschaltet.
+Hier ist nichts zu tun, die beiden Haken bleiben aus.
+
+### 18.5 Erklärtext für das Speichern eintragen
+
+1. Links im Navigator `App` → `App` → `Info.plist` anklicken.
+2. Mit der Maus über eine Zeile fahren und auf das `+` klicken.
+3. Als Schlüssel `NSHealthUpdateUsageDescription` eintippen (Xcode zeigt danach
+   „Privacy - Health Update Usage Description“), Typ **String**.
+4. Als Wert diesen Text eintragen:
+
+   ```
+   Calisthenics speichert deine Trainings als Workout in Apple Health, damit sie in der Fitness-App und für die Ringe zählen.
+   ```
+
+Ohne diesen Eintrag stürzt die App ab, sobald man den Zugriff erlauben will.
+`NSHealthShareUsageDescription` aus 17.4 bleibt daneben stehen.
+
+### 18.6 Starten und Zugriff erlauben
+
+1. In Xcode das Schema **App** und das eigene iPhone auswählen, dann ▶ (⌘R).
+2. In der App: Einstellungen (Zahnrad auf Home) → **Apple Health** → noch einmal
+   **Zugriff auf Apple Health erlauben** antippen.
+3. iOS zeigt ein Blatt, diesmal mit dem Bereich zum **Schreiben**. Dort
+   „Trainings“ und „Aktivenergie“ einschalten, dann **Erlauben**.
+4. Unter dem Knopf steht jetzt der Schalter **Trainings in Apple Fitness
+   speichern**. Er ist an.
+
+### 18.7 Testliste
+
+1. **Krafttraining**: auf Home ein Training starten, ein paar Sätze abhaken,
+   mindestens zwei Minuten warten, „Training beenden“ → „Speichern“. Die
+   Erfolgskarte erscheint sofort wie bisher. In der Fitness-App steht ein neues
+   Workout „Traditionelles Krafttraining“ mit der richtigen Dauer und Kalorien.
+   Der Trainieren-Ring und der Bewegen-Ring sind gewachsen.
+2. **Verwerfen**: Training starten, „Training verwerfen“ → „Löschen“. In der
+   Fitness-App steht kein neues Workout, es läuft auch keins mehr.
+3. **Für einen anderen Tag eintragen**: Training → einen vergangenen Tag wählen →
+   „Training eintragen“, einen Satz abhaken, speichern. Kein Workout in der
+   Fitness-App.
+4. **Cardio mit Minuten**: Cardio-Tag mit z. B. 20 Minuten abhaken. In der
+   Fitness-App steht „Hochintensives Intervalltraining“, 20 Minuten, endet jetzt.
+5. **Cardio ohne Minuten**: Cardio ohne Minuten abhaken. Kein Workout.
+6. **Schalter aus**: Einstellungen → Apple Health → „Trainings in Apple Fitness
+   speichern“ ausschalten, ein Training starten und speichern. Kein Workout.
+   Schalter danach wieder einschalten.
+7. **Zugriff entzogen**: iPhone → Health-App → Profilbild oben rechts → **Apps** →
+   **Calisthenics** → „Trainings“ unter Schreiben ausschalten. Ein Training
+   starten und speichern: es wird in der App ganz normal gespeichert, nirgends
+   im Training steht ein Fehler. Unter Einstellungen → Apple Health steht „Kein
+   Zugriff zum Speichern in Apple Fitness“. Freigabe wieder einschalten, nächstes
+   Training speichern: der Fehler ist weg.
+8. **iOS unter 26** (nur falls so ein iPhone da ist): während des Trainings läuft
+   kein Workout, nach „Speichern“ steht es mit Dauer und Kalorien in der
+   Fitness-App.
+9. **Flugmodus**: alles oben funktioniert auch ohne Netz.
+
+### 18.8 Typische Fehler bei Apple Fitness
+
+| Symptom | Was tun |
+| --- | --- |
+| App stürzt ab, sobald man „Zugriff auf Apple Health erlauben“ antippt | `NSHealthUpdateUsageDescription` fehlt in der `Info.plist` der App. Eintragen, siehe 18.5. |
+| „Cannot find 'FitnessWorkoutPlugin' in scope“ | `FitnessWorkoutPlugin.swift` fehlt im Projekt oder gehört nicht zum Target App. Siehe 18.2. |
+| „No such module 'Capacitor'“ in `FitnessWorkoutPlugin.swift` | Die Datei gehört fälschlich zum Target RestWidget. Haken dort entfernen, siehe 18.2, Punkt 5. |
+| Der Schalter „Trainings in Apple Fitness speichern“ fehlt | Das Plugin ist nicht angemeldet (18.2, 18.3, `npm run sync` aus 18.1) oder „Zugriff auf Apple Health erlauben“ wurde noch nie angetippt (18.6). |
+| „Kein Zugriff zum Speichern in Apple Fitness“ unter Einstellungen → Apple Health | Die Schreibfreigabe fehlt. iPhone → Health-App → Profilbild oben rechts → **Apps** → **Calisthenics** → „Trainings“ und „Aktivenergie“ unter Schreiben einschalten. |
+| „Training konnte nicht in Apple Fitness gespeichert werden“ auf iOS 26, in der Xcode-Konsole ein Fehler zur Workout-Session | Möglicherweise braucht die Session den Background Mode: Target **App** → **Signing & Capabilities** → **+ Capability** → **Background Modes** → Haken bei **Workout processing**. Dann wieder ▶. Hilft das nicht: Fehlertext aus der Konsole wie in Schritt 15 kopieren. |
+| Das Workout hat keine Kalorien oder zählt nicht für den Bewegen-Ring | Freigabe „Aktivenergie“ unter Schreiben fehlt (siehe zwei Zeilen darüber). |
+| Auf iOS 26 läuft nach dem Speichern oder Verwerfen noch ein Workout weiter | Fehler im Plugin (Session wurde nicht beendet). Konsole kopieren und wie in Schritt 15 melden. |
+| Ein anderer Swift-Fehler in `FitnessWorkoutPlugin.swift` | Erwartbar, die Datei ist ungetestet. Fehlertext und Dateiname wie in Schritt 15 in den Chat kopieren. |
