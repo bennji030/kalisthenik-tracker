@@ -142,12 +142,12 @@ h2 { font-size: 18px; margin: 0; }
 .gear { pointer-events: auto; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; padding: 0; background: transparent; border: 0; color: var(--muted); }
 .gear .tab-icon { margin-bottom: 0; }
 .streak-zero { color: var(--muted); }
-.orb-wrap { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.orb-wrap { display: flex; flex-direction: column; align-items: center; gap: 4px; touch-action: none; }
+@media (prefers-reduced-motion: reduce) { .orb-wrap { touch-action: pan-y; } }
 .orb-wrap.orb-settle { transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1); }
 .orb {
   position: relative; display: block; width: 40%; min-width: 132px; max-width: 260px; aspect-ratio: 1; padding: 0;
   border: 0; border-radius: 50%; background: radial-gradient(circle, var(--accent-soft), transparent 68%); color: inherit;
-  touch-action: pan-y;
 }
 .orb canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .small { font-size: 13px; }
