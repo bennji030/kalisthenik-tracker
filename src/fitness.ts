@@ -4,6 +4,8 @@ import type { FitnessActivity } from './native';
 
 /** Trainings als Workout in Apple Fitness (nur native App), reine Logik. */
 export const DEFAULT_WORKOUT_KG = 75;
+/** Längste Cardio-Dauer, die nach Apple Fitness geschrieben wird: ein Tippfehler (6000 min) ergibt kein Workout über Tage. */
+export const MAX_CARDIO_MIN = 300;
 
 /** MET-Werte aus dem Compendium of Physical Activities. */
 const MET: Record<FitnessActivity, number> = {
@@ -22,6 +24,12 @@ export function workoutKcal(activity: FitnessActivity, durationMs: number, weigh
   const met = MET[activity];
   if (!met || !Number.isFinite(durationMs) || !Number.isFinite(weightKg) || durationMs <= 0 || weightKg <= 0) return 0;
   return Math.round((met - 1) * weightKg * (durationMs / 3600000));
+}
+
+/** Ganze Cardio-Minuten für das Fitness-Workout, höchstens MAX_CARDIO_MIN; 0 bei ungültiger Eingabe. */
+export function cardioWorkoutMinutes(minutes: number): number {
+  if (!Number.isFinite(minutes)) return 0;
+  return Math.min(Math.max(Math.round(minutes), 0), MAX_CARDIO_MIN);
 }
 
 /** Gewicht des neuesten Eintrags, ohne Eintrag DEFAULT_WORKOUT_KG. */

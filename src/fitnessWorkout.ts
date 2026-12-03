@@ -1,5 +1,5 @@
 import { db, getMeta, setMeta } from './db';
-import { fitnessErrorText, fitnessOn, workoutKcal, workoutWeight } from './fitness';
+import { cardioWorkoutMinutes, fitnessErrorText, fitnessOn, workoutKcal, workoutWeight } from './fitness';
 import { parseHealthConfig } from './health';
 import { native, type FitnessActivity } from './native';
 
@@ -59,7 +59,8 @@ export async function discardFitness(): Promise<void> {
   }
 }
 
-/** Cardio hat keine laufende Sitzung: das Workout wird im Nachhinein von now − minutes bis now gespeichert. */
+/** Cardio hat keine laufende Sitzung: das Workout wird im Nachhinein von now − minutes (höchstens MAX_CARDIO_MIN) bis now gespeichert. */
 export async function cardioFitness(minutes: number, now: number): Promise<void> {
-  if (await isOn()) await save('highIntensityIntervalTraining', now - Math.round(minutes) * 60000, now);
+  const capped = cardioWorkoutMinutes(minutes);
+  if (capped > 0 && (await isOn())) await save('highIntensityIntervalTraining', now - capped * 60000, now);
 }

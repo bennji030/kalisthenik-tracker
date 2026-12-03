@@ -134,8 +134,9 @@ src/healthSync.ts    db + fetch wiring for the sync: syncHealth(force), in-memor
 src/macros.test.ts   tests for carbsG/fatG (validators, backup validation, both Health parsers, merge, manual protection)
 src/healthKit.ts     Apple Health via HealthKit, pure: parseNativeDays() (answer of the `HealthDays` plugin, burnedKcal = active + basal), runNativeHealthSync() (read passed in), kcalBalance(), fmtBalance()
 src/healthKit.test.ts tests for it (plus burnedKcal in mergeHealth/isDayValuesList, the `healthKit` flag, the Health calls of native.ts)
-src/fitness.ts       Apple Fitness workouts (native app only), pure: workoutKcal() (active kcal = (MET − 1) × kg × hours, MET 3.5 strength / 8.0 HIIT), workoutWeight() (latest weight entry, else DEFAULT_WORKOUT_KG = 75), fitnessOn(), FITNESS_ERRORS, fitnessErrorText()
+src/fitness.ts       Apple Fitness workouts (native app only), pure: workoutKcal() (active kcal = (MET − 1) × kg × hours, MET 3.5 strength / 8.0 HIIT), workoutWeight() (latest weight entry, else DEFAULT_WORKOUT_KG = 75), cardioWorkoutMinutes() (cardio minutes for the workout, at most MAX_CARDIO_MIN = 300), fitnessOn(), FITNESS_ERRORS, fitnessErrorText()
 src/fitness.test.ts  tests for it (plus `fitness`/`fitnessError` in parseHealthConfig and the Fitness calls of native.ts)
+src/fitnessCardio.test.ts tests for cardioWorkoutMinutes() and the cap in cardioFitness()
 src/fitnessWorkout.ts db + native wiring for it: startFitness(), finishFitness(), discardFitness(), cardioFitness(), setFitnessError(); never throws, an error only lands in `health.fitnessError`
 src/useHealthSync.ts hook: sync once when ready and on every return to the app; useSyncRunning()
 src/lockScreen.ts     parseTrainingPrefs() (meta key `training`); beepWav()/successWav() = rest.wav / success.wav of the native build; the other lock-screen helpers in it are unused since #75
@@ -254,7 +255,8 @@ Base path is `/kalisthenik-tracker/` (GitHub Pages), set in `vite.config.ts`.
   `startSession()` starts a `traditionalStrengthTraining` workout (a live session on iOS 26+, a no-op below),
   „Speichern“ in Workout saves it from start to end with the active kcal estimated by `workoutKcal()`,
   „Training verwerfen“ discards it. A training entered for another day writes no workout. Cardio writes a finished
-  `highIntensityIntervalTraining` workout (now − minutes … now) only when checked off for today with minutes.
+  `highIntensityIntervalTraining` workout (now − minutes … now) only when checked off for today with minutes;
+  the workout is at most 300 minutes long (`MAX_CARDIO_MIN`), the cardio entry in the app keeps the entered value.
   None of these calls is awaited or shown in the workout: the training is stored the same whatever Fitness does.
 - Muscles: exercises have an optional `muscles` list (13 groups in `muscles.ts`,
   read only through `parseMuscles()`). Defaults by exercise name are written once

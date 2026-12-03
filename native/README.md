@@ -743,6 +743,9 @@ die Ringe (Trainieren und Bewegen). Cardio mit eingetragenen Minuten wird als
   iOS für das Workout keine eigene Aktivenergie gemessen hat.
 - Nichts gespeichert wird für Trainings, die für einen anderen Tag eingetragen
   werden, und für Cardio ohne Minuten oder für einen anderen Tag.
+- Ein Cardio-Workout ist höchstens 300 Minuten lang. Wer sich vertippt (z. B.
+  6000 Minuten), bekommt in der Fitness-App 300 Minuten; in der App selbst
+  bleibt der eingetragene Wert stehen.
 - Ein Fehler hält das Training nie auf. Er steht nur unter Einstellungen → Apple
   Health.
 
