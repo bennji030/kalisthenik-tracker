@@ -4,6 +4,7 @@ import { db, getMeta } from '../db';
 import { BarChart } from '../components/BarChart';
 import { Calendar } from '../components/Calendar';
 import { PageHead } from '../components/PageHead';
+import { SupplementCards } from '../components/SupplementCards';
 import { parseGoals } from '../dayValues';
 import { fmtBalance, kcalBalance } from '../healthKit';
 import { foodDayKeys, hasNutritionData, macroGoals, remaining, weekAverage, weekAverages } from '../nutrition';
@@ -42,7 +43,7 @@ function Macro({ name, tone, value, goal }: { name: string; tone: 'protein' | 'c
   );
 }
 
-export function Food({ goSettings }: { goSettings: () => void }) {
+export function Food({ goSettings, onSupplements }: { goSettings: () => void; onSupplements: () => void }) {
   const days = useLiveQuery(() => db.days.toArray(), []);
   const goals = useLiveQuery(async () => parseGoals(await getMeta<unknown>('goals', undefined)), []);
   const [selected, setSelected] = useState(() => dayKey(Date.now()));
@@ -58,6 +59,7 @@ export function Food({ goSettings }: { goSettings: () => void }) {
           <p className="muted small">Kalorien und Makros kommen aus Apple Health und werden hier nicht von Hand eingetragen.</p>
           <button className="btn btn-primary" onClick={goSettings}>Apple Health einrichten</button>
         </section>
+        <SupplementCards day={dayKey(Date.now())} todayKey={dayKey(Date.now())} onOpen={onSupplements} />
       </div>
     );
   }
@@ -103,6 +105,7 @@ export function Food({ goSettings }: { goSettings: () => void }) {
           )}
         </section>
       </div>
+      <SupplementCards day={selected} todayKey={todayKey} onOpen={onSupplements} />
       <h2 className="section-head">Verlauf</h2>
       <div className="seg seg-tall">
         <button className={range === 'days' ? 'on' : ''} aria-pressed={range === 'days'} onClick={() => setRange('days')}>7 Tage</button>
