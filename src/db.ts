@@ -67,6 +67,8 @@ export interface Session {
   kind?: 'cardio'; // Cardio abgehakt: entries leer, finishedAt sofort gesetzt
   minutes?: number;
   note?: string;
+  warmupSec?: number; // Warm-up-Stoppuhr: bisher gelaufene Sekunden
+  warmupStartedAt?: number; // ms-Zeitpunkt, solange die Stoppuhr läuft
 }
 
 /** Körpergewicht, ein Eintrag pro lokalem Kalendertag (YYYY-MM-DD). */
