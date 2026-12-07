@@ -901,6 +901,13 @@ kurz leiser wird. Die Mitteilung bleibt (die Watch vibriert weiter), hat aber
 dann keinen Ton, damit er nicht doppelt kommt. Ein Ton, der mehr als 2 Sekunden
 nach dem Pausenende käme, wird nicht mehr gespielt.
 
+Weil die App während der Pause im Hintergrund wach bleibt, fragt iOS sie am
+Pausenende, ob die Mitteilung gezeigt werden soll. Ohne Zusatz hätte die App
+„nein“ gesagt (die Mitteilung ist für die offene App stumm geschaltet), und es kam
+gar keine Mitteilung, auch nicht auf der Watch. `RestSoundPlugin.swift` sagt jetzt
+„zeigen“, sobald die App nicht im Vordergrund ist; bei offener App bleibt sie wie
+bisher weg.
+
 ### 20.1 Code holen
 
 Im Ordner `kalisthenik-tracker`:
@@ -942,7 +949,8 @@ Auf dem iPhone, jeweils Training starten, Satz abhaken, Pause ablaufen lassen:
    Musik am Pausenende, vorher war die Musik die ganze Pause nicht leiser.
 3. **iPhone gesperrt**, mit und ohne Musik → Ton am Pausenende.
 4. **Mit Apple Watch am Handgelenk**, iPhone gesperrt → die Watch vibriert, das
-   iPhone spielt den Ton.
+   iPhone spielt den Ton, und auf dem Sperrbildschirm steht „Pause vorbei“ (ohne
+   eigenen Ton).
 5. „Ton bei Pausenende“ aus → kein Ton, die Mitteilung ohne Ton, die Musik
    unverändert, die Watch vibriert trotzdem.
 6. **−15 / +15** und **✕** im Hintergrund (vorher über die Live Activity oder
@@ -959,5 +967,7 @@ Auf dem iPhone, jeweils Training starten, Satz abhaken, Pause ablaufen lassen:
 | --- | --- |
 | Im Hintergrund oder gesperrt kommt kein Ton | Background Mode **Audio, AirPlay, and Picture in Picture** fehlt, siehe 20.2. |
 | Die Musik ist schon während der Pause leiser | Die Sitzung läuft mit Ducking. Genau beschreiben und in den Chat kopieren. |
+| Im Hintergrund oder gesperrt kommt keine Mitteilung „Pause vorbei“ | `npm run sync` vergessen oder alte `RestSoundPlugin.swift` im Projekt. Neu holen (20.1) und neu bauen. |
+| Bei offener App erscheint oben ein Banner „Pause vorbei“ | Sollte nicht sein. Genau beschreiben und in den Chat kopieren. |
 | Der Ton kommt doppelt | Die Mitteilung hat noch einen Ton. Neu `npm run sync` und neu bauen. |
 | Ein anderer Swift-Fehler in `RestSoundPlugin.swift` | Erwartbar, die Datei ist ungetestet. Fehlertext und Dateiname wie in Schritt 15 in den Chat kopieren. |

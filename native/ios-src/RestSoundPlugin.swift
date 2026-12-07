@@ -1,6 +1,8 @@
 import AVFoundation
 import Capacitor
 import Foundation
+import UIKit
+import UserNotifications
 
 // Achtung, ungetestet: auf dem Mac noch nicht gebaut. Nur App-Target.
 // Von src/native.ts als Plugin "RestSound" aufgerufen (native/README.md, Abschnitte 18 und 20).
@@ -8,6 +10,8 @@ import Foundation
 // .playback klingt auch bei eingeschaltetem Stummschalter (Wunsch des Besitzers).
 // schedule/cancel (Abschnitt 20): Pausenton im Hintergrund. Bis zum Ende läuft ein lautloser
 // rest.wav-Loop (Lautstärke 0, ohne Ducking), der die App wach hält; braucht den Background Mode Audio.
+// Weil die App dabei im Hintergrund läuft, fragt iOS sie, ob die Mitteilung „Pause vorbei“ gezeigt wird;
+// RestNoticePresenter (unten) sagt dann ja, sonst käme sie wegen silent: true gar nicht (Abschnitt 20).
 @objc(RestSoundPlugin)
 public class RestSoundPlugin: CAPPlugin, CAPBridgedPlugin, AVAudioPlayerDelegate {
     public let identifier = "RestSoundPlugin"
@@ -23,6 +27,14 @@ public class RestSoundPlugin: CAPPlugin, CAPBridgedPlugin, AVAudioPlayerDelegate
     private var endsAt: Date?
     // Gleiche Regel wie REST_TONE_GRACE_MS in src/restTone.ts.
     private let graceSeconds: TimeInterval = 2
+    private var presenter: RestNoticePresenter?
+
+    override public func load() {
+        let center = UNUserNotificationCenter.current()
+        let p = RestNoticePresenter(router: center.delegate)
+        presenter = p
+        center.delegate = p
+    }
 
     private func restURL() -> URL? {
         Bundle.main.url(forResource: "rest", withExtension: "wav", subdirectory: "public")
@@ -157,5 +169,36 @@ public class RestSoundPlugin: CAPPlugin, CAPBridgedPlugin, AVAudioPlayerDelegate
         let session = AVAudioSession.sharedInstance()
         try? session.setActive(false, options: .notifyOthersOnDeactivation)
         try? session.setCategory(.ambient, options: [.mixWithOthers])
+    }
+}
+
+// Sitzt vor dem Capacitor-Router als Delegate. LocalNotifications antwortet bei silent: true in willPresent mit
+// „nicht zeigen“. Das soll nur gelten, solange die App offen ist; hält der lautlose Loop sie im Hintergrund wach,
+// ruft iOS willPresent ebenfalls auf, und die Mitteilung fehlte auf dem Sperrbildschirm und der Watch.
+final class RestNoticePresenter: NSObject, UNUserNotificationCenterDelegate {
+    private weak var router: UNUserNotificationCenterDelegate?
+
+    init(router: UNUserNotificationCenterDelegate?) {
+        self.router = router
+    }
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter,
+                                willPresent notification: UNNotification,
+                                withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
+        if UIApplication.shared.applicationState != .active {
+            completionHandler([.banner, .list, .sound])
+            return
+        }
+        if router?.userNotificationCenter?(center, willPresent: notification, withCompletionHandler: completionHandler) == nil {
+            completionHandler([])
+        }
+    }
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter,
+                                didReceive response: UNNotificationResponse,
+                                withCompletionHandler completionHandler: @escaping () -> Void) {
+        if router?.userNotificationCenter?(center, didReceive: response, withCompletionHandler: completionHandler) == nil {
+            completionHandler()
+        }
     }
 }
