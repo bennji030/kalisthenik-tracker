@@ -783,6 +783,7 @@ section > .section-head + .cards { margin-top: 12px; }
 .screen-calm .card h2 { font-size: var(--fs-card-title); font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; hyphens: auto; }
 .screen-calm .btn-small { min-height: 44px; }
 .detail-delete { min-height: 44px; }
+.detail-confirm { scroll-margin-bottom: calc(var(--safe-bottom) + 96px); }
 .card-head { display: flex; align-items: flex-start; gap: 12px; }
 .card-head h2 { flex: 1; min-width: 0; padding-top: 9px; }
 .card-icon { flex: none; width: 44px; height: 44px; padding: 10px; border-radius: 50%; background: var(--card-2); }

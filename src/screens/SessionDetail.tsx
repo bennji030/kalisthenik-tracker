@@ -93,7 +93,7 @@ function DeleteDetail({ id, onDeleted }: { id: string; onDeleted: () => void }) 
       {!asking ? (
         <button className="btn btn-small btn-ghost danger detail-delete" onClick={() => setAsking(true)}>Löschen</button>
       ) : (
-        <div className="confirm" ref={confirmRef}>
+        <div className="confirm detail-confirm" ref={confirmRef}>
           <p>Training wirklich löschen? Das geht nicht rückgängig.</p>
           <div className="row">
             <button className="btn btn-danger" onClick={() => { void db.sessions.delete(id).then(onDeleted); }}>Löschen</button>
