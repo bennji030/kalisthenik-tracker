@@ -1,5 +1,6 @@
 import { db, setMeta } from './db';
 import { BACKUP_APP, DEVICE_META_KEYS, exportMeta, importMeta, isBackup } from './backupFormat';
+import { isSessionDistanceList } from './cardio';
 import { isWeightList } from './weight';
 import { isDayValuesList } from './dayValues';
 import { isSupplementList, isSupplementLogList } from './supplements';
@@ -44,6 +45,7 @@ export async function exportBackup(): Promise<'shared' | 'downloaded' | 'cancell
 export async function importBackup(file: File): Promise<number> {
   const data = JSON.parse(await file.text());
   if (!isBackup(data)) throw new Error('Das ist keine Calisthenics-Backup-Datei.');
+  if (!isSessionDistanceList(data.sessions)) throw new Error('Die Cardio-Strecken im Backup sind ungültig.');
   // Alte Backups ohne "weights" lassen die vorhandenen Gewichte stehen.
   const hasWeights = 'weights' in data;
   if (hasWeights && !isWeightList(data.weights)) throw new Error('Die Gewichtsdaten im Backup sind ungültig.');
