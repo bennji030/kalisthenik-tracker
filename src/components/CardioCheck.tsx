@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { cleanDistance, logCardio } from '../cardio';
 import { NumInput } from './NumInput';
 import { CardHead } from './CardHead';
@@ -9,6 +9,9 @@ import { getMeta, setMeta, type Template } from '../db';
 import { clampInterval, parseIntervalConfig, totalMs, type IntervalConfig } from '../interval';
 import { SEC_STEP } from '../stepper';
 import { fmtClock } from '../lockScreen';
+import { native } from '../native';
+import { parseHealthConfig } from '../health';
+import { prefillDistance, readTodayDistance } from '../workoutDistance';
 
 type Setup = { config: IntervalConfig } | null;
 
@@ -30,6 +33,20 @@ export function CardioCheck({ template, day, canLog = true, onLogged }: {
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [setup, setSetup] = useState<Setup>(null);
+  const touched = useRef(false);
+
+  // Native App: leere Strecke einmal mit der heutigen Strecke aus Apple Fitness vorausfüllen, still bei jedem Problem.
+  useEffect(() => {
+    if (day !== undefined || !canLog) return;
+    let cancelled = false;
+    void (async () => {
+      const config = parseHealthConfig(await getMeta<unknown>('health', undefined));
+      if (cancelled || !native.healthAvailable() || config.healthKit !== true) return;
+      const km = await readTodayDistance(native.readWorkouts, Date.now());
+      if (!cancelled) setDistance((current) => prefillDistance(current, touched.current, km));
+    })();
+    return () => { cancelled = true; };
+  }, [day, canLog]);
 
   const openSetup = async () => setSetup({ config: parseIntervalConfig(await getMeta<unknown>('interval', undefined)) });
   const start = async () => {
@@ -73,7 +90,7 @@ export function CardioCheck({ template, day, canLog = true, onLogged }: {
         </label>
         <label className="field">
           <span>Strecke (km)</span>
-          <NumInput value={distance} onChange={setDistance} decimal placeholder="optional" />
+          <NumInput value={distance} onChange={(v) => { touched.current = true; setDistance(v); }} decimal placeholder="optional" />
         </label>
         <label className="field">
           <span>Notiz</span>

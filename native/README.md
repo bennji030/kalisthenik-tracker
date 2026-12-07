@@ -600,7 +600,7 @@ Das Target **RestWidget** bekommt **kein** HealthKit.
 4. Als Wert diesen Text eintragen:
 
    ```
-   Calisthenics liest Schritte, gegessene und verbrauchte Kalorien sowie Protein, Kohlenhydrate und Fett aus Apple Health und zeigt sie in der App an.
+   Calisthenics liest Schritte, gegessene und verbrauchte Kalorien, Protein, Kohlenhydrate und Fett sowie Trainings und Strecken aus Apple Health und zeigt sie in der App an.
    ```
 
 Ohne diesen Eintrag stürzt die App ab, sobald man den Zugriff erlauben will.
@@ -1235,3 +1235,68 @@ Target **CalisthenicsWatch Watch App** → **Signing & Capabilities**:
 | Zwei Workouts für ein Training in der Fitness-App | Fehler in der Abstimmung zwischen Uhr und iPhone. Aufschreiben, was genau gemacht wurde (Uhr erreichbar?), Konsole kopieren und wie in Schritt 15 melden. |
 | Nach dem Speichern oder Verwerfen läuft auf der Uhr noch ein Workout | Die Uhr hat keinen „Beenden“-Knopf. Am iPhone das Training speichern oder verwerfen; hilft das nicht, die Uhren-App schließen und wie in Schritt 15 melden. |
 | Ein anderer Swift-Fehler in einer der neuen Dateien | Erwartbar, die Dateien sind ungetestet. Fehlertext und Dateiname wie in Schritt 15 in den Chat kopieren. |
+
+## 22. Cardio-Strecke aus Apple Fitness
+
+> **Achtung, ungetestet.** Die Methode `readWorkouts` in
+> `native/ios-src/HealthDaysPlugin.swift` wurde ohne Mac geschrieben. Die Datei
+> konnte weder kompiliert noch ausprobiert werden. Kompiliert und nachgebessert
+> wird erst hier auf dem Mac. Es ist also normal, wenn Xcode beim ersten Versuch
+> Fehler zeigt: den Fehlertext wie in Schritt 15 in den Chat kopieren. **Der Pull
+> Request dazu wird nicht gemergt, bevor die Testliste in 22.4 geklappt hat.**
+
+Wer den Cardio-Tag für heute abhakt, bekommt das Feld „Strecke (km)“ mit der
+heutigen Strecke aus Apple Health vorausgefüllt: Summe aller Läufe, Spaziergänge
+und Radfahrten von heute, die nicht von dieser App stammen (z. B. von der Uhr
+oder Strava). Eine getippte Zahl wird nie überschrieben. Ohne Zugriff, ohne Daten
+oder ohne Plugin bleibt das Feld leer, es erscheint keine Meldung. Es ist nur
+Lesen.
+
+**Voraussetzung:** Abschnitt 17 ist erledigt, Apple Health läuft in der App.
+
+### 22.1 Code holen
+
+Im Ordner `kalisthenik-tracker` den Stand holen und neu bauen wie in 17.1
+(`git pull`, `cd native`, `npm run sync`), dann in Xcode ▶. Eine neue Datei ist
+nicht nötig, `HealthDaysPlugin.swift` ist schon im Projekt.
+
+### 22.2 Erklärtext anpassen
+
+Wer die `Info.plist` schon aus 17.4 hat, muss den Wert von
+`NSHealthShareUsageDescription` ersetzen (Neuinstallation nicht nötig):
+
+```
+Calisthenics liest Schritte, gegessene und verbrauchte Kalorien, Protein, Kohlenhydrate und Fett sowie Trainings und Strecken aus Apple Health und zeigt sie in der App an.
+```
+
+### 22.3 Zugriff neu erlauben
+
+1. In der App: Einstellungen (Zahnrad auf Home) → **Apple Health** → noch einmal
+   **Zugriff auf Apple Health erlauben** antippen.
+2. Im Blatt von iOS unter **Lesen** „Trainings“, „Gehen + Laufen (Strecke)“ und
+   „Radfahren (Strecke)“ einschalten, dann **Erlauben**.
+
+### 22.4 Testliste
+
+1. **Lauf von der Uhr**: heute einen Lauf oder Spaziergang mit der Apple Watch
+   (oder einer anderen App, die in Health schreibt) aufzeichnen. Home →
+   Cardio-Karte (am Cardio-Tag) öffnen: „Strecke (km)“ zeigt die Strecke, auf
+   zwei Stellen gerundet.
+2. **Mehrere Trainings**: zwei Trainings am selben Tag → die Summe steht im Feld.
+3. **Getippt bleibt**: Wert ins Feld tippen oder löschen, Karte neu öffnen und
+   sofort tippen: der getippte Wert bleibt, auch wenn die Strecke später kommt.
+4. **Erledigt**: „Erledigt“ speichert die Strecke, auch bei Änderung.
+5. **Eigenes Workout zählt nicht**: nur ein in der App gespeichertes Cardio
+   (Hochintensives Intervalltraining) → Feld bleibt leer.
+6. **Andere Tage**: Training → anderer Tag → Cardio abhaken: Feld bleibt leer.
+7. **Zugriff entzogen**: Health-App → Profilbild → **Apps** → **Calisthenics** →
+   „Trainings“ ausschalten: Feld bleibt leer, nirgends eine Fehlermeldung.
+8. **Flugmodus**: funktioniert auch ohne Netz.
+
+### 22.5 Typische Fehler bei der Cardio-Strecke
+
+| Symptom | Was tun |
+| --- | --- |
+| Das Feld bleibt leer, obwohl ein Lauf in Health steht | Freigabe fehlt (22.3), oder die Strecke ist kleiner als 0,1 km oder größer als 200 km. Außerdem zählen nur Laufen, Gehen und Radfahren, keine Wanderungen oder Schwimmen. |
+| App stürzt ab beim Erlauben | `NSHealthShareUsageDescription` fehlt in der `Info.plist`, siehe 17.4. |
+| Ein Swift-Fehler in `HealthDaysPlugin.swift` | Erwartbar, die Datei ist ungetestet. Fehlertext und Dateiname wie in Schritt 15 in den Chat kopieren. |

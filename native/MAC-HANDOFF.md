@@ -80,7 +80,7 @@ sind schon erledigt?) und sag mir dann, womit wir weitermachen.
     Verbindung zur Uhr.
   - `RestActivityAttributes.swift`, `RestActivityPlugin.swift`,
     `RestActivityWidget.swift`: Live Activity.
-  - `HealthDaysPlugin.swift`: HealthKit (nur lesen).
+  - `HealthDaysPlugin.swift`: HealthKit (nur lesen): Tagessummen, Trainings und Strecken.
   - `RestSoundPlugin.swift`: Pausenton über der Musik (README Abschnitt 18) und im
     Hintergrund bei gesperrtem iPhone (Abschnitt 20, braucht in Xcode den
     Background Mode Audio, AirPlay, and Picture in Picture). Sein
@@ -130,6 +130,13 @@ sind schon erledigt?) und sag mir dann, womit wir weitermachen.
   `src/watch.ts` (`watchState()` baut die Anzeige), `native.sendWatch()` in
   `src/native.ts`, Aufrufe in `src/screens/Workout.tsx`. Der Pull Request wird
   erst nach dieser Testliste gemergt.
+- **Cardio-Strecke aus Apple Fitness (Issue #173):** Das Plugin `HealthDays` hat
+  die Methode `readWorkouts` mit `{ date: "YYYY-MM-DD" }`. Antwort genau:
+  `{ workouts: [{ activity: "running"|"walking"|"cycling"|"other", meters?, own }] }`
+  (`meters` ≥ 0, `own` = Quelle ist diese App), nur diese Schlüssel. Die App füllt
+  damit „Strecke (km)“ beim Abhaken von Cardio für heute vor
+  (`src/workoutDistance.ts`). Einbau und Testliste: README Abschnitt 22. Der Pull
+  Request wird erst nach dieser Testliste gemergt.
 - **Kostenlose Apple-ID:** Mit einer kostenlosen Apple-ID (Personal Team) ist
   HealthKit möglicherweise nicht verfügbar – dann entweder das bezahlte Apple
   Developer Program nutzen oder die Capability HealthKit wieder entfernen und

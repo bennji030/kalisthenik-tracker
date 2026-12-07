@@ -7,13 +7,15 @@ import HealthKit
 // Nur App-Target. Von src/native.ts als Plugin "HealthDays" aufgerufen.
 // Liest nur (geschrieben wird in FitnessWorkoutPlugin.swift): Schritte, gegessene Kalorien, Protein, Kohlenhydrate, Fett, Aktiv- und
 // Ruheenergie als Tagessummen. Aktiv- und Ruheenergie gehen getrennt zurück, addiert wird in src/healthKit.ts.
+// readWorkouts liefert die Trainings eines Tages mit Strecke (Abschnitt 22 der README).
 @objc(HealthDaysPlugin)
 public class HealthDaysPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "HealthDaysPlugin"
     public let jsName = "HealthDays"
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "requestAuthorization", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "readDays", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "readDays", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "readWorkouts", returnType: CAPPluginReturnPromise)
     ]
 
     private let store = HKHealthStore()
@@ -27,7 +29,10 @@ public class HealthDaysPlugin: CAPPlugin, CAPBridgedPlugin {
         let reply = Reply(call: call)
         Task {
             do {
-                let types = Set(Metric.allCases.map { $0.type as HKObjectType })
+                var types = Set(Metric.allCases.map { $0.type as HKObjectType })
+                types.insert(HKObjectType.workoutType())
+                types.insert(HKQuantityType(.distanceWalkingRunning))
+                types.insert(HKQuantityType(.distanceCycling))
                 try await store.requestAuthorization(toShare: [], read: types)
                 await reply.resolve([:])
             } catch {
@@ -67,6 +72,35 @@ public class HealthDaysPlugin: CAPPlugin, CAPBridgedPlugin {
                 }
                 let days: [[String: Any]] = byDate.keys.sorted().compactMap { byDate[$0] }
                 await reply.resolve(["days": days])
+            } catch {
+                await reply.reject(error.localizedDescription)
+            }
+        }
+    }
+
+    // date: "YYYY-MM-DD" (lokaler Tag). Antwort: { workouts: [{ activity, meters?, own }] }, activity = running|walking|cycling|other,
+    // own = true, wenn das Training von dieser App stammt.
+    @objc func readWorkouts(_ call: CAPPluginCall) {
+        guard HKHealthStore.isHealthDataAvailable() else {
+            call.reject(unavailable)
+            return
+        }
+        guard let text = call.getString("date"), text.count == 10, let day = dayFormatter().date(from: text) else {
+            call.reject("date fehlt oder ist kein Datum (JJJJ-MM-TT)")
+            return
+        }
+        let calendar = Calendar.current
+        let start = calendar.startOfDay(for: day)
+        guard let end = calendar.date(byAdding: .day, value: 1, to: start) else {
+            call.reject("date ist kein gültiger Tag")
+            return
+        }
+        let store = self.store
+        let reply = Reply(call: call)
+        Task {
+            do {
+                let workouts = try await dayWorkouts(store: store, start: start, end: end)
+                await reply.resolve(["workouts": workouts])
             } catch {
                 await reply.reject(error.localizedDescription)
             }
@@ -148,6 +182,57 @@ private func dailySums(store: HKHealthStore, metric: Metric, start: Date, end: D
                 }
             }
             continuation.resume(returning: sums)
+        }
+        store.execute(query)
+    }
+}
+
+// Trainings, die in [start, end) beginnen. "Keine Daten" ergibt eine leere Liste.
+private func dayWorkouts(store: HKHealthStore, start: Date, end: Date) async throws -> [[String: Any]] {
+    try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<[[String: Any]], Error>) in
+        let query = HKSampleQuery(
+            sampleType: HKObjectType.workoutType(),
+            predicate: HKQuery.predicateForSamples(withStart: start, end: end, options: .strictStartDate),
+            limit: HKObjectQueryNoLimit,
+            sortDescriptors: nil
+        ) { _, samples, error in
+            if let error {
+                if (error as? HKError)?.code == .errorNoData {
+                    continuation.resume(returning: [])
+                } else {
+                    continuation.resume(throwing: error)
+                }
+                return
+            }
+            let ownId = Bundle.main.bundleIdentifier
+            var result: [[String: Any]] = []
+            for case let workout as HKWorkout in samples ?? [] {
+                var entry: [String: Any] = [:]
+                var distanceType: HKQuantityType?
+                switch workout.workoutActivityType {
+                case .running:
+                    entry["activity"] = "running"
+                    distanceType = HKQuantityType(.distanceWalkingRunning)
+                case .walking:
+                    entry["activity"] = "walking"
+                    distanceType = HKQuantityType(.distanceWalkingRunning)
+                case .cycling:
+                    entry["activity"] = "cycling"
+                    distanceType = HKQuantityType(.distanceCycling)
+                default:
+                    entry["activity"] = "other"
+                }
+                if let type = distanceType {
+                    let fromStatistics = workout.statistics(for: type)?.sumQuantity()?.doubleValue(for: .meter())
+                    let fromTotal = workout.totalDistance?.doubleValue(for: .meter())
+                    if let meters = fromStatistics ?? fromTotal, meters >= 0 {
+                        entry["meters"] = meters
+                    }
+                }
+                entry["own"] = workout.sourceRevision.source.bundleIdentifier == ownId
+                result.append(entry)
+            }
+            continuation.resume(returning: result)
         }
         store.execute(query)
     }

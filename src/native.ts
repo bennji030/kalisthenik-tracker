@@ -67,6 +67,7 @@ export interface Native {
   healthAvailable(): boolean;
   requestHealth(): Promise<void>;
   readHealthDays(since: string): Promise<unknown>;
+  readWorkouts(date: string): Promise<unknown>;
   fitnessAvailable(): boolean;
   requestFitness(): Promise<void>;
   startWorkout(activity: FitnessActivity, start: number): Promise<void>;
@@ -166,6 +167,7 @@ export function createNative(bridge: Bridge | null): Native {
     requestHealth: () =>
       bridge && healthAvailable() ? bridge.nativePromise('HealthDays', 'requestAuthorization').then(() => undefined) : missing(),
     readHealthDays: (since) => (bridge && healthAvailable() ? bridge.nativePromise('HealthDays', 'readDays', { since }) : missing()),
+    readWorkouts: (date) => (bridge && healthAvailable() ? bridge.nativePromise('HealthDays', 'readWorkouts', { date }) : missing()),
     fitnessAvailable,
     requestFitness: () => fitness('requestAuthorization'),
     startWorkout: (activity, start) => fitness('start', { activity, start }),
