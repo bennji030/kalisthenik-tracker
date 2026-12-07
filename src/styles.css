@@ -356,6 +356,8 @@ p { margin: 0; }
 .stat-change.up { color: var(--ok); }
 .stat-change.down { color: var(--danger); }
 .list > li.cardio-row { display: flex; justify-content: space-between; gap: 12px; padding: 14px; }
+.list > li.cardio-row > span:first-child { flex-shrink: 0; white-space: nowrap; }
+.list > li.cardio-row > span:last-child { min-width: 0; text-align: right; overflow-wrap: anywhere; }
 .chart-dot { fill: var(--accent); }
 .chart-dot-muted { fill: var(--muted); }
 .chart-toned .chart-dot { fill: var(--chart-tone); }
