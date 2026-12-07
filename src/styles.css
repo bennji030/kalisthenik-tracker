@@ -124,7 +124,7 @@ button { cursor: pointer; }
 
 main { max-width: 560px; margin: 0 auto; }
 .screen {
-  padding: calc(var(--safe-top) + 16px) 16px calc(var(--safe-bottom) + 108px);
+  padding: calc(var(--safe-top) + 16px) 16px calc(var(--safe-bottom) + 100px);
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -493,7 +493,7 @@ select { width: 100%; appearance: none; }
 
 /* Navigation */
 .tabbar {
-  position: fixed; z-index: 10; bottom: calc(var(--safe-bottom) + 12px); left: 16px; right: 16px; margin: 0 auto; max-width: 400px;
+  position: fixed; z-index: 10; bottom: calc(var(--safe-bottom) + 4px); left: 16px; right: 16px; margin: 0 auto; max-width: 400px;
   display: flex; justify-content: space-between; gap: 4px;
   background: var(--bar-bg); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
   border: 1px solid var(--line); border-radius: 999px; box-shadow: var(--shadow-md);
