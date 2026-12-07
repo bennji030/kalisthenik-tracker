@@ -209,7 +209,7 @@ function SlotSheet({ template, initial, isNew, exercises, onClose }: {
   };
 
   return (
-    <Sheet title={isNew ? 'Neue Übung' : (ex?.name ?? 'Übung')}>
+    <Sheet title={isNew ? 'Neue Übung' : (ex?.name ?? 'Übung')} onClose={onClose}>
       {type && suggestion && (
         <div className="sheet-sticky">
           <div className="sheet-preview">
@@ -296,7 +296,7 @@ function DaySheet({ initial, isNew, onClose }: { initial: Template; isNew: boole
   };
 
   return (
-    <Sheet title={isNew ? 'Neuer Tag' : 'Tag bearbeiten'}>
+    <Sheet title={isNew ? 'Neuer Tag' : 'Tag bearbeiten'} onClose={onClose}>
       <label className="field">
         <span>Name</span>
         <input value={t.name} onChange={(e) => setT({ ...t, name: e.target.value })} />
