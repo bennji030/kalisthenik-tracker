@@ -26,6 +26,8 @@ export interface Slot {
   restAfterSec?: number; // Pause nach dem Satz, der die Übung abschließt, in ganzen Sekunden; fehlt = Satzpause
   progression: boolean; // false = frei (z. B. Skill-Training)
   targetSec?: number; // Zielzeit pro Satz in ganzen Sekunden, nur Halteübungen; fehlt = frei
+  groupId?: string; // Supersatz/Zirkel: nebeneinander stehende Slots mit derselben id bilden eine Gruppe
+  groupRestSec?: number; // Pause nach der Runde in ganzen Sekunden, bei allen Slots der Gruppe gleich
 }
 
 export interface Template {
@@ -54,6 +56,8 @@ export interface EntryLog {
   exerciseId: string;
   restSec: number;
   restAfterSec?: number; // aus dem Slot übernommen, siehe Slot
+  groupId?: string; // aus dem Slot übernommen, siehe Slot
+  groupRestSec?: number; // aus dem Slot übernommen, siehe Slot
   sets: SetLog[];
   kind: SuggestKind;
   label: string;
@@ -73,6 +77,7 @@ export interface Session {
   note?: string;
   warmupSec?: number; // Warm-up-Stoppuhr: bisher gelaufene Sekunden
   warmupStartedAt?: number; // ms-Zeitpunkt, solange die Stoppuhr läuft
+  pain?: true; // beim Speichern „Etwas hat wehgetan“ abgehakt; Momentum wertet das Training neutral
 }
 
 /** Körpergewicht, ein Eintrag pro lokalem Kalendertag (YYYY-MM-DD). */

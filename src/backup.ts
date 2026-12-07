@@ -1,9 +1,10 @@
-import { db, setMeta } from './db';
+import { db, setMeta, type Session, type Template } from './db';
 import { BACKUP_APP, DEVICE_META_KEYS, exportMeta, importMeta, isBackup } from './backupFormat';
 import { isSessionDistanceList } from './cardio';
 import { isWeightList } from './weight';
 import { isDayValuesList } from './dayValues';
 import { isSupplementList, isSupplementLogList } from './supplements';
+import { importRowGroups } from './slotGroups';
 
 export async function exportBackup(): Promise<'shared' | 'downloaded' | 'cancelled'> {
   const data = {
@@ -57,13 +58,16 @@ export async function importBackup(file: File): Promise<number> {
   const hasSupplementLogs = 'supplementLogs' in data;
   const supplementIds = new Set<string>(hasSupplements ? data.supplements.map((s: { id: string }) => s.id) : []);
   if (hasSupplementLogs && !isSupplementLogList(data.supplementLogs, supplementIds)) throw new Error('Die abgehakten Supplements im Backup sind ungültig.');
+  // Ungültige Gruppen (Supersatz/Zirkel) werden gelöst, kein Slot und kein Eintrag geht verloren.
+  const templates = importRowGroups(data.templates, 'slots') as Template[];
+  const sessions = importRowGroups(data.sessions, 'entries') as Session[];
   await db.transaction('rw', [db.exercises, db.templates, db.sessions, db.meta, db.weights, db.days, db.supplements, db.supplementLogs], async () => {
     // Apple-Health-Einstellungen gehören zum Gerät und bleiben beim Import stehen.
     const device = await db.meta.bulkGet(DEVICE_META_KEYS);
     await Promise.all([db.exercises.clear(), db.templates.clear(), db.sessions.clear(), db.meta.clear()]);
     await db.exercises.bulkAdd(data.exercises);
-    await db.templates.bulkAdd(data.templates);
-    await db.sessions.bulkAdd(data.sessions);
+    await db.templates.bulkAdd(templates);
+    await db.sessions.bulkAdd(sessions);
     await db.meta.bulkAdd(importMeta(data.meta ?? [], device));
     if (hasWeights) {
       await db.weights.clear();

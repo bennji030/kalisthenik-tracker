@@ -6,6 +6,7 @@ import { ChartEmpty } from '../components/ChartEmpty';
 import { LineChart } from '../components/LineChart';
 import { NumInput } from '../components/NumInput';
 import { WeightStats } from '../components/Weight';
+import { SessionDetail } from './SessionDetail';
 import { SessionLog } from '../components/SessionLog';
 import { cardioOnly, cardioSummary, isCardioSession, strengthOnly } from '../cardio';
 import { useNutritionGoals } from '../useNutritionGoals';
@@ -20,6 +21,7 @@ const TABS = [['training', 'Training'], ['nutrition', 'Ernährung'], ['cardio', 
 
 export function History({ initialTab = 'training', goFood }: { initialTab?: HistoryTab; goFood: () => void }) {
   const [tab, setTab] = useState<HistoryTab>(initialTab);
+  const [viewId, setViewId] = useState<string | null>(null);
   const sessions = useLiveQuery(
     async () => (await db.sessions.toArray()).filter((s) => s.finishedAt).sort((a, b) => b.startedAt - a.startedAt),
     [],
@@ -38,13 +40,15 @@ export function History({ initialTab = 'training', goFood }: { initialTab?: Hist
       <h1 className="stat-h1">Statistik</h1>
       <div className="stat-tabs">
         {TABS.map(([t, title]) => (
-          <button key={t} className={`stat-tab stat-tab-${t}${seg === t ? ' on' : ''}`} aria-pressed={seg === t} onClick={() => setTab(t)}>{title}</button>
+          <button key={t} className={`stat-tab stat-tab-${t}${seg === t ? ' on' : ''}`} aria-pressed={seg === t} onClick={() => { setTab(t); setViewId(null); }}>{title}</button>
         ))}
       </div>
-      {tab === 'sessions' ? (
+      {tab === 'sessions' && viewId ? (
+        <SessionDetail sessionId={viewId} onBack={() => setViewId(null)} onDeleted={() => setViewId(null)} />
+      ) : tab === 'sessions' ? (
         <>
           <button className="btn btn-ghost link-btn" onClick={() => setTab('training')}>‹ Statistik</button>
-          <div className="cards">{sessions.map((s) => <SessionCard key={s.id} s={s} exMap={exMap} />)}</div>
+          <div className="cards">{sessions.map((s) => <SessionCard key={s.id} s={s} exMap={exMap} open={() => setViewId(s.id)} />)}</div>
         </>
       ) : tab === 'weight' ? (
         <>
@@ -60,33 +64,21 @@ export function History({ initialTab = 'training', goFood }: { initialTab?: Hist
   );
 }
 
-function SessionCard({ s, exMap }: { s: Session; exMap: Map<string, Exercise> }) {
-  const [open, setOpen] = useState(false);
-  const [del, setDel] = useState(false);
+function SessionCard({ s, exMap, open }: { s: Session; exMap: Map<string, Exercise>; open: () => void }) {
   const mins = s.finishedAt ? Math.round((s.finishedAt - s.startedAt) / 60000) : 0;
   const cardio = isCardioSession(s);
   return (
     <section className="card">
-      <button className="card-toggle" onClick={() => setOpen(!open)}>
-        <div>
-          <h2>{s.templateName}</h2>
-          <p className="muted small">{fmtDate(s.startedAt, true)} · {cardio ? cardioSummary(s) : `${mins} min`}</p>
-        </div>
-        <span className="muted">{open ? '▴' : '▾'}</span>
-      </button>
-      {open && (
-        <>
+      <button className="row-link" onClick={open}>
+        <span className="row-link-body">
+          <span>
+            <h2>{s.templateName}</h2>
+            <p className="muted small">{fmtDate(s.startedAt, true)} · {cardio ? cardioSummary(s) : `${mins} min`}{s.pain === true && ' · Schmerzen'}</p>
+          </span>
           {!cardio && <SessionLog entries={s.entries} exMap={exMap} warmupSec={s.warmupSec} />}
-          {!del ? (
-            <button className="btn btn-small btn-ghost danger" onClick={() => setDel(true)}>Training löschen</button>
-          ) : (
-            <div className="row" data-no-swipe>
-              <button className="btn btn-small btn-danger" onClick={() => db.sessions.delete(s.id)}>Wirklich löschen</button>
-              <button className="btn btn-small" onClick={() => setDel(false)}>Abbrechen</button>
-            </div>
-          )}
-        </>
-      )}
+        </span>
+        <Chevron />
+      </button>
     </section>
   );
 }

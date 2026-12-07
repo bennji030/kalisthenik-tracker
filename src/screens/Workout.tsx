@@ -5,9 +5,10 @@ import { addedEntry, appendSlot, isAdded, planQuestions, slotFromEntry } from '.
 import { MuscleChips } from '../components/MuscleChips';
 import { draftMuscles, toggleMuscleIn, type Muscle } from '../muscles';
 import { NumInput } from '../components/NumInput';
+import { GroupHead } from '../components/GroupHead';
 import { RestTimer, beep, successSound, unlockAudio } from '../components/RestTimer';
 import { parseTrainingPrefs } from '../lockScreen';
-import { restAfterSet } from '../restAfter';
+import { groupAt, nextInOrder, restAfterTick, roundLabel, slotGroups } from '../slotGroups';
 import { native, nextExercise, nextSet } from '../native';
 import { entryDayFor, entryNoon, entryTimes } from '../entryDay';
 import { discardFitness, finishFitness } from '../fitnessWorkout';
@@ -58,6 +59,7 @@ export function Workout({ sessionId, onClose, onDone }: { sessionId: string; onC
   const [questions, setQuestions] = useState<{ list: EntryLog[]; i: number } | null>(null);
   const [summary, setSummary] = useState<Summary | null>(null);
   const [saving, setSaving] = useState(false);
+  const [pain, setPain] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const busy = useRef(false);
   const exercises = useLiveQuery(() => db.exercises.toArray(), []);
@@ -146,10 +148,12 @@ export function Workout({ sessionId, onClose, onDone }: { sessionId: string; onC
           name: exMap.get(en.exerciseId)?.name,
           restSec: en.restSec,
           restAfterSec: en.restAfterSec,
+          groupId: en.groupId,
+          groupRestSec: en.groupRestSec,
           sets: en.sets.map((x, j) => ({ done: i === ei && j === si ? true : x.done })),
         }))
       : [];
-    const restSec = done ? restAfterSet(entries, ei) : 0;
+    const restSec = done ? restAfterTick(entries, ei, si) : 0;
     if (restSec > 0) {
       restExercise.current = nextExercise(entries, ei);
       const endAt = Date.now() + restSec * 1000;
@@ -186,6 +190,29 @@ export function Workout({ sessionId, onClose, onDone }: { sessionId: string; onC
   const removeEntry = (ei: number) =>
     setSession((s) => s && { ...s, entries: s.entries.filter((_, i) => i !== ei) });
 
+  const groups = slotGroups(session.entries);
+  const card = (e: EntryLog, ei: number) => {
+    const ex = exMap.get(e.exerciseId);
+    if (!ex) return null;
+    const g = groupAt(groups, ei);
+    // In einer Gruppe hat nur der nächste Satz der Runde die −/+ Zeile.
+    const next = g ? nextInOrder(session.entries, g.start) : null;
+    return (
+      <ExerciseCard
+        key={e.slotId}
+        entry={e}
+        ex={ex}
+        increment={template?.slots.find((sl) => sl.id === e.slotId)?.increment}
+        groupSet={g ? (next?.ei === ei ? next.si : -1) : undefined}
+        onSet={(si, p) => updateSet(ei, si, p)}
+        onToggle={(si) => toggleDone(ei, si)}
+        onAdd={() => addSet(ei)}
+        onRemove={() => removeSet(ei)}
+        onDelete={template && isAdded(e, template) ? () => removeEntry(ei) : undefined}
+      />
+    );
+  };
+
   const doneSets = session.entries.reduce((n, e) => n + e.sets.filter((s) => s.done).length, 0);
   const totalSets = session.entries.reduce((n, e) => n + e.sets.length, 0);
   const mins = Math.round((Date.now() - session.startedAt) / 60000);
@@ -197,7 +224,7 @@ export function Workout({ sessionId, onClose, onDone }: { sessionId: string; onC
     setError(null);
     try {
       const now = Date.now();
-      const base = stopWarmup(session, now);
+      const base: Session = { ...stopWarmup(session, now), ...(pain ? { pain: true as const } : {}) };
       let s: Session = { ...base, finishedAt: now };
       let backdated = false;
       await db.transaction('rw', db.sessions, db.meta, async () => {
@@ -298,20 +325,15 @@ export function Workout({ sessionId, onClose, onDone }: { sessionId: string; onC
       ) : (<>
       <div className="cards">
       {session.entries.map((e, ei) => {
-        const ex = exMap.get(e.exerciseId);
-        if (!ex) return null;
+        const g = groupAt(groups, ei);
+        if (!g) return card(e, ei);
+        if (g.start !== ei) return null;
+        const members = session.entries.slice(g.start, g.end + 1);
         return (
-          <ExerciseCard
-            key={e.slotId}
-            entry={e}
-            ex={ex}
-            increment={template?.slots.find((sl) => sl.id === e.slotId)?.increment}
-            onSet={(si, p) => updateSet(ei, si, p)}
-            onToggle={(si) => toggleDone(ei, si)}
-            onAdd={() => addSet(ei)}
-            onRemove={() => removeSet(ei)}
-            onDelete={template && isAdded(e, template) ? () => removeEntry(ei) : undefined}
-          />
+          <div key={e.slotId} className="wo-group">
+            <p className="group-head"><GroupHead label={roundLabel(members, e.groupRestSec ?? 0)} /></p>
+            <div className="cards">{members.map((m, k) => card(m, g.start + k))}</div>
+          </div>
         );
       })}
       </div>
@@ -331,6 +353,10 @@ export function Workout({ sessionId, onClose, onDone }: { sessionId: string; onC
         {confirm === 'finish' && (
           <div className="confirm">
             <p>{doneSets < totalSets ? `${totalSets - doneSets} Sätze nicht abgehakt – die zählen als nicht geschafft.` : 'Alles abgehakt. Speichern?'}</p>
+            <label className="toggle">
+              <input type="checkbox" checked={pain} disabled={saving} onChange={(e) => setPain(e.target.checked)} />
+              <span>Etwas hat wehgetan</span>
+            </label>
             <div className="row">
               <button className="btn btn-primary" disabled={saving} onClick={() => { unlockAudio(); void finish(); }}>Speichern</button>
               <button className="btn" disabled={saving} onClick={() => { setError(null); setConfirm(null); }}>Abbrechen</button>
@@ -427,6 +453,7 @@ interface CardProps {
   entry: EntryLog;
   ex: Exercise;
   increment: number | null | undefined;
+  groupSet?: number; // in einer Gruppe: der nächste Satz der Runde in dieser Karte, −1 = ein anderes Mitglied ist dran
   onSet: (si: number, p: Partial<SetLog>) => void;
   onToggle: (si: number) => void;
   onAdd: () => void;
@@ -434,13 +461,13 @@ interface CardProps {
   onDelete?: () => void; // nur für im Training hinzugefügte Übungen
 }
 
-function ExerciseCard({ entry, ex, increment, onSet, onToggle, onAdd, onRemove, onDelete }: CardProps) {
+function ExerciseCard({ entry, ex, increment, groupSet, onSet, onToggle, onAdd, onRemove, onDelete }: CardProps) {
   const [confirmDel, setConfirmDel] = useState(false);
   const t = ex.type;
   const allDone = entry.sets.length > 0 && entry.sets.every((s) => s.done);
   const hasTarget = entry.sets.some((s) => s.targetReps != null || s.targetSec != null);
   const [picked, setPicked] = useState<number | null>(null);
-  const firstOpen = entry.sets.findIndex((s) => !s.done);
+  const firstOpen = groupSet ?? entry.sets.findIndex((s) => !s.done);
   const active = picked != null && picked < entry.sets.length ? picked : firstOpen;
   const wStep = weightStep(increment);
   const toggle = (si: number) => {
@@ -526,7 +553,7 @@ function ExerciseCard({ entry, ex, increment, onSet, onToggle, onAdd, onRemove, 
       <div className="row small-row">
         <button className="btn btn-small" onClick={onAdd}>+ Satz</button>
         {entry.sets.length > 0 && <button className="btn btn-small" onClick={onRemove}>− Satz</button>}
-        {entry.restSec > 0 && <span className="muted small push-right">Pause {fmtKg(entry.restSec / 60)} min</span>}
+        {groupSet === undefined && entry.restSec > 0 && <span className="muted small push-right">Pause {fmtKg(entry.restSec / 60)} min</span>}
       </div>
     </section>
   );

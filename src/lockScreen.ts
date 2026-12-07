@@ -26,6 +26,7 @@ export function fmtClock(sec: number): string {
 
 export interface NowPlayingEntry {
   name: string | undefined;
+  groupId?: string;
   sets: { done: boolean }[];
 }
 

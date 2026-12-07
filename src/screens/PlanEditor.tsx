@@ -3,6 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type EntryLog, type Exercise, type ExType, type Slot, type Template } from '../db';
 import { NumInput } from '../components/NumInput';
 import { Sheet } from '../components/Sheet';
+import { GroupHead } from '../components/GroupHead';
 import { fmtKg, uid, WEEKDAYS } from '../util';
 import { isCardio } from '../cardio';
 import { DEFAULT_SLOT } from '../addedExercise';
@@ -13,14 +14,16 @@ import { native } from '../native';
 import { cleanSlot, dropEdge, dropIndex, moveSlot, previewText, slotSummary } from '../planEdit';
 import { suggest } from '../progression';
 import { slotHistory } from '../sessions';
+import { cleanGroups, groupAt, groupLabel, linkNext, setGroupRest, slotGroups, unlinkNext } from '../slotGroups';
 
 export const TYPE_LABEL: Record<ExType, string> = { weighted: 'Wdh. + Gewicht', reps: 'Wdh.', hold: 'Haltezeit' };
 
 // Jede Änderung liest den Tag frisch aus der Datenbank und schreibt nur ihren Teil zurück.
+// Danach bleiben nur gültige Gruppen (Supersatz/Zirkel) stehen.
 function changeSlots(templateId: string, change: (slots: Slot[]) => Slot[]): Promise<void> {
   return db.transaction('rw', db.templates, async () => {
     const t = await db.templates.get(templateId);
-    if (t) await db.templates.update(templateId, { slots: change(t.slots) });
+    if (t) await db.templates.update(templateId, { slots: cleanGroups(change(t.slots)) });
   });
 }
 
@@ -30,9 +33,25 @@ function reorderSlot(templateId: string, slotId: string, targetId: string): Prom
     moveSlot(slots, slots.findIndex((s) => s.id === slotId), slots.findIndex((s) => s.id === targetId)));
 }
 
-function saveSlot(templateId: string, slot: Slot): Promise<void> {
-  return changeSlots(templateId, (slots) =>
-    slots.some((s) => s.id === slot.id) ? slots.map((s) => (s.id === slot.id ? slot : s)) : [...slots, slot]);
+// Die Gruppe kommt nie aus dem Entwurf, sondern vom gespeicherten Slot; `roundRest` gilt für die ganze Gruppe.
+function saveSlot(templateId: string, slot: Slot, roundRest: number): Promise<void> {
+  const { groupId: _id, groupRestSec: _rest, ...fields } = slot;
+  return changeSlots(templateId, (slots) => {
+    const stored = slots.find((s) => s.id === slot.id);
+    if (!stored) return [...slots, fields];
+    const { groupId, groupRestSec } = stored;
+    if (groupId == null) return slots.map((s) => (s.id === slot.id ? fields : s));
+    return setGroupRest(slots.map((s) => (s.id === slot.id ? { ...fields, groupId, groupRestSec } : s)), groupId, roundRest);
+  });
+}
+
+/** Verbindet die Übung mit der nächsten oder löst diese Verbindung, je nach gespeichertem Stand. */
+function toggleLink(templateId: string, slotId: string): Promise<void> {
+  return changeSlots(templateId, (slots) => {
+    const i = slots.findIndex((s) => s.id === slotId);
+    const g = groupAt(slotGroups(slots), i);
+    return g && i < g.end ? unlinkNext(slots, i, uid()) : linkNext(slots, i, uid());
+  });
 }
 
 function removeSlot(templateId: string, slotId: string): Promise<void> {
@@ -118,6 +137,7 @@ function SlotList({ template: t, exMap, onOpen }: { template: Template; exMap: M
   useEffect(() => setPending(null), [t.slots]);
   const slots = pending ?? t.slots;
   const to = drag ? dropIndex(drag.from, drag.dy, drag.heights) : -1;
+  const groups = slotGroups(slots);
 
   const down = (e: PointerEvent<HTMLButtonElement>, i: number) => {
     if (e.button !== 0 || drag || pending || !listRef.current) return;
@@ -140,7 +160,7 @@ function SlotList({ template: t, exMap, onOpen }: { template: Template; exMap: M
     if (!drag) return;
     setDrag(null);
     if (to === drag.from) return;
-    setPending(moveSlot(slots, drag.from, to));
+    setPending(cleanGroups(moveSlot(slots, drag.from, to)));
     reorderSlot(t.id, drag.id, slots[to].id).catch(() => setPending(null));
   };
   const shift = (i: number) => {
@@ -156,11 +176,17 @@ function SlotList({ template: t, exMap, onOpen }: { template: Template; exMap: M
     <ul className={`slots ${drag ? 'slots-dragging' : ''}`} ref={listRef}>
       {slots.map((s, i) => {
         const ex = exMap.get(s.exerciseId);
+        const g = groupAt(groups, i);
+        const members = g ? slots.slice(g.start, g.end + 1) : [];
+        const cls = [drag?.from === i ? 'slot-drag' : '', g ? 'slot-grouped' : '', g?.start === i ? 'slot-group-first' : '', g?.end === i ? 'slot-group-last' : ''];
         return (
-          <li key={s.id} className={drag?.from === i ? 'slot-drag' : ''} style={shift(i)}>
+          <li key={s.id} className={cls.filter(Boolean).join(' ')} style={shift(i)}>
             <button className="slot-main" onClick={() => onOpen(s)}>
+              {g?.start === i && (
+                <span className="group-head"><GroupHead label={groupLabel(members.length, Math.max(...members.map((m) => m.sets)), s.groupRestSec ?? 0)} /></span>
+              )}
               <span className="slot-name">{ex?.name ?? '?'}</span>
-              <span className="muted small">{slotSummary(s, ex)}</span>
+              <span className="muted small">{slotSummary(g ? { ...s, restSec: 0, restAfterSec: undefined } : s, ex)}</span>
             </button>
             <button
               className="slot-handle"
@@ -190,6 +216,8 @@ function SlotSheet({ template, initial, isNew, exercises, onClose }: {
   const [draft, setDraft] = useState(initial);
   const [history, setHistory] = useState<EntryLog[]>([]);
   const [del, setDel] = useState(false);
+  // Pause nach der Runde: undefined = nicht angefasst, es gilt der gespeicherte Wert.
+  const [roundRest, setRoundRest] = useState<number | null | undefined>(undefined);
   useEffect(() => {
     if (isNew) return;
     let live = true;
@@ -203,8 +231,12 @@ function SlotSheet({ template, initial, isNew, exercises, onClose }: {
   const suggestion = type && suggest(cleanSlot(draft), type, history);
   const pos = template.slots.findIndex((s) => s.id === draft.id);
   const shiftBy = (d: number) => reorderSlot(template.id, draft.id, template.slots[pos + d].id);
+  // Gruppe und Verbindung kommen vom gespeicherten Tag, damit sie nach einem Klick sofort stimmen.
+  const group = groupAt(slotGroups(template.slots), pos);
+  const hasNext = pos >= 0 && pos < template.slots.length - 1;
+  const linked = !!group && pos < group.end;
   const save = async () => {
-    await saveSlot(template.id, cleanSlot(draft));
+    await saveSlot(template.id, cleanSlot(draft), roundRest ?? NaN);
     onClose();
   };
 
@@ -215,7 +247,7 @@ function SlotSheet({ template, initial, isNew, exercises, onClose }: {
           <div className="sheet-preview">
             <p>{previewText(suggestion, type, history.length > 0)}</p>
             <p className="muted small">{suggestion.label}</p>
-            {draft.restAfterSec != null && (
+            {!group && draft.restAfterSec != null && (
               <p className="muted small">{draft.restAfterSec > 0 ? `Pause danach ${fmtKg(draft.restAfterSec / 60)} min` : 'Keine Pause danach'}</p>
             )}
           </div>
@@ -239,11 +271,23 @@ function SlotSheet({ template, initial, isNew, exercises, onClose }: {
           <label className="field"><span>Zielzeit (s)</span><NumInput value={draft.targetSec ?? null} onChange={(v) => set({ targetSec: v ?? undefined })} /></label>
         )}
       </div>
-      <div className="grid">
-        <label className="field"><span>Pause (s)</span><NumInput value={num(draft.restSec)} onChange={(v) => set({ restSec: v ?? NaN })} /></label>
-        <label className="field"><span>Pause danach (s)</span><NumInput value={draft.restAfterSec ?? null} onChange={(v) => set({ restAfterSec: v ?? undefined })} /></label>
-      </div>
-      <p className="muted small">Pause danach: nach dem letzten Satz dieser Übung, bevor die nächste beginnt. Leer = wie die Satzpause. Nach der letzten Übung des Trainings gibt es keine Pause.</p>
+      {group ? (
+        <>
+          <label className="field">
+            <span>Pause nach der Runde (s)</span>
+            <NumInput value={roundRest !== undefined ? roundRest : (template.slots[group.start].groupRestSec ?? null)} onChange={setRoundRest} />
+          </label>
+          <p className="muted small">In einer Gruppe gilt nur die Pause nach der Runde.</p>
+        </>
+      ) : (
+        <>
+          <div className="grid">
+            <label className="field"><span>Pause (s)</span><NumInput value={num(draft.restSec)} onChange={(v) => set({ restSec: v ?? NaN })} /></label>
+            <label className="field"><span>Pause danach (s)</span><NumInput value={draft.restAfterSec ?? null} onChange={(v) => set({ restAfterSec: v ?? undefined })} /></label>
+          </div>
+          <p className="muted small">Pause danach: nach dem letzten Satz dieser Übung, bevor die nächste beginnt. Leer = wie die Satzpause. Nach der letzten Übung des Trainings gibt es keine Pause.</p>
+        </>
+      )}
       {type === 'hold' && (
         <p className="muted small">Leer lassen: frei, die Werte vom letzten Mal werden vorgeschlagen.</p>
       )}
@@ -273,6 +317,11 @@ function SlotSheet({ template, initial, isNew, exercises, onClose }: {
             <button className="btn" disabled={pos <= 0} onClick={() => shiftBy(-1)}>Nach oben</button>
             <button className="btn" disabled={pos < 0 || pos >= template.slots.length - 1} onClick={() => shiftBy(1)}>Nach unten</button>
           </div>
+          {hasNext && (
+            <button className="btn" onClick={() => toggleLink(template.id, draft.id)}>
+              {linked ? 'Verbindung zur nächsten Übung lösen' : 'Mit nächster Übung verbinden'}
+            </button>
+          )}
           {!del ? (
             <button className="btn btn-ghost danger" onClick={() => setDel(true)}>Übung entfernen</button>
           ) : (
