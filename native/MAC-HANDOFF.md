@@ -4,6 +4,99 @@ Diese Datei ist für die Claude-Code-Instanz auf dem MacBook, die dort die nativ
 iOS-App baut und testet. Auf dem Laptop, auf dem der Code entstand, gibt es kein
 Xcode: alles in `native/ios-src/` ist ungetestet.
 
+## 0. Nächste Mac-Sitzung: alles in einem Branch
+
+Der Branch `factory/mac-bundle-2026-12` enthält drei Neuerungen zusammen, damit
+ein einziger Build reicht:
+
+- Pausenton auch bei gesperrtem iPhone (Issue #159, PR #172, README Abschnitt 20)
+- Apple Watch (Issue #133, PR #174, README Abschnitt 21)
+- Cardio-Strecke aus Apple Fitness (Issue #173, PR #175, README Abschnitt 22)
+
+**Schon erledigt auf dem Mac, nicht wiederholen:** Background Mode „Audio,
+AirPlay, and Picture in Picture“ im Target **App**; `WatchLink.swift` und
+`WatchPlugin.swift` im Target **App**; das Uhren-Target **CalisthenicsWatch
+Watch App** (watchOS 10.0, HealthKit, Background Mode „Workout processing“, zwei
+Health-Erklärtexte, Name Calisthenics, die sechs Dateien aus `watch/`).
+
+### Schritt 1: Neuen Stand holen (Terminal)
+
+Im Ordner `kalisthenik-tracker` nacheinander eintippen, jeweils mit Enter:
+
+```
+git checkout -- native/ios-src
+git fetch
+git checkout factory/mac-bundle-2026-12
+git pull
+git branch --show-current
+```
+
+Die erste Zeile verwirft die kleinen Änderungen, die Xcode beim letzten Mal
+selbst in die Swift-Dateien geschrieben hat („Fix“-Knöpfe). Dieselbe Korrektur
+ist schon im Branch. Die letzte Zeile muss `factory/mac-bundle-2026-12` zeigen.
+
+### Schritt 2: Bauen (Terminal)
+
+```
+cd native
+npm run sync
+```
+
+Danach Xcode öffnen (falls es nicht offen ist: `npx cap open ios`).
+
+### Schritt 3: In Xcode nichts Neues hinzufügen
+
+Es gibt **keine neue Swift-Datei**. Die Cardio-Strecke steckt in
+`HealthDaysPlugin.swift`, das schon im Projekt ist. Alle anderen Dateien sind
+schon in ihren Targets. Nichts zu tun.
+
+### Schritt 4: Health-Erklärtext ändern (Xcode, einmalig)
+
+1. Links im Navigator **App** → **App** → **Info.plist** anklicken.
+2. Die Zeile **Privacy - Health Share Usage Description**
+   (`NSHealthShareUsageDescription`) suchen und ihren Wert durch diesen Text
+   ersetzen:
+
+```
+Calisthenics liest Schritte, gegessene und verbrauchte Kalorien, Protein, Kohlenhydrate und Fett sowie Trainings und Strecken aus Apple Health und zeigt sie in der App an.
+```
+
+### Schritt 5: Auf das iPhone (Xcode)
+
+1. Oben als Ziel das **iPhone** wählen (nicht die Uhr), Schema **App**.
+2. Auf **▶** drücken. Zeigt Xcode Fehler: Fehlertext und Dateiname in den Chat
+   kopieren.
+3. In der App: Einstellungen (Zahnrad auf Home) → **Apple Health** → noch einmal
+   **Zugriff auf Apple Health erlauben**. Im Blatt von iOS unter **Lesen**
+   „Trainings“, „Gehen + Laufen (Strecke)“ und „Radfahren (Strecke)“
+   einschalten → **Erlauben**.
+
+### Schritt 6: Kurz testen (iPhone)
+
+1. **Pausenton bei gesperrtem iPhone:** Training starten, Satz abhaken, iPhone
+   sperren. Am Pausenende kommt der Ton vom iPhone, auf dem Sperrbildschirm steht
+   „Pause vorbei“, und die Apple Watch vibriert.
+2. **Strecke beim Cardio:** heute einen Lauf oder Spaziergang mit der Uhr (oder
+   einer anderen App) aufzeichnen. Dann Cardio für heute abhaken: das Feld
+   **„Strecke (km)“** ist da und mit der Strecke vorausgefüllt.
+
+Ausführliche Testlisten: README 20.4 und 22.4.
+
+### Schritt 7 (optional, zuletzt): App auf die Uhr
+
+Nur versuchen, wenn Schritt 1 bis 6 geklappt haben. Wichtig zu wissen: Die Uhr
+ist eine **Apple Watch SE (1. Generation) mit watchOS 10.6.2**, der letzten
+Version, die es für sie gibt. Beim letzten Versuch klappte die Installation
+nicht:
+
+- über die Watch-App auf dem iPhone: „This app could not be installed at this
+  time“,
+- direkt aus Xcode auf die Uhr: „Download symbols for watchOS 10.6 failed with
+  HTTP 400“.
+
+Wenn es wieder so kommt: Fehlertext in den Chat kopieren und abbrechen. Die
+iPhone-App funktioniert ohne Uhren-App ganz normal (README Abschnitt 21).
+
 ## 1. Prompt für Claude Code auf dem Mac
 
 Terminal öffnen, in den Ordner `kalisthenik-tracker` wechseln (falls er noch
@@ -72,16 +165,30 @@ sind schon erledigt?) und sag mir dann, womit wir weitermachen.
 - **Reihenfolge:** Teil 1 (`native/README.md`, Schritte 1 bis 11) → Live Activity
   (Abschnitt 16) → Apple Health (Abschnitt 17). Jeder Teil hat eine Testliste;
   erst wenn sie klappt, kommt der nächste.
-- **Ungetestet:** Die sieben Swift-Dateien in `native/ios-src/` wurden auf einem
+- **Ungetestet:** Die fünfzehn Swift-Dateien in `native/ios-src/` (neun für das
+  iPhone, sechs in `watch/` für die Apple Watch) wurden auf einem
   Linux-Laptop ohne Xcode geschrieben. Sie werden hier zum ersten Mal kompiliert
   und mit dem Xcode-Build nachgebessert. Fehler beim ersten Build sind erwartbar.
-  - `MainViewController.swift`: meldet die vier Plugins an.
+  - `MainViewController.swift`: meldet die fünf Plugins an und aktiviert die
+    Verbindung zur Uhr.
   - `RestActivityAttributes.swift`, `RestActivityPlugin.swift`,
     `RestActivityWidget.swift`: Live Activity.
-  - `HealthDaysPlugin.swift`: HealthKit (nur lesen).
-  - `RestSoundPlugin.swift`: Pausenton über der Musik (README Abschnitt 18).
+  - `HealthDaysPlugin.swift`: HealthKit (nur lesen): Tagessummen, Trainings und Strecken.
+  - `RestSoundPlugin.swift`: Pausenton über der Musik (README Abschnitt 18) und im
+    Hintergrund bei gesperrtem iPhone (Abschnitt 20, braucht in Xcode den
+    Background Mode Audio, AirPlay, and Picture in Picture). Sein
+    `RestNoticePresenter` sorgt dafür, dass „Pause vorbei“ im Hintergrund trotzdem
+    auf Sperrbildschirm und Watch erscheint.
   - `FitnessWorkoutPlugin.swift`: Trainings als Workout in Apple Health
-    schreiben (README Abschnitt 19).
+    schreiben (README Abschnitt 19); entscheidet auch, ob die Uhr oder das
+    iPhone das Workout führt (README Abschnitt 21).
+  - `WatchLink.swift`, `WatchPlugin.swift`: Verbindung zur Apple Watch
+    (WatchConnectivity) und Plugin `Watch` für die Anzeige, beide nur Target
+    App (README Abschnitt 21).
+  - `watch/CalisthenicsWatchApp.swift`, `watch/WatchAppDelegate.swift`,
+    `watch/WorkoutManager.swift`, `watch/PhoneLink.swift`,
+    `watch/RestHaptic.swift`, `watch/WorkoutView.swift`: die Uhren-App, nur im
+    Uhren-Target, ohne Capacitor (README Abschnitt 21).
 - **Web-Seite dazu** (getestet, läuft auch ohne die Plugins): `src/native.ts`
   (Brücke), `src/healthKit.ts` (prüft die Antwort des Health-Plugins, rechnet
   verbraucht = Aktiv- + Ruheenergie), `src/healthSync.ts` (Abgleich),
@@ -103,6 +210,26 @@ sind schon erledigt?) und sag mir dann, womit wir weitermachen.
   `src/fitness.ts` (Schätzung der Kalorien), `src/fitnessWorkout.ts`
   (Start/Speichern/Verwerfen). Der Pull Request wird erst nach dieser Testliste
   gemergt.
+- **Apple Watch (Issue #133):** eigener Branch und eigener Pull Request, kommt
+  nach Abschnitt 19. Die Uhren-App (SwiftUI, eigenes Target, Quellen in
+  `native/ios-src/watch/`) zeigt Übung, Satz, Ziel, Puls, Dauer und die Pause
+  mit Haptik am Ende. Mit gekoppelter Uhr führt sie das Workout
+  (`HKWorkoutSession` auf der Uhr, gestartet über `startWatchApp`), das iPhone
+  dann keins; `FitnessWorkoutPlugin.swift` stimmt das über `WatchLink.swift` ab
+  (Befehle `start`/`finish`/`discard` mit `trainingStart`, Rückmeldung
+  `running`/`saved`/`discarded`), damit pro Training genau ein Workout entsteht.
+  Einbau und Testliste: README Abschnitt 21 (Uhren-Target anlegen, HealthKit und
+  „Workout processing“, zwei Erklärtexte, Testliste 21.10). Web-Seite dazu:
+  `src/watch.ts` (`watchState()` baut die Anzeige), `native.sendWatch()` in
+  `src/native.ts`, Aufrufe in `src/screens/Workout.tsx`. Der Pull Request wird
+  erst nach dieser Testliste gemergt.
+- **Cardio-Strecke aus Apple Fitness (Issue #173):** Das Plugin `HealthDays` hat
+  die Methode `readWorkouts` mit `{ date: "YYYY-MM-DD" }`. Antwort genau:
+  `{ workouts: [{ activity: "running"|"walking"|"cycling"|"other", meters?, own }] }`
+  (`meters` ≥ 0, `own` = Quelle ist diese App), nur diese Schlüssel. Die App füllt
+  damit „Strecke (km)“ beim Abhaken von Cardio für heute vor
+  (`src/workoutDistance.ts`). Einbau und Testliste: README Abschnitt 22. Der Pull
+  Request wird erst nach dieser Testliste gemergt.
 - **Kostenlose Apple-ID:** Mit einer kostenlosen Apple-ID (Personal Team) ist
   HealthKit möglicherweise nicht verfügbar – dann entweder das bezahlte Apple
   Developer Program nutzen oder die Capability HealthKit wieder entfernen und

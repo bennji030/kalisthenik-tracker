@@ -8,5 +8,7 @@ class MainViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(RestSoundPlugin())
         bridge?.registerPluginInstance(HealthDaysPlugin())
         bridge?.registerPluginInstance(FitnessWorkoutPlugin())
+        bridge?.registerPluginInstance(WatchPlugin())
+        WatchLink.shared.activate()
     }
 }

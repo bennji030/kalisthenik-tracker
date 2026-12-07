@@ -2,6 +2,7 @@
 // Bewusst ohne Capacitor-Pakete: die Hülle stellt window.Capacitor.nativePromise selbst bereit.
 import type { NowPlayingEntry } from './lockScreen';
 import { nextInOrder } from './slotGroups';
+import type { WatchState } from './watch';
 
 export interface Bridge {
   nativePromise(plugin: string, method: string, options?: unknown): Promise<unknown>;
@@ -60,14 +61,20 @@ export interface Native {
   isNative(): boolean;
   /** Pausen-/Erfolgston über das Plugin RestSound (senkt die Musik kurz ab); false = Plugin fehlt, dann Web Audio. */
   playSound(name: 'rest' | 'success'): boolean;
+  /** Pausenton im Hintergrund über RestSound (Abschnitt 20); false = Plugin fehlt oder Ende schon vorbei. */
+  scheduleTone(endAt: number, now?: number): boolean;
+  cancelTone(): void;
   healthAvailable(): boolean;
   requestHealth(): Promise<void>;
   readHealthDays(since: string): Promise<unknown>;
+  readWorkouts(date: string): Promise<unknown>;
   fitnessAvailable(): boolean;
   requestFitness(): Promise<void>;
   startWorkout(activity: FitnessActivity, start: number): Promise<void>;
   finishWorkout(w: { activity: FitnessActivity; start: number; end: number; kcal: number }): Promise<void>;
   discardWorkout(): Promise<void>;
+  /** Anzeige der Apple-Watch-App über das Plugin Watch; null = kein Training aktiv. */
+  sendWatch(state: WatchState | null): Promise<void>;
 }
 
 export function createNative(bridge: Bridge | null): Native {
@@ -94,12 +101,29 @@ export function createNative(bridge: Bridge | null): Native {
     bridge.nativePromise('RestSound', 'play', { file: name }).catch(() => undefined);
     return true;
   };
+  // Pausenton im Hintergrund: ebenfalls ohne Warteschlange (native/README.md, Abschnitt 20).
+  const cancelTone = (): void => {
+    if (!bridge || bridge.isPluginAvailable?.('RestSound') !== true) return;
+    bridge.nativePromise('RestSound', 'cancel').catch(() => undefined);
+  };
+  const scheduleTone = (endAt: number, now = Date.now()): boolean => {
+    if (!bridge || bridge.isPluginAvailable?.('RestSound') !== true) return false;
+    if (endAt <= now) {
+      cancelTone();
+      return false;
+    }
+    bridge.nativePromise('RestSound', 'schedule', { endsAt: endAt }).catch(() => undefined);
+    return true;
+  };
   // Apple Fitness: wie Health ohne die Warteschlange (native/README.md, Abschnitt 19).
   const fitnessAvailable = () => bridge?.isPluginAvailable?.('FitnessWorkout') === true;
   const fitness = (method: string, options?: unknown): Promise<void> =>
     bridge && fitnessAvailable()
       ? bridge.nativePromise('FitnessWorkout', method, options).then(() => undefined)
       : Promise.reject(new Error('FitnessWorkout fehlt'));
+  // Apple Watch: nur die Anzeige; welches Gerät das Workout führt, entscheidet Swift (native/README.md, Abschnitt 21).
+  const watch = (options: unknown): Promise<void> =>
+    bridge?.isPluginAvailable?.('Watch') === true ? call('Watch', 'sendState', options) : Promise.resolve();
   return {
     requestPermission() {
       if (!bridge || asked) return Promise.resolve();
@@ -137,15 +161,19 @@ export function createNative(bridge: Bridge | null): Native {
     endRest,
     isNative: () => bridge !== null,
     playSound,
+    scheduleTone,
+    cancelTone,
     healthAvailable,
     requestHealth: () =>
       bridge && healthAvailable() ? bridge.nativePromise('HealthDays', 'requestAuthorization').then(() => undefined) : missing(),
     readHealthDays: (since) => (bridge && healthAvailable() ? bridge.nativePromise('HealthDays', 'readDays', { since }) : missing()),
+    readWorkouts: (date) => (bridge && healthAvailable() ? bridge.nativePromise('HealthDays', 'readWorkouts', { date }) : missing()),
     fitnessAvailable,
     requestFitness: () => fitness('requestAuthorization'),
     startWorkout: (activity, start) => fitness('start', { activity, start }),
     finishWorkout: (w) => fitness('finish', { activity: w.activity, start: w.start, end: w.end, kcal: w.kcal }),
     discardWorkout: () => fitness('discard'),
+    sendWatch: (state) => watch(state ? { active: true, ...state } : { active: false }),
   };
 }
 

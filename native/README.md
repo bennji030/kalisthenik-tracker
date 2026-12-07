@@ -25,6 +25,9 @@ Das Terminal findest du unter Programme → Dienstprogramme → Terminal (oder
 - Trainings speichert die native App als Workout in Apple Health, damit sie in
   der Fitness-App stehen und für die Ringe zählen. Auch das ist **noch
   ungetestet**: siehe Abschnitt 19, nach Abschnitt 17.
+- Die Apple Watch zeigt während des Trainings Übung, Satz, Ziel, Puls, Dauer
+  und die Pause und führt das Workout. Auch das ist **noch ungetestet**: siehe
+  Abschnitt 21, nach Abschnitt 19.
 - Wer mit Claude Code auf dem Mac weitermacht: `native/MAC-HANDOFF.md` lesen.
 
 ## 2. Voraussetzungen
@@ -234,9 +237,10 @@ Ein Training starten und Punkt für Punkt prüfen:
    **Erlauben** tippen. Ohne das kommen keine Pausen-Mitteilungen (siehe
    Schritt 14, falls versehentlich abgelehnt).
 3. **iPhone während einer Pause sperren** → bei Pausenende kommt eine Mitteilung
-   mit Ton: „Pause vorbei“ / „Weiter mit …“ (Name der nächsten Übung).
-4. **App bleibt offen** während der Pause → nur der Piep der App, keine zweite
-   Mitteilung, kein doppelter Ton.
+   „Pause vorbei“ / „Weiter mit …“ (Name der nächsten Übung). Den Ton dazu spielt
+   mit Abschnitt 20 die App selbst (ohne ihn die Mitteilung mit Ton).
+4. **App bleibt offen** während der Pause → nur ein Piep, keine zweite
+   Mitteilung mit Ton, kein doppelter Ton.
 5. **−15 / +15** → die Mitteilung kommt entsprechend früher oder später.
    **✕**, „Training beenden“ und „Training verwerfen“ → es kommt keine Mitteilung
    mehr. Nach „Training beenden“ (Speichern) und „Training verwerfen“ verschwindet
@@ -245,7 +249,8 @@ Ein Training starten und Punkt für Punkt prüfen:
    Mitteilung (es steht immer nur eine da). Dafür einmal neu `npm run sync`
    (keine Swift-Änderung).
 6. **Erfolgsbildschirm** nach „Training beenden“ → Erfolgs-Vibration.
-7. **Pausenton über der Musik**: siehe Abschnitt 18 (ungetestet, von Hand eingebaut).
+7. **Pausenton über der Musik**: siehe Abschnitt 18, im Hintergrund und bei
+   gesperrtem iPhone Abschnitt 20 (ungetestet, von Hand eingebaut).
 
 ## 12. Später aktualisieren
 
@@ -278,7 +283,9 @@ Dann in Xcode auf ▶ klicken.
   in Xcode von Hand eingebaut: siehe Abschnitt 16.
 - Der Pausenton, der die Musik kurz leiser macht, ist **ungetestet** und wird
   ebenfalls von Hand eingebaut: siehe Abschnitt 18. Ohne ihn spielt die App den
-  alten Web-Audio-Ton (Musik läuft weiter, Stummschalter schaltet ihn aus).
+  alten Web-Audio-Ton (Musik läuft weiter, Stummschalter schaltet ihn aus). Im
+  Hintergrund und bei gesperrtem iPhone kommt der Ton nur mit Abschnitt 20
+  (Background Mode Audio); ohne ihn nur die Mitteilung mit Ton.
 
 ## 14. Typische Fehler
 
@@ -593,7 +600,7 @@ Das Target **RestWidget** bekommt **kein** HealthKit.
 4. Als Wert diesen Text eintragen:
 
    ```
-   Calisthenics liest Schritte, gegessene und verbrauchte Kalorien sowie Protein, Kohlenhydrate und Fett aus Apple Health und zeigt sie in der App an.
+   Calisthenics liest Schritte, gegessene und verbrauchte Kalorien, Protein, Kohlenhydrate und Fett sowie Trainings und Strecken aus Apple Health und zeigt sie in der App an.
    ```
 
 Ohne diesen Eintrag stürzt die App ab, sobald man den Zugriff erlauben will.
@@ -666,7 +673,8 @@ Läuft in einer anderen App Musik, wird sie kurz leiser, solange der Pausenton
 (und beim Beenden des Trainings der Erfolgston) spielt, danach ist sie wieder
 normal laut. Die Musik wird nie gestoppt oder pausiert. Der Ton klingt auch bei
 eingeschaltetem **Stummschalter**. Er kommt nur, wenn unter Einstellungen →
-Training „Ton bei Pausenende“ an ist, und nur bei geöffneter App. Fehlt das
+Training „Ton bei Pausenende“ an ist. Im Hintergrund und bei gesperrtem iPhone
+spielt ihn die App mit Abschnitt 20. Fehlt das
 Plugin, spielt die App den alten Web-Audio-Ton.
 
 ### 18.1 Code holen
@@ -806,6 +814,10 @@ bridge?.registerPluginInstance(FitnessWorkoutPlugin())
 
 Fehlt die vierte, ist der Code nicht aktuell: 19.1 wiederholen.
 
+Stehen dort schon zwei weitere Zeilen mit `WatchPlugin` und `WatchLink`, ist
+der Code für die Apple Watch dabei: dann zuerst 21.2 erledigen, sonst baut die
+App nicht.
+
 ### 19.4 HealthKit
 
 Die Capability **HealthKit** ist seit 17.3 beim Target **App** eingeschaltet.
@@ -878,3 +890,413 @@ Ohne diesen Eintrag stürzt die App ab, sobald man den Zugriff erlauben will.
 | Das Workout hat keine Kalorien oder zählt nicht für den Bewegen-Ring | Freigabe „Aktivenergie“ unter Schreiben fehlt (siehe zwei Zeilen darüber). |
 | Auf iOS 26 läuft nach dem Speichern oder Verwerfen noch ein Workout weiter | Fehler im Plugin (Session wurde nicht beendet). Konsole kopieren und wie in Schritt 15 melden. |
 | Ein anderer Swift-Fehler in `FitnessWorkoutPlugin.swift` | Erwartbar, die Datei ist ungetestet. Fehlertext und Dateiname wie in Schritt 15 in den Chat kopieren. |
+
+## 20. Pausenton im Hintergrund und bei gesperrtem iPhone
+
+> **Achtung, ungetestet.** Die neuen Methoden `schedule` und `cancel` in
+> `RestSoundPlugin.swift` wurden ohne Mac geschrieben. Die Datei konnte weder
+> kompiliert noch ausprobiert werden. Kompiliert und nachgebessert wird erst hier
+> auf dem Mac. Xcode darf beim ersten Versuch Fehler zeigen: den Fehlertext wie
+> in Schritt 15 in den Chat kopieren, dann wird die Datei korrigiert.
+
+Bisher kam der Pausenton nur bei geöffneter App. Mit Apple Watch am Handgelenk und
+gesperrtem iPhone landet die Mitteilung nur auf der Watch (sie vibriert), das
+iPhone bleibt still. Deshalb hält die App während einer Pause mit „Ton bei
+Pausenende“ an eine lautlose Audio-Sitzung offen (Lautstärke 0, die Musik wird
+dabei nicht verändert) und spielt am Pausenende den Ton selbst, wobei die Musik
+kurz leiser wird. Die Mitteilung bleibt (die Watch vibriert weiter), hat aber
+dann keinen Ton, damit er nicht doppelt kommt. Ein Ton, der mehr als 2 Sekunden
+nach dem Pausenende käme, wird nicht mehr gespielt.
+
+Weil die App während der Pause im Hintergrund wach bleibt, fragt iOS sie am
+Pausenende, ob die Mitteilung gezeigt werden soll. Ohne Zusatz hätte die App
+„nein“ gesagt (die Mitteilung ist für die offene App stumm geschaltet), und es kam
+gar keine Mitteilung, auch nicht auf der Watch. `RestSoundPlugin.swift` sagt jetzt
+„zeigen“, sobald die App nicht im Vordergrund ist; bei offener App bleibt sie wie
+bisher weg.
+
+### 20.1 Code holen
+
+Im Ordner `kalisthenik-tracker`:
+
+```
+git pull --rebase
+```
+
+```
+cd native
+```
+
+```
+npm run sync
+```
+
+```
+npx cap open ios
+```
+
+### 20.2 Background Mode Audio einschalten
+
+In Xcode links oben auf das Projekt **App** klicken, bei **Targets** das Target
+**App** wählen (nicht RestWidget) → **Signing & Capabilities** → **+ Capability**
+→ **Background Modes** → Haken bei **Audio, AirPlay, and Picture in Picture**.
+`RestSoundPlugin.swift` ist schon im Projekt (Abschnitt 18).
+
+### 20.3 Starten
+
+Oben auf ▶ drücken, wie in Abschnitt 8.
+
+### 20.4 Testliste
+
+Auf dem iPhone, jeweils Training starten, Satz abhaken, Pause ablaufen lassen:
+
+1. **App offen, Musik läuft** → die Musik wird erst am Pausenende leiser, ein Ton,
+   kein zweiter Ton von der Mitteilung, danach ist die Musik wieder normal laut.
+2. **App im Hintergrund** (Home-Taste), Musik läuft → Ton und leiser werdende
+   Musik am Pausenende, vorher war die Musik die ganze Pause nicht leiser.
+3. **iPhone gesperrt**, mit und ohne Musik → Ton am Pausenende.
+4. **Mit Apple Watch am Handgelenk**, iPhone gesperrt → die Watch vibriert, das
+   iPhone spielt den Ton, und auf dem Sperrbildschirm steht „Pause vorbei“ (ohne
+   eigenen Ton).
+5. „Ton bei Pausenende“ aus → kein Ton, die Mitteilung ohne Ton, die Musik
+   unverändert, die Watch vibriert trotzdem.
+6. **−15 / +15** und **✕** im Hintergrund (vorher über die Live Activity oder
+   vorher in der App ändern) → der Ton kommt entsprechend früher oder später, nach
+   ✕ kommt keiner.
+7. **Pause ist länger als ~2 Sekunden vorbei**, dann die App öffnen → „Los
+   geht’s!“, aber kein Ton.
+8. Nach dem Ton ist die Musik wieder normal laut und war während der ganzen Pause
+   nicht leiser.
+
+### 20.5 Typische Fehler
+
+| Symptom | Was tun |
+| --- | --- |
+| Im Hintergrund oder gesperrt kommt kein Ton | Background Mode **Audio, AirPlay, and Picture in Picture** fehlt, siehe 20.2. |
+| Die Musik ist schon während der Pause leiser | Die Sitzung läuft mit Ducking. Genau beschreiben und in den Chat kopieren. |
+| Im Hintergrund oder gesperrt kommt keine Mitteilung „Pause vorbei“ | `npm run sync` vergessen oder alte `RestSoundPlugin.swift` im Projekt. Neu holen (20.1) und neu bauen. |
+| Bei offener App erscheint oben ein Banner „Pause vorbei“ | Sollte nicht sein. Genau beschreiben und in den Chat kopieren. |
+| Der Ton kommt doppelt | Die Mitteilung hat noch einen Ton. Neu `npm run sync` und neu bauen. |
+| Ein anderer Swift-Fehler in `RestSoundPlugin.swift` | Erwartbar, die Datei ist ungetestet. Fehlertext und Dateiname wie in Schritt 15 in den Chat kopieren. |
+
+## 21. Apple Watch
+
+> **Achtung, ungetestet.** `WatchLink.swift` und `WatchPlugin.swift` in
+> `native/ios-src/`, die sechs Dateien in `native/ios-src/watch/` und die
+> Änderungen an `FitnessWorkoutPlugin.swift` wurden ohne Mac geschrieben. Nichts
+> davon konnte kompiliert oder ausprobiert werden. Kompiliert und nachgebessert
+> wird erst hier auf dem Mac. Es ist also normal, wenn Xcode beim ersten Versuch
+> Fehler zeigt: den Fehlertext wie in Schritt 15 in den Chat kopieren, dann
+> werden die Dateien korrigiert. **Der Pull Request wird nicht gemergt, bevor
+> die Testliste in 21.10 geklappt hat.**
+
+Die Apple Watch zeigt während des Trainings, was gerade dran ist:
+
+- Trainingstag, **Übung**, **Satz x/y** und das **Ziel** (z. B. „6 × +10 kg“),
+  dazu **Puls** und **Trainingsdauer**.
+- In der **Pause** groß den Countdown, darunter den nächsten Satz. Am Ende der
+  Pause tippt die Uhr einmal ans Handgelenk, auch wenn es gesenkt ist.
+- Die Uhr führt das **Workout** (Puls, Ringe), das iPhone dann keins.
+  „Speichern“ am iPhone speichert das Workout der Uhr, „Training verwerfen“
+  verwirft es. Pro Training steht immer **genau ein** Workout in der Fitness-App.
+- **Ohne Uhr** (aus, außer Reichweite, Uhren-App nicht installiert) bleibt alles
+  wie in Abschnitt 19.
+- Die Uhr läuft nur mit, wenn „Trainings in Apple Fitness speichern“ an ist
+  (19.6). Für Cardio und für Trainings, die für einen anderen Tag eingetragen
+  werden, passiert an der Uhr nichts.
+- Die Uhr hat **keinen „Beenden“-Knopf**: beendet wird nur am iPhone. Die Uhr
+  zeigt Puls, Satz, Dauer und Pause.
+- An der Uhr wird nichts abgehakt, bedient wird weiter am iPhone.
+
+**Voraussetzung:** Abschnitt 19 ist erledigt, Trainings landen in der
+Fitness-App. Die Uhr ist mit dem iPhone gekoppelt und hat watchOS 10 oder neuer.
+
+### 21.1 Code holen
+
+Im Ordner `kalisthenik-tracker`:
+
+```
+git pull --rebase
+```
+
+Dasselbe gilt später vor jedem `git push`: erst `git pull --rebase`, dann
+pushen. Niemals `--force` verwenden.
+
+```
+cd native
+```
+
+```
+npm run sync
+```
+
+```
+npx cap open ios
+```
+
+### 21.2 Zwei Dateien zum Target App hinzufügen
+
+Ohne diesen Schritt baut die App nicht mehr („Cannot find 'WatchPlugin' in
+scope“), weil `MainViewController.swift` das neue Plugin anmeldet.
+
+1. Links im Navigator Rechtsklick auf die Gruppe **App** (die mit
+   `AppDelegate.swift` darin) → **Add Files to “App”…**
+2. Im Ordner `kalisthenik-tracker/native/ios-src` die Dateien
+   `WatchLink.swift` und `WatchPlugin.swift` auswählen (⌘-Klick für beide).
+   Den Ordner `watch` hier **nicht** auswählen.
+3. **Copy items if needed** muss **aus** sein (oder bei „Action“ **Reference
+   files in place** wählen).
+4. Auf **Add** klicken.
+5. Beide Dateien nacheinander links anklicken, rechts im File inspector (⌥⌘1)
+   unter **Target Membership**: **App** an, **RestWidget** aus.
+
+### 21.3 Anmeldung prüfen
+
+`MainViewController.swift` links anklicken. Dort müssen jetzt diese Zeilen
+stehen:
+
+```swift
+bridge?.registerPluginInstance(RestActivityPlugin())
+bridge?.registerPluginInstance(RestSoundPlugin())
+bridge?.registerPluginInstance(HealthDaysPlugin())
+bridge?.registerPluginInstance(FitnessWorkoutPlugin())
+bridge?.registerPluginInstance(WatchPlugin())
+WatchLink.shared.activate()
+```
+
+Fehlen die letzten beiden, ist der Code nicht aktuell: 21.1 wiederholen.
+
+### 21.4 Uhren-Target anlegen
+
+1. In Xcode oben im Menü: **File → New → Target…**
+2. Oben den Reiter **watchOS** wählen, dann **App** → **Next**.
+3. Ausfüllen:
+   - Product Name: `CalisthenicsWatch`
+   - Team: dasselbe wie beim Target App
+   - Interface: **SwiftUI**, Language: **Swift**
+   - **Watch App for Existing iOS App** auswählen, als App **App**
+   - Haken bei „Include Tests“ und „Include Notification Scene“ **aus**
+4. **Finish**. Fragt Xcode „Activate scheme?“: **Activate**.
+5. Links ist eine neue Gruppe **CalisthenicsWatch Watch App** entstanden. Darin
+   die erzeugten Swift-Dateien löschen (`CalisthenicsWatchApp.swift` und
+   `ContentView.swift`): Rechtsklick → **Delete** → **Move to Trash**. Der
+   Ordner `Assets` bleibt.
+6. Rechtsklick auf die Gruppe **CalisthenicsWatch Watch App** → **Add Files to
+   “App”…** → im Ordner `kalisthenik-tracker/native/ios-src/watch` alle sechs
+   Dateien auswählen:
+   `CalisthenicsWatchApp.swift`, `WatchAppDelegate.swift`,
+   `WorkoutManager.swift`, `PhoneLink.swift`, `RestHaptic.swift`,
+   `WorkoutView.swift`.
+7. **Copy items if needed** aus. Unter **Targets** nur **CalisthenicsWatch Watch
+   App** anhaken, **App** und **RestWidget** aus. **Add**.
+8. Zur Kontrolle jede der sechs Dateien anklicken: rechts unter **Target
+   Membership** ist nur das Uhren-Target an.
+9. Links ganz oben das blaue Projekt **App** anklicken → Target
+   **CalisthenicsWatch Watch App** → Reiter **General** → **Minimum
+   Deployments**: watchOS **10.0** (oder neuer).
+10. Im selben Reiter unter **Identity** den **Display Name** auf `Calisthenics`
+    setzen.
+
+### 21.5 Capabilities der Uhren-App
+
+Target **CalisthenicsWatch Watch App** → Reiter **Signing & Capabilities**:
+
+1. **+ Capability** → **HealthKit**. Die beiden Haken darunter bleiben aus.
+2. **+ Capability** → **Background Modes** → Haken bei **Workout processing**.
+
+Ohne „Workout processing“ schläft die Uhren-App ein, sobald das Handgelenk
+gesenkt wird: kein Puls, keine Haptik am Pausenende.
+
+### 21.6 Erklärtexte für die Uhr eintragen
+
+Target **CalisthenicsWatch Watch App** → Reiter **Info**. Mit der Maus über eine
+Zeile fahren, auf das `+` klicken und zwei Einträge vom Typ **String** anlegen:
+
+1. Schlüssel `NSHealthShareUsageDescription` („Privacy - Health Share Usage
+   Description“), Wert:
+
+   ```
+   Calisthenics zeigt deinen Puls während des Trainings auf der Apple Watch.
+   ```
+
+2. Schlüssel `NSHealthUpdateUsageDescription` („Privacy - Health Update Usage
+   Description“), Wert:
+
+   ```
+   Calisthenics speichert dein Training als Workout in Apple Health, damit es in der Fitness-App und für die Ringe zählt.
+   ```
+
+Ohne diese Einträge stürzt die Uhren-App ab, sobald ein Training startet.
+
+### 21.7 Uhren-Target signieren
+
+Target **CalisthenicsWatch Watch App** → **Signing & Capabilities**:
+
+1. **Automatically manage signing** an.
+2. **Team**: dasselbe wie beim Target App.
+3. Der **Bundle Identifier** beginnt mit dem der App und endet auf
+   `.watchkitapp` (Xcode trägt das selbst ein). Nicht ändern.
+
+### 21.8 Starten
+
+1. Die Uhr muss entsperrt am Handgelenk und in der Nähe des iPhones sein. Beim
+   ersten Mal an der Uhr den **Entwicklermodus** einschalten: Uhr →
+   Einstellungen → Datenschutz & Sicherheit → Entwicklermodus (die Uhr startet
+   neu). Erscheint der Punkt nicht: Uhr und iPhone am Mac lassen und in Xcode
+   **Window → Devices and Simulators** öffnen, bis die Uhr dort auftaucht.
+2. In Xcode das Schema **App** und das eigene iPhone wählen, dann ▶ (⌘R). Die
+   Uhren-App wird mit auf die Uhr installiert. Das dauert beim ersten Mal ein
+   paar Minuten.
+3. Steht „Calisthenics“ danach nicht auf der Uhr: iPhone → Watch-App → nach
+   unten zu „Verfügbare Apps“ → **Installieren**. Oder in Xcode das Schema
+   **CalisthenicsWatch Watch App** und die Uhr wählen und ▶.
+4. Am iPhone ein Training starten. Die Uhr öffnet die App von selbst und fragt
+   einmal nach dem Zugriff auf Health: **Alle aktivieren** → **Erlauben**
+   (Herzfrequenz und Aktivenergie lesen, Trainings und Aktivenergie schreiben).
+
+### 21.9 Was wo passiert
+
+- **Start am iPhone:** Das iPhone startet die Uhren-App und überlässt ihr das
+  Workout. Klappt das nicht (Uhr aus oder außer Reichweite), läuft das Workout
+  wie in Abschnitt 19 auf dem iPhone.
+- **Speichern am iPhone:** Die Uhr beendet und speichert ihr Workout. Hat die
+  Uhr ihr Workout nie bestätigt, speichert das iPhone und die Uhr verwirft.
+- **Verwerfen am iPhone:** Die Uhr verwirft ihr Workout.
+- Ist die Uhr beim Speichern gerade nicht erreichbar, holt sie das nach, sobald
+  sie wieder Verbindung hat. Das Workout endet trotzdem zur richtigen Zeit.
+
+### 21.10 Testliste
+
+1. **Anzeige**: am iPhone ein Krafttraining starten. Die Uhr zeigt den
+   Trainingstag, die erste Übung, „Satz 1/…“ und das Ziel (z. B. „6 × +10 kg“,
+   „8 Wdh.“ oder „30 s“). Am iPhone mit −/+ einen Wert ändern: das Ziel auf der
+   Uhr ändert sich mit.
+2. **Puls**: nach wenigen Sekunden steht statt „–“ der Puls da und ändert sich.
+3. **Dauer**: die Trainingsdauer läuft mit und passt zur Anzeige im iPhone.
+4. **Pause**: einen Satz abhaken. Die Uhr zeigt groß den Countdown, darunter
+   den nächsten Satz. Am Ende wechselt sie zurück zur Übung.
+5. **Haptik bei gesenktem Handgelenk**: Satz abhaken, Arm hängen lassen (Display
+   aus oder gedimmt). Am Ende der Pause tippt die Uhr genau einmal.
+6. **−15 / +15**: während der Pause am iPhone −15 und +15 tippen. Der Countdown
+   auf der Uhr springt mit, die Haptik kommt zur neuen Zeit und nur einmal.
+   Pause am iPhone überspringen: keine Haptik.
+7. **Supersatz** (falls im Plan): die Uhr zeigt die Übungen in derselben
+   Reihenfolge wie das iPhone (Runde für Runde).
+8. **Alle Sätze erledigt**: nach dem letzten Haken steht „Alle Sätze erledigt“.
+9. **Speichern**: „Training beenden“ → „Speichern“. Die Uhr zeigt „Kein
+   Training aktiv“. In der Fitness-App steht **genau ein** Workout
+   „Traditionelles Krafttraining“ mit der richtigen Dauer, mit
+   **Herzfrequenz** und Kalorien. Kein zweites vom iPhone.
+10. **Verwerfen**: Training starten, einen Satz abhaken, „Training verwerfen“ →
+    „Löschen“. In der Fitness-App steht **kein** neues Workout, auf der Uhr
+    läuft keins mehr (kein grünes Symbol oben).
+11. **Ohne Uhr**: Uhr ausschalten (oder Flugmodus an der Uhr), Training am
+    iPhone starten und speichern. Alles wie in 19.7: genau ein Workout, diesmal
+    vom iPhone. Dasselbe mit gelöschter Uhren-App (danach neu installieren).
+12. **Uhr unterwegs weg**: Training mit Uhr starten, an der Uhr den Flugmodus
+    einschalten, am iPhone speichern. Flugmodus aus: nach kurzer Zeit steht
+    genau ein Workout in der Fitness-App.
+13. **Zurück und wieder öffnen**: im Training „Zurück“, dann das Training wieder
+    öffnen. Die Uhr zeigt weiter das Training, das Workout läuft durch.
+14. **Für einen anderen Tag eintragen**: Training → vergangenen Tag wählen →
+    „Training eintragen“, einen Satz abhaken, speichern. Die Uhr bleibt bei
+    „Kein Training aktiv“, kein Workout.
+15. **Cardio**: Cardio mit Minuten abhaken. Die Uhr tut nichts, das Workout
+    kommt wie in 19.7 vom iPhone.
+16. **Schalter aus**: „Trainings in Apple Fitness speichern“ ausschalten,
+    Training starten. Kein Workout, weder Uhr noch iPhone. Schalter wieder an.
+17. **Flugmodus am iPhone**: alles oben funktioniert ohne Netz (Bluetooth
+    bleibt an).
+
+### 21.11 Bekannte Grenzen
+
+- Stürzt die Uhren-App mitten im Training ab oder geht der Uhr der Akku aus,
+  ist ihr Workout verloren; das Training in der App ist davon nicht betroffen.
+- Stirbt die Uhr, nachdem sie „läuft“ gemeldet hat, und ist sie beim „Speichern“
+  nicht erreichbar, entsteht für das Training kein Workout (nie zwei).
+- Ohne „Trainings in Apple Fitness speichern“ zeigt die Uhr das Training nur,
+  solange ihre App offen ist: kein Puls, keine Haptik bei gesenktem Handgelenk.
+
+### 21.12 Typische Fehler bei der Apple Watch
+
+| Symptom | Was tun |
+| --- | --- |
+| „Cannot find 'WatchPlugin' in scope“ oder „Cannot find 'WatchLink' in scope“ | `WatchLink.swift` oder `WatchPlugin.swift` fehlt im Projekt oder gehört nicht zum Target App. Siehe 21.2. |
+| „No such module 'Capacitor'“ in `WatchPlugin.swift` | Die Datei gehört fälschlich zum Uhren-Target oder zu RestWidget. Nur **App** anhaken, siehe 21.2, Punkt 5. |
+| „No such module 'Capacitor'“ in einer Datei aus `watch/` | Das darf nicht vorkommen, die Uhren-Dateien nutzen Capacitor nicht. Vermutlich wurde eine Datei aus `ios-src` (ohne `watch`) dem Uhren-Target zugeordnet: dort den Haken entfernen. |
+| „Cannot find 'WorkoutManager' in scope“ (oder `PhoneLink`, `RestHaptic`, `WorkoutView`) | Eine der sechs Dateien aus `watch/` fehlt im Uhren-Target. Siehe 21.4, Punkt 6 bis 8. |
+| „'main' attribute can only apply to one type“ | Die von Xcode erzeugte `CalisthenicsWatchApp.swift` wurde nicht gelöscht. Siehe 21.4, Punkt 5. |
+| Fehler in einer Datei aus `watch/` beim Bauen des Targets App oder RestWidget | Die Datei gehört fälschlich zu diesem Target. Nur das Uhren-Target anhaken. |
+| HealthKit lässt sich beim Uhren-Target nicht einschalten, oder Xcode meldet einen Fehler beim Signieren | Mit einer kostenlosen Apple-ID ist HealthKit möglicherweise nicht verfügbar (wie in 17.8, erste Zeile). Dann braucht es das bezahlte Apple Developer Program. Bis dahin das Uhren-Target aus dem Schema nehmen; die App läuft ohne Uhr wie in Abschnitt 19. |
+| Die Uhren-App stürzt beim Start eines Trainings ab | Ein Erklärtext fehlt. Siehe 21.6. |
+| Die Uhr zeigt „Kein Training aktiv“, obwohl eines läuft | Uhren-App nicht installiert (21.8, Punkt 3), Uhr außer Reichweite oder Bluetooth aus. Am iPhone das Training einmal mit „Zurück“ verlassen und wieder öffnen oder einen Wert ändern: dann schickt es den Stand neu. Hilft das nicht: Xcode-Konsole kopieren und wie in Schritt 15 melden. |
+| Die Uhr zeigt das Training, aber keinen Puls („–“ bleibt) | Es läuft kein Workout auf der Uhr: „Trainings in Apple Fitness speichern“ ist aus (19.6), oder der Health-Zugriff an der Uhr wurde abgelehnt (iPhone → Health-App → Profilbild → Apps → Calisthenics → alles einschalten), oder die Uhr sitzt zu locker. |
+| Keine Haptik am Pausenende bei gesenktem Handgelenk | „Workout processing“ fehlt (21.5) oder es läuft kein Workout (Zeile darüber). |
+| Zwei Workouts für ein Training in der Fitness-App | Fehler in der Abstimmung zwischen Uhr und iPhone. Aufschreiben, was genau gemacht wurde (Uhr erreichbar?), Konsole kopieren und wie in Schritt 15 melden. |
+| Nach dem Speichern oder Verwerfen läuft auf der Uhr noch ein Workout | Die Uhr hat keinen „Beenden“-Knopf. Am iPhone das Training speichern oder verwerfen; hilft das nicht, die Uhren-App schließen und wie in Schritt 15 melden. |
+| Ein anderer Swift-Fehler in einer der neuen Dateien | Erwartbar, die Dateien sind ungetestet. Fehlertext und Dateiname wie in Schritt 15 in den Chat kopieren. |
+
+## 22. Cardio-Strecke aus Apple Fitness
+
+> **Achtung, ungetestet.** Die Methode `readWorkouts` in
+> `native/ios-src/HealthDaysPlugin.swift` wurde ohne Mac geschrieben. Die Datei
+> konnte weder kompiliert noch ausprobiert werden. Kompiliert und nachgebessert
+> wird erst hier auf dem Mac. Es ist also normal, wenn Xcode beim ersten Versuch
+> Fehler zeigt: den Fehlertext wie in Schritt 15 in den Chat kopieren. **Der Pull
+> Request dazu wird nicht gemergt, bevor die Testliste in 22.4 geklappt hat.**
+
+Wer den Cardio-Tag für heute abhakt, bekommt das Feld „Strecke (km)“ mit der
+heutigen Strecke aus Apple Health vorausgefüllt: Summe aller Läufe, Spaziergänge
+und Radfahrten von heute, die nicht von dieser App stammen (z. B. von der Uhr
+oder Strava). Eine getippte Zahl wird nie überschrieben. Ohne Zugriff, ohne Daten
+oder ohne Plugin bleibt das Feld leer, es erscheint keine Meldung. Es ist nur
+Lesen.
+
+**Voraussetzung:** Abschnitt 17 ist erledigt, Apple Health läuft in der App.
+
+### 22.1 Code holen
+
+Im Ordner `kalisthenik-tracker` den Stand holen und neu bauen wie in 17.1
+(`git pull`, `cd native`, `npm run sync`), dann in Xcode ▶. Eine neue Datei ist
+nicht nötig, `HealthDaysPlugin.swift` ist schon im Projekt.
+
+### 22.2 Erklärtext anpassen
+
+Wer die `Info.plist` schon aus 17.4 hat, muss den Wert von
+`NSHealthShareUsageDescription` ersetzen (Neuinstallation nicht nötig):
+
+```
+Calisthenics liest Schritte, gegessene und verbrauchte Kalorien, Protein, Kohlenhydrate und Fett sowie Trainings und Strecken aus Apple Health und zeigt sie in der App an.
+```
+
+### 22.3 Zugriff neu erlauben
+
+1. In der App: Einstellungen (Zahnrad auf Home) → **Apple Health** → noch einmal
+   **Zugriff auf Apple Health erlauben** antippen.
+2. Im Blatt von iOS unter **Lesen** „Trainings“, „Gehen + Laufen (Strecke)“ und
+   „Radfahren (Strecke)“ einschalten, dann **Erlauben**.
+
+### 22.4 Testliste
+
+1. **Lauf von der Uhr**: heute einen Lauf oder Spaziergang mit der Apple Watch
+   (oder einer anderen App, die in Health schreibt) aufzeichnen. Home →
+   Cardio-Karte (am Cardio-Tag) öffnen: „Strecke (km)“ zeigt die Strecke, auf
+   zwei Stellen gerundet.
+2. **Mehrere Trainings**: zwei Trainings am selben Tag → die Summe steht im Feld.
+3. **Getippt bleibt**: Wert ins Feld tippen oder löschen, Karte neu öffnen und
+   sofort tippen: der getippte Wert bleibt, auch wenn die Strecke später kommt.
+4. **Erledigt**: „Erledigt“ speichert die Strecke, auch bei Änderung.
+5. **Eigenes Workout zählt nicht**: nur ein in der App gespeichertes Cardio
+   (Hochintensives Intervalltraining) → Feld bleibt leer.
+6. **Andere Tage**: Training → anderer Tag → Cardio abhaken: Feld bleibt leer.
+7. **Zugriff entzogen**: Health-App → Profilbild → **Apps** → **Calisthenics** →
+   „Trainings“ ausschalten: Feld bleibt leer, nirgends eine Fehlermeldung.
+8. **Flugmodus**: funktioniert auch ohne Netz.
+
+### 22.5 Typische Fehler bei der Cardio-Strecke
+
+| Symptom | Was tun |
+| --- | --- |
+| Das Feld bleibt leer, obwohl ein Lauf in Health steht | Freigabe fehlt (22.3), oder die Strecke ist kleiner als 0,1 km oder größer als 200 km. Außerdem zählen nur Laufen, Gehen und Radfahren, keine Wanderungen oder Schwimmen. |
+| App stürzt ab beim Erlauben | `NSHealthShareUsageDescription` fehlt in der `Info.plist`, siehe 17.4. |
+| Ein Swift-Fehler in `HealthDaysPlugin.swift` | Erwartbar, die Datei ist ungetestet. Fehlertext und Dateiname wie in Schritt 15 in den Chat kopieren. |
