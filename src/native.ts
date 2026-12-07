@@ -56,6 +56,9 @@ export interface Native {
   isNative(): boolean;
   /** Pausen-/Erfolgston über das Plugin RestSound (senkt die Musik kurz ab); false = Plugin fehlt, dann Web Audio. */
   playSound(name: 'rest' | 'success'): boolean;
+  /** Pausenton im Hintergrund über RestSound (Abschnitt 20); false = Plugin fehlt oder Ende schon vorbei. */
+  scheduleTone(endAt: number, now?: number): boolean;
+  cancelTone(): void;
   healthAvailable(): boolean;
   requestHealth(): Promise<void>;
   readHealthDays(since: string): Promise<unknown>;
@@ -88,6 +91,20 @@ export function createNative(bridge: Bridge | null): Native {
   const playSound = (name: 'rest' | 'success'): boolean => {
     if (!bridge || bridge.isPluginAvailable?.('RestSound') !== true) return false;
     bridge.nativePromise('RestSound', 'play', { file: name }).catch(() => undefined);
+    return true;
+  };
+  // Pausenton im Hintergrund: ebenfalls ohne Warteschlange (native/README.md, Abschnitt 20).
+  const cancelTone = (): void => {
+    if (!bridge || bridge.isPluginAvailable?.('RestSound') !== true) return;
+    bridge.nativePromise('RestSound', 'cancel').catch(() => undefined);
+  };
+  const scheduleTone = (endAt: number, now = Date.now()): boolean => {
+    if (!bridge || bridge.isPluginAvailable?.('RestSound') !== true) return false;
+    if (endAt <= now) {
+      cancelTone();
+      return false;
+    }
+    bridge.nativePromise('RestSound', 'schedule', { endsAt: endAt }).catch(() => undefined);
     return true;
   };
   // Apple Fitness: wie Health ohne die Warteschlange (native/README.md, Abschnitt 19).
@@ -133,6 +150,8 @@ export function createNative(bridge: Bridge | null): Native {
     endRest,
     isNative: () => bridge !== null,
     playSound,
+    scheduleTone,
+    cancelTone,
     healthAvailable,
     requestHealth: () =>
       bridge && healthAvailable() ? bridge.nativePromise('HealthDays', 'requestAuthorization').then(() => undefined) : missing(),
