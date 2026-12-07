@@ -25,6 +25,9 @@ Das Terminal findest du unter Programme → Dienstprogramme → Terminal (oder
 - Trainings speichert die native App als Workout in Apple Health, damit sie in
   der Fitness-App stehen und für die Ringe zählen. Auch das ist **noch
   ungetestet**: siehe Abschnitt 19, nach Abschnitt 17.
+- Die Apple Watch zeigt während des Trainings Übung, Satz, Ziel, Puls, Dauer
+  und die Pause und führt das Workout. Auch das ist **noch ungetestet**: siehe
+  Abschnitt 20, nach Abschnitt 19.
 - Wer mit Claude Code auf dem Mac weitermacht: `native/MAC-HANDOFF.md` lesen.
 
 ## 2. Voraussetzungen
@@ -806,6 +809,10 @@ bridge?.registerPluginInstance(FitnessWorkoutPlugin())
 
 Fehlt die vierte, ist der Code nicht aktuell: 19.1 wiederholen.
 
+Stehen dort schon zwei weitere Zeilen mit `WatchPlugin` und `WatchLink`, ist
+der Code für die Apple Watch dabei: dann zuerst 20.2 erledigen, sonst baut die
+App nicht.
+
 ### 19.4 HealthKit
 
 Die Capability **HealthKit** ist seit 17.3 beim Target **App** eingeschaltet.
@@ -878,3 +885,263 @@ Ohne diesen Eintrag stürzt die App ab, sobald man den Zugriff erlauben will.
 | Das Workout hat keine Kalorien oder zählt nicht für den Bewegen-Ring | Freigabe „Aktivenergie“ unter Schreiben fehlt (siehe zwei Zeilen darüber). |
 | Auf iOS 26 läuft nach dem Speichern oder Verwerfen noch ein Workout weiter | Fehler im Plugin (Session wurde nicht beendet). Konsole kopieren und wie in Schritt 15 melden. |
 | Ein anderer Swift-Fehler in `FitnessWorkoutPlugin.swift` | Erwartbar, die Datei ist ungetestet. Fehlertext und Dateiname wie in Schritt 15 in den Chat kopieren. |
+
+## 20. Apple Watch
+
+> **Achtung, ungetestet.** `WatchLink.swift` und `WatchPlugin.swift` in
+> `native/ios-src/`, die sechs Dateien in `native/ios-src/watch/` und die
+> Änderungen an `FitnessWorkoutPlugin.swift` wurden ohne Mac geschrieben. Nichts
+> davon konnte kompiliert oder ausprobiert werden. Kompiliert und nachgebessert
+> wird erst hier auf dem Mac. Es ist also normal, wenn Xcode beim ersten Versuch
+> Fehler zeigt: den Fehlertext wie in Schritt 15 in den Chat kopieren, dann
+> werden die Dateien korrigiert. **Der Pull Request wird nicht gemergt, bevor
+> die Testliste in 20.10 geklappt hat.**
+
+Die Apple Watch zeigt während des Trainings, was gerade dran ist:
+
+- Trainingstag, **Übung**, **Satz x/y** und das **Ziel** (z. B. „6 × +10 kg“),
+  dazu **Puls** und **Trainingsdauer**.
+- In der **Pause** groß den Countdown, darunter den nächsten Satz. Am Ende der
+  Pause tippt die Uhr einmal ans Handgelenk, auch wenn es gesenkt ist.
+- Die Uhr führt das **Workout** (Puls, Ringe), das iPhone dann keins.
+  „Speichern“ am iPhone speichert das Workout der Uhr, „Training verwerfen“
+  verwirft es. Pro Training steht immer **genau ein** Workout in der Fitness-App.
+- **Ohne Uhr** (aus, außer Reichweite, Uhren-App nicht installiert) bleibt alles
+  wie in Abschnitt 19.
+- Die Uhr läuft nur mit, wenn „Trainings in Apple Fitness speichern“ an ist
+  (19.6). Für Cardio und für Trainings, die für einen anderen Tag eingetragen
+  werden, passiert an der Uhr nichts.
+- „Beenden“ an der Uhr ist ein Sicherheitsnetz: es speichert nur das Workout
+  der Uhr. Das Training in der App bleibt offen, bis am iPhone „Speichern“
+  getippt wird.
+- An der Uhr wird nichts abgehakt, bedient wird weiter am iPhone.
+
+**Voraussetzung:** Abschnitt 19 ist erledigt, Trainings landen in der
+Fitness-App. Die Uhr ist mit dem iPhone gekoppelt und hat watchOS 10 oder neuer.
+
+### 20.1 Code holen
+
+Im Ordner `kalisthenik-tracker`:
+
+```
+git pull --rebase
+```
+
+Dasselbe gilt später vor jedem `git push`: erst `git pull --rebase`, dann
+pushen. Niemals `--force` verwenden.
+
+```
+cd native
+```
+
+```
+npm run sync
+```
+
+```
+npx cap open ios
+```
+
+### 20.2 Zwei Dateien zum Target App hinzufügen
+
+Ohne diesen Schritt baut die App nicht mehr („Cannot find 'WatchPlugin' in
+scope“), weil `MainViewController.swift` das neue Plugin anmeldet.
+
+1. Links im Navigator Rechtsklick auf die Gruppe **App** (die mit
+   `AppDelegate.swift` darin) → **Add Files to “App”…**
+2. Im Ordner `kalisthenik-tracker/native/ios-src` die Dateien
+   `WatchLink.swift` und `WatchPlugin.swift` auswählen (⌘-Klick für beide).
+   Den Ordner `watch` hier **nicht** auswählen.
+3. **Copy items if needed** muss **aus** sein (oder bei „Action“ **Reference
+   files in place** wählen).
+4. Auf **Add** klicken.
+5. Beide Dateien nacheinander links anklicken, rechts im File inspector (⌥⌘1)
+   unter **Target Membership**: **App** an, **RestWidget** aus.
+
+### 20.3 Anmeldung prüfen
+
+`MainViewController.swift` links anklicken. Dort müssen jetzt diese Zeilen
+stehen:
+
+```swift
+bridge?.registerPluginInstance(RestActivityPlugin())
+bridge?.registerPluginInstance(RestSoundPlugin())
+bridge?.registerPluginInstance(HealthDaysPlugin())
+bridge?.registerPluginInstance(FitnessWorkoutPlugin())
+bridge?.registerPluginInstance(WatchPlugin())
+WatchLink.shared.activate()
+```
+
+Fehlen die letzten beiden, ist der Code nicht aktuell: 20.1 wiederholen.
+
+### 20.4 Uhren-Target anlegen
+
+1. In Xcode oben im Menü: **File → New → Target…**
+2. Oben den Reiter **watchOS** wählen, dann **App** → **Next**.
+3. Ausfüllen:
+   - Product Name: `CalisthenicsWatch`
+   - Team: dasselbe wie beim Target App
+   - Interface: **SwiftUI**, Language: **Swift**
+   - **Watch App for Existing iOS App** auswählen, als App **App**
+   - Haken bei „Include Tests“ und „Include Notification Scene“ **aus**
+4. **Finish**. Fragt Xcode „Activate scheme?“: **Activate**.
+5. Links ist eine neue Gruppe **CalisthenicsWatch Watch App** entstanden. Darin
+   die erzeugten Swift-Dateien löschen (`CalisthenicsWatchApp.swift` und
+   `ContentView.swift`): Rechtsklick → **Delete** → **Move to Trash**. Der
+   Ordner `Assets` bleibt.
+6. Rechtsklick auf die Gruppe **CalisthenicsWatch Watch App** → **Add Files to
+   “App”…** → im Ordner `kalisthenik-tracker/native/ios-src/watch` alle sechs
+   Dateien auswählen:
+   `CalisthenicsWatchApp.swift`, `WatchAppDelegate.swift`,
+   `WorkoutManager.swift`, `PhoneLink.swift`, `RestHaptic.swift`,
+   `WorkoutView.swift`.
+7. **Copy items if needed** aus. Unter **Targets** nur **CalisthenicsWatch Watch
+   App** anhaken, **App** und **RestWidget** aus. **Add**.
+8. Zur Kontrolle jede der sechs Dateien anklicken: rechts unter **Target
+   Membership** ist nur das Uhren-Target an.
+9. Links ganz oben das blaue Projekt **App** anklicken → Target
+   **CalisthenicsWatch Watch App** → Reiter **General** → **Minimum
+   Deployments**: watchOS **10.0** (oder neuer).
+10. Im selben Reiter unter **Identity** den **Display Name** auf `Calisthenics`
+    setzen.
+
+### 20.5 Capabilities der Uhren-App
+
+Target **CalisthenicsWatch Watch App** → Reiter **Signing & Capabilities**:
+
+1. **+ Capability** → **HealthKit**. Die beiden Haken darunter bleiben aus.
+2. **+ Capability** → **Background Modes** → Haken bei **Workout processing**.
+
+Ohne „Workout processing“ schläft die Uhren-App ein, sobald das Handgelenk
+gesenkt wird: kein Puls, keine Haptik am Pausenende.
+
+### 20.6 Erklärtexte für die Uhr eintragen
+
+Target **CalisthenicsWatch Watch App** → Reiter **Info**. Mit der Maus über eine
+Zeile fahren, auf das `+` klicken und zwei Einträge vom Typ **String** anlegen:
+
+1. Schlüssel `NSHealthShareUsageDescription` („Privacy - Health Share Usage
+   Description“), Wert:
+
+   ```
+   Calisthenics zeigt deinen Puls während des Trainings auf der Apple Watch.
+   ```
+
+2. Schlüssel `NSHealthUpdateUsageDescription` („Privacy - Health Update Usage
+   Description“), Wert:
+
+   ```
+   Calisthenics speichert dein Training als Workout in Apple Health, damit es in der Fitness-App und für die Ringe zählt.
+   ```
+
+Ohne diese Einträge stürzt die Uhren-App ab, sobald ein Training startet.
+
+### 20.7 Uhren-Target signieren
+
+Target **CalisthenicsWatch Watch App** → **Signing & Capabilities**:
+
+1. **Automatically manage signing** an.
+2. **Team**: dasselbe wie beim Target App.
+3. Der **Bundle Identifier** beginnt mit dem der App und endet auf
+   `.watchkitapp` (Xcode trägt das selbst ein). Nicht ändern.
+
+### 20.8 Starten
+
+1. Die Uhr muss entsperrt am Handgelenk und in der Nähe des iPhones sein. Beim
+   ersten Mal an der Uhr den **Entwicklermodus** einschalten: Uhr →
+   Einstellungen → Datenschutz & Sicherheit → Entwicklermodus (die Uhr startet
+   neu). Erscheint der Punkt nicht: Uhr und iPhone am Mac lassen und in Xcode
+   **Window → Devices and Simulators** öffnen, bis die Uhr dort auftaucht.
+2. In Xcode das Schema **App** und das eigene iPhone wählen, dann ▶ (⌘R). Die
+   Uhren-App wird mit auf die Uhr installiert. Das dauert beim ersten Mal ein
+   paar Minuten.
+3. Steht „Calisthenics“ danach nicht auf der Uhr: iPhone → Watch-App → nach
+   unten zu „Verfügbare Apps“ → **Installieren**. Oder in Xcode das Schema
+   **CalisthenicsWatch Watch App** und die Uhr wählen und ▶.
+4. Am iPhone ein Training starten. Die Uhr öffnet die App von selbst und fragt
+   einmal nach dem Zugriff auf Health: **Alle aktivieren** → **Erlauben**
+   (Herzfrequenz und Aktivenergie lesen, Trainings und Aktivenergie schreiben).
+
+### 20.9 Was wo passiert
+
+- **Start am iPhone:** Das iPhone startet die Uhren-App und überlässt ihr das
+  Workout. Klappt das nicht (Uhr aus oder außer Reichweite), läuft das Workout
+  wie in Abschnitt 19 auf dem iPhone.
+- **Speichern am iPhone:** Die Uhr beendet und speichert ihr Workout. Hat die
+  Uhr ihr Workout nie bestätigt, speichert das iPhone und die Uhr verwirft.
+- **Verwerfen am iPhone:** Die Uhr verwirft ihr Workout.
+- Ist die Uhr beim Speichern gerade nicht erreichbar, holt sie das nach, sobald
+  sie wieder Verbindung hat. Das Workout endet trotzdem zur richtigen Zeit.
+
+### 20.10 Testliste
+
+1. **Anzeige**: am iPhone ein Krafttraining starten. Die Uhr zeigt den
+   Trainingstag, die erste Übung, „Satz 1/…“ und das Ziel (z. B. „6 × +10 kg“,
+   „8 Wdh.“ oder „30 s“). Am iPhone mit −/+ einen Wert ändern: das Ziel auf der
+   Uhr ändert sich mit.
+2. **Puls**: nach wenigen Sekunden steht statt „–“ der Puls da und ändert sich.
+3. **Dauer**: die Trainingsdauer läuft mit und passt zur Anzeige im iPhone.
+4. **Pause**: einen Satz abhaken. Die Uhr zeigt groß den Countdown, darunter
+   den nächsten Satz. Am Ende wechselt sie zurück zur Übung.
+5. **Haptik bei gesenktem Handgelenk**: Satz abhaken, Arm hängen lassen (Display
+   aus oder gedimmt). Am Ende der Pause tippt die Uhr genau einmal.
+6. **−15 / +15**: während der Pause am iPhone −15 und +15 tippen. Der Countdown
+   auf der Uhr springt mit, die Haptik kommt zur neuen Zeit und nur einmal.
+   Pause am iPhone überspringen: keine Haptik.
+7. **Supersatz** (falls im Plan): die Uhr zeigt die Übungen in derselben
+   Reihenfolge wie das iPhone (Runde für Runde).
+8. **Alle Sätze erledigt**: nach dem letzten Haken steht „Alle Sätze erledigt“.
+9. **Speichern**: „Training beenden“ → „Speichern“. Die Uhr zeigt „Kein
+   Training aktiv“. In der Fitness-App steht **genau ein** Workout
+   „Traditionelles Krafttraining“ mit der richtigen Dauer, mit
+   **Herzfrequenz** und Kalorien. Kein zweites vom iPhone.
+10. **Verwerfen**: Training starten, einen Satz abhaken, „Training verwerfen“ →
+    „Löschen“. In der Fitness-App steht **kein** neues Workout, auf der Uhr
+    läuft keins mehr (kein grünes Symbol oben).
+11. **Ohne Uhr**: Uhr ausschalten (oder Flugmodus an der Uhr), Training am
+    iPhone starten und speichern. Alles wie in 19.7: genau ein Workout, diesmal
+    vom iPhone. Dasselbe mit gelöschter Uhren-App (danach neu installieren).
+12. **Uhr unterwegs weg**: Training mit Uhr starten, an der Uhr den Flugmodus
+    einschalten, am iPhone speichern. Flugmodus aus: nach kurzer Zeit steht
+    genau ein Workout in der Fitness-App.
+13. **Zurück und wieder öffnen**: im Training „Zurück“, dann das Training wieder
+    öffnen. Die Uhr zeigt weiter das Training, das Workout läuft durch.
+14. **Für einen anderen Tag eintragen**: Training → vergangenen Tag wählen →
+    „Training eintragen“, einen Satz abhaken, speichern. Die Uhr bleibt bei
+    „Kein Training aktiv“, kein Workout.
+15. **Cardio**: Cardio mit Minuten abhaken. Die Uhr tut nichts, das Workout
+    kommt wie in 19.7 vom iPhone.
+16. **„Beenden“ an der Uhr**: Training starten, an der Uhr nach unten scrollen →
+    „Beenden“ → „Workout beenden?“ → „Beenden“. „Abbrechen“ davor ändert
+    nichts. Das Training am iPhone bleibt offen. Danach am iPhone „Speichern“:
+    in der Fitness-App steht **genau ein** Workout (das der Uhr).
+17. **Schalter aus**: „Trainings in Apple Fitness speichern“ ausschalten,
+    Training starten. Kein Workout, weder Uhr noch iPhone. Schalter wieder an.
+18. **Flugmodus am iPhone**: alles oben funktioniert ohne Netz (Bluetooth
+    bleibt an).
+
+### 20.11 Bekannte Grenzen
+
+- Stürzt die Uhren-App mitten im Training ab oder geht der Uhr der Akku aus,
+  ist ihr Workout verloren; das Training in der App ist davon nicht betroffen.
+- Ohne „Trainings in Apple Fitness speichern“ zeigt die Uhr das Training nur,
+  solange ihre App offen ist: kein Puls, keine Haptik bei gesenktem Handgelenk.
+
+### 20.12 Typische Fehler bei der Apple Watch
+
+| Symptom | Was tun |
+| --- | --- |
+| „Cannot find 'WatchPlugin' in scope“ oder „Cannot find 'WatchLink' in scope“ | `WatchLink.swift` oder `WatchPlugin.swift` fehlt im Projekt oder gehört nicht zum Target App. Siehe 20.2. |
+| „No such module 'Capacitor'“ in `WatchPlugin.swift` | Die Datei gehört fälschlich zum Uhren-Target oder zu RestWidget. Nur **App** anhaken, siehe 20.2, Punkt 5. |
+| „No such module 'Capacitor'“ in einer Datei aus `watch/` | Das darf nicht vorkommen, die Uhren-Dateien nutzen Capacitor nicht. Vermutlich wurde eine Datei aus `ios-src` (ohne `watch`) dem Uhren-Target zugeordnet: dort den Haken entfernen. |
+| „Cannot find 'WorkoutManager' in scope“ (oder `PhoneLink`, `RestHaptic`, `WorkoutView`) | Eine der sechs Dateien aus `watch/` fehlt im Uhren-Target. Siehe 20.4, Punkt 6 bis 8. |
+| „'main' attribute can only apply to one type“ | Die von Xcode erzeugte `CalisthenicsWatchApp.swift` wurde nicht gelöscht. Siehe 20.4, Punkt 5. |
+| Fehler in einer Datei aus `watch/` beim Bauen des Targets App oder RestWidget | Die Datei gehört fälschlich zu diesem Target. Nur das Uhren-Target anhaken. |
+| HealthKit lässt sich beim Uhren-Target nicht einschalten, oder Xcode meldet einen Fehler beim Signieren | Mit einer kostenlosen Apple-ID ist HealthKit möglicherweise nicht verfügbar (wie in 17.8, erste Zeile). Dann braucht es das bezahlte Apple Developer Program. Bis dahin das Uhren-Target aus dem Schema nehmen; die App läuft ohne Uhr wie in Abschnitt 19. |
+| Die Uhren-App stürzt beim Start eines Trainings ab | Ein Erklärtext fehlt. Siehe 20.6. |
+| Die Uhr zeigt „Kein Training aktiv“, obwohl eines läuft | Uhren-App nicht installiert (20.8, Punkt 3), Uhr außer Reichweite oder Bluetooth aus. Am iPhone das Training einmal mit „Zurück“ verlassen und wieder öffnen oder einen Wert ändern: dann schickt es den Stand neu. Hilft das nicht: Xcode-Konsole kopieren und wie in Schritt 15 melden. |
+| Die Uhr zeigt das Training, aber keinen Puls („–“ bleibt) | Es läuft kein Workout auf der Uhr: „Trainings in Apple Fitness speichern“ ist aus (19.6), oder der Health-Zugriff an der Uhr wurde abgelehnt (iPhone → Health-App → Profilbild → Apps → Calisthenics → alles einschalten), oder die Uhr sitzt zu locker. |
+| Keine Haptik am Pausenende bei gesenktem Handgelenk | „Workout processing“ fehlt (20.5) oder es läuft kein Workout (Zeile darüber). |
+| Zwei Workouts für ein Training in der Fitness-App | Fehler in der Abstimmung zwischen Uhr und iPhone. Aufschreiben, was genau gemacht wurde (Uhr erreichbar? „Beenden“ an der Uhr?), Konsole kopieren und wie in Schritt 15 melden. |
+| Nach dem Speichern oder Verwerfen läuft auf der Uhr noch ein Workout | An der Uhr „Beenden“ nutzen. Dann melden wie in Schritt 15. |
+| Ein anderer Swift-Fehler in einer der neuen Dateien | Erwartbar, die Dateien sind ungetestet. Fehlertext und Dateiname wie in Schritt 15 in den Chat kopieren. |
