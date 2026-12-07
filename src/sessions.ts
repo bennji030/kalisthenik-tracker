@@ -51,6 +51,7 @@ export async function startSession(t: Template, day?: string): Promise<string> {
       slotId: slot.id,
       exerciseId: exercise.id,
       restSec: slot.restSec,
+      ...(slot.restAfterSec != null ? { restAfterSec: slot.restAfterSec } : {}),
       kind: s.kind,
       label: s.label,
       lastSummary,

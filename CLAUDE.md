@@ -75,6 +75,8 @@ src/edgeHaptics.test.ts tests for the edge pulse: edgeEntered, verticalEdge, rub
 src/useTabSwipe.ts   touch wiring (React hook) for tab swiping
 src/warmup.ts        Warm-up stopwatch in the workout, pure: warmupElapsed(), startWarmup(), stopWarmup(), fmtWarmupClock(), warmupMinutes()
 src/warmup.test.ts   tests for it
+src/restAfter.ts      restAfterSet(): rest in seconds after a ticked set (set rest, "Pause danach" when the set completes the exercise, none after the training's last open set)
+src/restAfter.test.ts tests for it
 src/sessions.ts      history lookup per slot, planTemplate(), startSession()
 src/addedExercise.ts exercises added during a workout: DEFAULT_SLOT, addedEntry(), isAdded(), planQuestions(), slotFromEntry(), appendSlot()
 src/addedExercise.test.ts tests for it (plus suggest() after a free entry)
@@ -183,6 +185,7 @@ Base path is `/kalisthenik-tracker/` (GitHub Pages), set in `vite.config.ts`.
   deleted. Intervall-Timer (Knopf unter „Erledigt“ in `CardioCheck`, nur für heute): Sheet mit
   Runden/Belastung/Pause, meta-Schlüssel `interval` `{ rounds, workSec, restSec }`; am Ende trägt er
   Cardio mit Minuten und Notiz „Intervall R × B/P s“ ein, bei „Beenden“ vorher mit Inline-Frage.
+- Slots have an optional "Pause danach" (`restAfterSec`, per slot, copied into the entry): rest after the set that completes an exercise; empty = the set rest; no rest after the training's last open set (`restAfterSet()`).
 - Exercise types: `weighted` (reps + added kg), `reps` (bodyweight), `hold`
   (seconds). A slot is an exercise inside a day with its own sets, rep range,
   increment, start weight, rest time and a `progression` flag. Skill work
