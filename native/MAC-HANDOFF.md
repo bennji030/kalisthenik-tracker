@@ -79,7 +79,11 @@ sind schon erledigt?) und sag mir dann, womit wir weitermachen.
   - `RestActivityAttributes.swift`, `RestActivityPlugin.swift`,
     `RestActivityWidget.swift`: Live Activity.
   - `HealthDaysPlugin.swift`: HealthKit (nur lesen).
-  - `RestSoundPlugin.swift`: Pausenton über der Musik (README Abschnitt 18).
+  - `RestSoundPlugin.swift`: Pausenton über der Musik (README Abschnitt 18) und im
+    Hintergrund bei gesperrtem iPhone (Abschnitt 20, braucht in Xcode den
+    Background Mode Audio, AirPlay, and Picture in Picture). Sein
+    `RestNoticePresenter` sorgt dafür, dass „Pause vorbei“ im Hintergrund trotzdem
+    auf Sperrbildschirm und Watch erscheint.
   - `FitnessWorkoutPlugin.swift`: Trainings als Workout in Apple Health
     schreiben (README Abschnitt 19).
 - **Web-Seite dazu** (getestet, läuft auch ohne die Plugins): `src/native.ts`
