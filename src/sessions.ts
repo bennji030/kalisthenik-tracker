@@ -57,7 +57,7 @@ export async function startSession(t: Template, day?: string): Promise<string> {
       sets: Array.from({ length: slot.sets }, (_, i) => ({
         targetReps: judged ? s.reps[i] : null,
         targetWeight: judged && exercise.type === 'weighted' ? s.weight : null,
-        targetSec: null,
+        targetSec: s.kind === 'target' ? s.sec[i] : null,
         reps: s.reps[i] ?? null,
         weight: exercise.type === 'weighted' ? s.weight : null,
         sec: s.sec[i] ?? null,

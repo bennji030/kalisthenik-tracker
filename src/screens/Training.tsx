@@ -6,6 +6,7 @@ import { defaultTemplate } from '../entryDay';
 import { sessionDayKeys } from '../habits';
 import { cardioOnly, cardioSummary, isCardio, isCardioSession, strengthOnly } from '../cardio';
 import { planTemplate, startSession, type Plan } from '../sessions';
+import type { Suggestion } from '../progression';
 import { Calendar } from '../components/Calendar';
 import { SessionLog } from '../components/SessionLog';
 import { CardioCheck } from '../components/CardioCheck';
@@ -220,7 +221,7 @@ function TemplateCard({ template, last, sessionCount, onStart, busy }: {
         {(plan ?? []).map(({ slot, exercise, suggestion: s, lastSummary }) => (
           <li key={slot.id}>
             <div className="preview-name">{exercise.name}</div>
-            <div className="preview-target">{previewText(s.reps, s.weight, exercise.type, s.kind)}</div>
+            <div className="preview-target">{previewText(s, exercise.type)}</div>
             {s.kind !== 'free' && s.kind !== 'first' && <div className="muted small">{s.label}</div>}
             {lastSummary && <div className="muted small">vorher: {lastSummary}</div>}
           </li>
@@ -235,7 +236,8 @@ function TemplateCard({ template, last, sessionCount, onStart, busy }: {
   );
 }
 
-function previewText(reps: (number | null)[], weight: number | null, type: string, kind: string): string {
+function previewText({ reps, sec, weight, kind }: Suggestion, type: string): string {
+  if (kind === 'target') return `${sec.length}×${sec[0]} s`;
   if (type === 'hold' || kind === 'free') return `${reps.length} Sätze · frei`;
   const r = reps.map((x) => x ?? 0);
   const repStr = r.every((x) => x === r[0]) ? `${r.length}×${r[0]}` : r.join(', ');

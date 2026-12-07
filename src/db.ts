@@ -24,6 +24,7 @@ export interface Slot {
   startWeight: number; // kg beim allerersten Mal
   restSec: number;
   progression: boolean; // false = frei (z. B. Skill-Training)
+  targetSec?: number; // Zielzeit pro Satz in ganzen Sekunden, nur Halteübungen; fehlt = frei
 }
 
 export interface Template {
@@ -45,7 +46,7 @@ export interface SetLog {
   done: boolean;
 }
 
-export type SuggestKind = 'first' | 'up-reps' | 'up-weight' | 'repeat' | 'deload' | 'maxed' | 'free';
+export type SuggestKind = 'first' | 'up-reps' | 'up-weight' | 'repeat' | 'deload' | 'maxed' | 'free' | 'target';
 
 export interface EntryLog {
   slotId: string;
