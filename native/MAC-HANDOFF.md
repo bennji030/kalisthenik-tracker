@@ -78,7 +78,7 @@ sind schon erledigt?) und sag mir dann, womit wir weitermachen.
   - `MainViewController.swift`: meldet die vier Plugins an.
   - `RestActivityAttributes.swift`, `RestActivityPlugin.swift`,
     `RestActivityWidget.swift`: Live Activity.
-  - `HealthDaysPlugin.swift`: HealthKit (nur lesen).
+  - `HealthDaysPlugin.swift`: HealthKit (nur lesen): Tagessummen, Trainings und Strecken.
   - `RestSoundPlugin.swift`: Pausenton über der Musik (README Abschnitt 18).
   - `FitnessWorkoutPlugin.swift`: Trainings als Workout in Apple Health
     schreiben (README Abschnitt 19).
@@ -103,6 +103,13 @@ sind schon erledigt?) und sag mir dann, womit wir weitermachen.
   `src/fitness.ts` (Schätzung der Kalorien), `src/fitnessWorkout.ts`
   (Start/Speichern/Verwerfen). Der Pull Request wird erst nach dieser Testliste
   gemergt.
+- **Cardio-Strecke aus Apple Fitness (Issue #173):** Das Plugin `HealthDays` hat
+  die Methode `readWorkouts` mit `{ date: "YYYY-MM-DD" }`. Antwort genau:
+  `{ workouts: [{ activity: "running"|"walking"|"cycling"|"other", meters?, own }] }`
+  (`meters` ≥ 0, `own` = Quelle ist diese App), nur diese Schlüssel. Die App füllt
+  damit „Strecke (km)“ beim Abhaken von Cardio für heute vor
+  (`src/workoutDistance.ts`). Einbau und Testliste: README Abschnitt 22. Der Pull
+  Request wird erst nach dieser Testliste gemergt.
 - **Kostenlose Apple-ID:** Mit einer kostenlosen Apple-ID (Personal Team) ist
   HealthKit möglicherweise nicht verfügbar – dann entweder das bezahlte Apple
   Developer Program nutzen oder die Capability HealthKit wieder entfernen und
