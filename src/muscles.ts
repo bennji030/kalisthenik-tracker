@@ -111,3 +111,14 @@ export const muscleDefaultsDbStore: MuscleDefaultsStore = {
 export function ensureMuscleDefaultsInDb(): Promise<void> {
   return ensureMuscleDefaults(muscleDefaultsDbStore);
 }
+
+/** Liste mit m an- oder abgeschaltet, in MUSCLES-Reihenfolge, ohne Doppelte. */
+export function toggleMuscleIn(current: Muscle[], m: Muscle): Muscle[] {
+  const cur = parseMuscles(current);
+  return MUSCLES.map((x) => x.id).filter((id) => (id === m) !== cur.includes(id));
+}
+
+/** Auswahl im Anlegen-Formular: die getippte Auswahl, solange keiner getippt hat die Standard-Muskeln des Namens. */
+export function draftMuscles(name: string, picked: Muscle[] | null): Muscle[] {
+  return picked ?? defaultMuscles(name);
+}

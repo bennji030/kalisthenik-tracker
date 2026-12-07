@@ -6,7 +6,8 @@ import { Sheet } from '../components/Sheet';
 import { uid, WEEKDAYS } from '../util';
 import { isCardio } from '../cardio';
 import { DEFAULT_SLOT } from '../addedExercise';
-import { MUSCLES, parseMuscles, type Muscle } from '../muscles';
+import { MuscleChips } from '../components/MuscleChips';
+import { MUSCLES, draftMuscles, parseMuscles, toggleMuscleIn, type Muscle } from '../muscles';
 import { edgeEntered } from '../calendarGesture';
 import { native } from '../native';
 import { cleanSlot, dropEdge, dropIndex, moveSlot, previewText, slotSummary } from '../planEdit';
@@ -330,13 +331,16 @@ function ExerciseLibrary({ exercises, templates }: { exercises: Exercise[]; temp
   const [name, setName] = useState('');
   const [type, setType] = useState<ExType>('reps');
   const [open, setOpen] = useState<string | null>(null);
+  const [picked, setPicked] = useState<Muscle[] | null>(null);
+  const shown = draftMuscles(name, picked);
   const used = new Set(templates.flatMap((t) => t.slots.map((s) => s.exerciseId)));
   const sorted = [...exercises].sort((a, b) => a.name.localeCompare(b.name, 'de'));
 
   const add = async () => {
     if (!name.trim()) return;
-    await db.exercises.add({ id: uid(), name: name.trim(), type });
+    await db.exercises.add({ id: uid(), name: name.trim(), type, ...(shown.length ? { muscles: shown } : {}) });
     setName('');
+    setPicked(null);
   };
   const toggleMuscle = (e: Exercise, m: Muscle) => {
     const cur = parseMuscles(e.muscles);
@@ -351,6 +355,7 @@ function ExerciseLibrary({ exercises, templates }: { exercises: Exercise[]; temp
         <select value={type} onChange={(e) => setType(e.target.value as ExType)}>
           {(Object.keys(TYPE_LABEL) as ExType[]).map((k) => <option key={k} value={k}>{TYPE_LABEL[k]}</option>)}
         </select>
+        <MuscleChips value={shown} onToggle={(m) => setPicked(toggleMuscleIn(shown, m))} />
         <button className="btn btn-primary" onClick={add}>Hinzufügen</button>
       </div>
       <ul className="lib">

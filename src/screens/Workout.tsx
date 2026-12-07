@@ -2,6 +2,8 @@ import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, getMeta, type EntryLog, type Exercise, type ExType, type Session, type SetLog } from '../db';
 import { addedEntry, appendSlot, isAdded, planQuestions, slotFromEntry } from '../addedExercise';
+import { MuscleChips } from '../components/MuscleChips';
+import { draftMuscles, toggleMuscleIn, type Muscle } from '../muscles';
 import { NumInput } from '../components/NumInput';
 import { RestTimer, beep, successSound, unlockAudio } from '../components/RestTimer';
 import { parseTrainingPrefs } from '../lockScreen';
@@ -163,12 +165,12 @@ export function Workout({ sessionId, onClose, onDone }: { sessionId: string; onC
     setSession((s) => s && { ...s, entries: [...s.entries, addedEntry(ex, uid())] });
     setAdding(false);
   };
-  const createExercise = async (name: string, type: ExType) => {
+  const createExercise = async (name: string, type: ExType, muscles: Muscle[]) => {
     const n = name.trim();
     const ex = await db.transaction('rw', db.exercises, async () => {
       const found = (await db.exercises.toArray()).find((e) => e.name.trim().toLowerCase() === n.toLowerCase());
       if (found) return found;
-      const created: Exercise = { id: uid(), name: n, type };
+      const created: Exercise = { id: uid(), name: n, type, ...(muscles.length ? { muscles } : {}) };
       await db.exercises.add(created);
       return created;
     });
@@ -522,7 +524,7 @@ const NEW_TYPE_LABEL: Record<ExType, string> = { weighted: 'Zusatzgewicht', reps
 interface AddProps {
   exercises: Exercise[];
   onPick: (ex: Exercise) => void;
-  onCreate: (name: string, type: ExType) => Promise<void>;
+  onCreate: (name: string, type: ExType, muscles: Muscle[]) => Promise<void>;
   onCancel: () => void;
 }
 
@@ -530,6 +532,8 @@ function AddExercise({ exercises, onPick, onCreate, onCancel }: AddProps) {
   const [query, setQuery] = useState('');
   const [name, setName] = useState('');
   const [type, setType] = useState<ExType>('reps');
+  const [picked, setPicked] = useState<Muscle[] | null>(null);
+  const shown = draftMuscles(name, picked);
   const q = query.trim().toLowerCase();
   const list = exercises
     .filter((e) => e.name.toLowerCase().includes(q))
@@ -559,7 +563,8 @@ function AddExercise({ exercises, onPick, onCreate, onCancel }: AddProps) {
         <select value={type} onChange={(e) => setType(e.target.value as ExType)} aria-label="Art der neuen Übung">
           {(Object.keys(NEW_TYPE_LABEL) as ExType[]).map((k) => <option key={k} value={k}>{NEW_TYPE_LABEL[k]}</option>)}
         </select>
-        <button className="btn btn-primary" disabled={!name.trim()} onClick={() => void onCreate(name, type)}>Anlegen</button>
+        <MuscleChips value={shown} onToggle={(m) => setPicked(toggleMuscleIn(shown, m))} />
+        <button className="btn btn-primary" disabled={!name.trim()} onClick={() => void onCreate(name, type, shown)}>Anlegen</button>
       </div>
       <button className="btn" onClick={onCancel}>Abbrechen</button>
     </section>
