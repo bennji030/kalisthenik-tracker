@@ -147,6 +147,7 @@ export function Workout({ sessionId, onClose, onDone }: { sessionId: string; onC
       }));
       restExercise.current = nextExercise(entries, ei);
       const endAt = Date.now() + e.restSec * 1000;
+      void native.clearRestNotices();
       setRestTimer(endAt, e.restSec);
       const next = nextSet(entries, ei);
       void native.startRest(endAt, next?.exercise ?? 'Pause', next?.set ?? '');
@@ -204,6 +205,7 @@ export function Workout({ sessionId, onClose, onDone }: { sessionId: string; onC
       });
       if (!backdated) void finishFitness(s.startedAt, now);
       setRestTimer(null);
+      void native.clearRestNotices();
       const [all, templates] = await Promise.all([db.sessions.toArray(), db.templates.toArray()]);
       const f = flameGain(all, s.id, strengthOnly(templates).length, now);
       setSummary({
@@ -254,6 +256,7 @@ export function Workout({ sessionId, onClose, onDone }: { sessionId: string; onC
     });
     void discardFitness();
     setRestTimer(null);
+    void native.clearRestNotices();
     onClose('Training verworfen');
   };
 

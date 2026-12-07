@@ -239,7 +239,11 @@ Ein Training starten und Punkt für Punkt prüfen:
    Mitteilung, kein doppelter Ton.
 5. **−15 / +15** → die Mitteilung kommt entsprechend früher oder später.
    **✕**, „Training beenden“ und „Training verwerfen“ → es kommt keine Mitteilung
-   mehr.
+   mehr. Nach „Training beenden“ (Speichern) und „Training verwerfen“ verschwindet
+   auch eine schon angezeigte „Pause vorbei“-Mitteilung aus der Mitteilungszentrale
+   und vom Sperrbildschirm. Eine neue Pause entfernt die vorherige angezeigte
+   Mitteilung (es steht immer nur eine da). Dafür einmal neu `npm run sync`
+   (keine Swift-Änderung).
 6. **Erfolgsbildschirm** nach „Training beenden“ → Erfolgs-Vibration.
 7. **Pausenton über der Musik**: siehe Abschnitt 18 (ungetestet, von Hand eingebaut).
 

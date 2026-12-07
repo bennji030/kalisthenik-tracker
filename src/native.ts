@@ -43,6 +43,8 @@ export interface Native {
   requestPermission(): Promise<void>;
   scheduleRest(endAt: number, exercise: string | null, sound: boolean, now?: number): Promise<void>;
   cancelRest(): Promise<void>;
+  /** Entfernt eine schon angezeigte „Pause vorbei“-Mitteilung (cancelRest nimmt nur die geplante). */
+  clearRestNotices(): Promise<void>;
   tap(): Promise<void>;
   success(): Promise<void>;
   /** Kurzer Stoß, wenn Wischen oder Ziehen am Rand ankommt; aus über setEdgeHaptics(false). */
@@ -112,6 +114,8 @@ export function createNative(bridge: Bridge | null): Native {
       return call('LocalNotifications', 'schedule', { notifications: [notification] });
     },
     cancelRest,
+    clearRestNotices: () =>
+      call('LocalNotifications', 'removeDeliveredNotifications', { notifications: [{ id: String(REST_NOTICE_ID) }] }),
     tap: () => call('Haptics', 'impact', { style: 'LIGHT' }),
     success: () => call('Haptics', 'notification', { type: 'SUCCESS' }),
     edge: () => (edgeOn ? call('Haptics', 'impact', { style: 'LIGHT' }) : Promise.resolve()),
