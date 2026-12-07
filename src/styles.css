@@ -473,7 +473,7 @@ select { width: 100%; appearance: none; }
   display: flex; flex-direction: column; overflow: hidden; box-shadow: var(--shadow-lg); touch-action: auto;
   animation: sheet-up 0.25s cubic-bezier(0.32, 0.72, 0, 1);
 }
-.sheet-handle { flex: none; width: 36px; height: 5px; border-radius: 3px; background: var(--line); margin: 8px auto 0; position: relative; }
+.sheet-handle { flex: none; width: 36px; height: 5px; border-radius: 3px; background: var(--muted); margin: 8px auto 0; position: relative; }
 .sheet-handle::before { content: ''; position: absolute; inset: -8px -32px; }
 .sheet-settle { transition: transform 0.25s cubic-bezier(0.32, 0.72, 0, 1); }
 .sheet-body {
