@@ -14,7 +14,7 @@ export function StatusDot({ status }: { status: 'ok' | 'missed' | 'free' }) {
 
 export function SessionLog({ entries, exMap, warmupSec }: { entries: EntryLog[]; exMap: Map<string, Exercise>; warmupSec?: number }) {
   return (
-    <ul className="log">
+    <ul className="log log-entries">
       {warmupSec != null && warmupSec > 0 && (
         <li>
           <span className="dot-slot" aria-hidden="true" />

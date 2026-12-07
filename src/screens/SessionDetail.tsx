@@ -3,7 +3,6 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type Session } from '../db';
 import { isCardioSession } from '../cardio';
 import { entryStatus, setText, STATUS_TEXT } from '../sessionView';
-import { StatusDot } from '../components/SessionLog';
 import { fmtDate } from '../util';
 import { fmtWarmupClock } from '../warmup';
 
@@ -37,8 +36,8 @@ export function SessionDetail({ sessionId, onBack, onDeleted }: { sessionId: str
                   <h2 className="log-name">{ex?.name ?? '?'}</h2>
                 </div>
                 <p className="detail-status muted">
-                  <StatusDot status={status} />
-                  <span aria-hidden="true">{STATUS_TEXT[status]}</span>
+                  <span className={status === 'free' ? 'dot-slot' : `status-dot status-${status}`} aria-hidden="true" />
+                  <span>{STATUS_TEXT[status]}</span>
                 </p>
                 <ul className="log">
                   {e.sets.map((x, i) => (
