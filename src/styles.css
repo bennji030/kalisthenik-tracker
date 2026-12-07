@@ -310,6 +310,7 @@ p { margin: 0; }
 .detail-meta { display: flex; flex-direction: column; gap: 4px; font-variant-numeric: tabular-nums; }
 .detail-entry-head { display: flex; align-items: flex-start; gap: 10px; }
 .detail-status { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.detail-status .status-dot, .detail-status .dot-slot { margin-top: 0; }
 .detail-set { display: flex; justify-content: space-between; gap: 12px; font-variant-numeric: tabular-nums; }
 .list { list-style: none; margin: 0; padding: 0; background: var(--card); border-radius: var(--radius); overflow: hidden; }
 .list li + li { border-top: 1px solid var(--line); }
