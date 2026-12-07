@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db';
 import { BarChart } from '../components/BarChart';
 import { Calendar } from '../components/Calendar';
 import { PageHead } from '../components/PageHead';
 import { SupplementCards } from '../components/SupplementCards';
+import { COUNT_UP_MS, countUpProgress, countUpValue } from '../countUp';
 import { fmtBalance, kcalBalance } from '../healthKit';
 import { foodDayKeys, hasNutritionData, macroGoals, remaining, weekAverage, weekAverages } from '../nutrition';
 import { dayBars } from '../statsCharts';
@@ -14,9 +15,9 @@ import { dayKey, dayTs } from '../weight';
 
 const dash = (n: number | null) => (n === null ? '–' : fmtInt(n));
 
-function Gauge({ eaten, goal }: { eaten: number; goal: number }) {
+function Gauge({ eaten, goal, t }: { eaten: number; goal: number; t: number }) {
   const rest = remaining(eaten, goal);
-  const fill = Math.min(1, eaten / goal);
+  const fill = Math.min(1, eaten / goal) * countUpProgress(t);
   return (
     <div className="gauge-box">
       <svg viewBox="0 0 200 110" className="food-gauge" aria-hidden="true">
@@ -24,9 +25,38 @@ function Gauge({ eaten, goal }: { eaten: number; goal: number }) {
         {fill > 0 && <path d="M 20 100 A 80 80 0 0 1 180 100" pathLength={100} strokeDasharray={`${fill * 100} 100`} className={`gauge-fill${rest.over ? ' over' : ''}`} />}
       </svg>
       <div className="gauge-mid">
-        <span className="gauge-num">{fmtInt(rest.value)}</span>
+        <span className="gauge-num">{fmtInt(countUpValue(rest.value, t))}</span>
         <span className="muted small">{rest.over ? 'drüber' : 'übrig'}</span>
       </div>
+    </div>
+  );
+}
+
+// Elapsed ms since mount, driving the count-up once; stays at the end with reduced motion.
+function useCountUp() {
+  const [t, setT] = useState(() => (window.matchMedia('(prefers-reduced-motion: reduce)').matches ? COUNT_UP_MS : 0));
+  useEffect(() => {
+    if (t >= COUNT_UP_MS) return;
+    const start = performance.now();
+    let raf = 0;
+    const tick = (now: number) => {
+      const el = now - start;
+      setT(el);
+      if (el < COUNT_UP_MS) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+  return t;
+}
+
+function FoodTop({ eaten, goal }: { eaten: number; goal: number }) {
+  const t = useCountUp();
+  return (
+    <div className="food-top">
+      <span className="food-side"><b>{fmtInt(eaten)}</b><span className="muted small">Gegessen</span></span>
+      <Gauge eaten={eaten} goal={goal} t={t} />
+      <span className="food-side"><b>{fmtInt(countUpValue(goal, t))}</b><span className="muted small">Ziel</span></span>
     </div>
   );
 }
@@ -88,11 +118,7 @@ export function Food({ goSettings, onSupplements }: { goSettings: () => void; on
       <h2 className="section-head">Übersicht</h2>
       <div className="cards">
         <section className="card food-overview">
-          <div className="food-top">
-            <span className="food-side"><b>{fmtInt(day?.kcal ?? 0)}</b><span className="muted small">Gegessen</span></span>
-            <Gauge eaten={day?.kcal ?? 0} goal={goals.kcal} />
-            <span className="food-side"><b>{fmtInt(goals.kcal)}</b><span className="muted small">Ziel</span></span>
-          </div>
+          <FoodTop eaten={day?.kcal ?? 0} goal={goals.kcal} />
           <div className="macro-cols">
             <Macro name="Protein" tone="protein" value={day?.proteinG ?? 0} goal={macros.proteinG} />
             <Macro name="Kohlenhydrate" tone="carbs" value={day?.carbsG ?? 0} goal={macros.carbsG} />
