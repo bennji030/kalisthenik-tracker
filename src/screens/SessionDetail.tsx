@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type Session } from '../db';
 import { isCardioSession } from '../cardio';
@@ -84,12 +84,16 @@ function CardioInfo({ s }: { s: Session }) {
 
 function DeleteDetail({ id, onDeleted }: { id: string; onDeleted: () => void }) {
   const [asking, setAsking] = useState(false);
+  const confirmRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (asking) confirmRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [asking]);
   return (
     <div data-no-swipe>
       {!asking ? (
-        <button className="btn btn-small btn-ghost danger" onClick={() => setAsking(true)}>Löschen</button>
+        <button className="btn btn-small btn-ghost danger detail-delete" onClick={() => setAsking(true)}>Löschen</button>
       ) : (
-        <div className="confirm">
+        <div className="confirm" ref={confirmRef}>
           <p>Training wirklich löschen? Das geht nicht rückgängig.</p>
           <div className="row">
             <button className="btn btn-danger" onClick={() => { void db.sessions.delete(id).then(onDeleted); }}>Löschen</button>
