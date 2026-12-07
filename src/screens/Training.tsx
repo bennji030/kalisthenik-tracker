@@ -171,7 +171,7 @@ function DoneCard({ s, exMap, open }: { s: Session; exMap: Map<string, Exercise>
       <button className="row-link" onClick={() => open(s.id)}>
         <span className="row-link-body">
           <CardHead kind="strength" title={s.templateName} />
-          <p className="muted small">{fmtDate(s.startedAt, true)} · {mins} min</p>
+          <p className="muted small">{fmtDate(s.startedAt, true)} · {mins} min{s.pain === true && ' · Schmerzen'}</p>
           <SessionLog entries={s.entries} exMap={exMap} warmupSec={s.warmupSec} />
         </span>
         <span className="stat-chev" aria-hidden="true">›</span>
