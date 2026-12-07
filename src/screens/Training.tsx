@@ -114,7 +114,7 @@ export function Training({ onOpen, onPlan }: { onOpen: (sessionId: string) => vo
     );
   }
 
-  if (viewId) return <SessionDetail sessionId={viewId} onBack={() => { setViewId(null); window.scrollTo(0, 0); }} />;
+  if (viewId) return <div className="screen"><SessionDetail sessionId={viewId} onBack={() => { setViewId(null); window.scrollTo(0, 0); }} /></div>;
 
   return (
     <div className="screen screen-calm">

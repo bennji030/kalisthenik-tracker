@@ -6,22 +6,22 @@ import { entryStatus, setText, STATUS_TEXT } from '../sessionView';
 import { fmtDate } from '../util';
 import { fmtWarmupClock } from '../warmup';
 
-/** Nur lesen: ein abgeschlossenes Training mit allen Übungen und Sätzen. */
+/** Ohne eigenes .screen (der Aufrufer liefert es). Nur lesen: ein abgeschlossenes Training mit allen Übungen und Sätzen. */
 export function SessionDetail({ sessionId, onBack, onDeleted }: { sessionId: string; onBack: () => void; onDeleted?: () => void }) {
   const session = useLiveQuery(async () => (await db.sessions.get(sessionId)) ?? null, [sessionId]);
   const exercises = useLiveQuery(() => db.exercises.toArray(), []);
-  if (session === undefined || !exercises) return <div className="screen" />;
+  if (session === undefined || !exercises) return null;
   if (session === null) {
     return (
-      <div className="screen">
+      <>
         <header className="wo-head"><h1>Training</h1><button className="btn btn-ghost" onClick={onBack}>Zurück</button></header>
         <p className="muted">Training nicht gefunden.</p>
-      </div>
+      </>
     );
   }
   const exMap = new Map(exercises.map((e) => [e.id, e]));
   return (
-    <div className="screen">
+    <>
       <header className="wo-head"><h1>{session.templateName}</h1><button className="btn btn-ghost" onClick={onBack}>Zurück</button></header>
       {isCardioSession(session) ? <CardioInfo s={session} /> : (
         <>
@@ -53,7 +53,7 @@ export function SessionDetail({ sessionId, onBack, onDeleted }: { sessionId: str
         </>
       )}
       {onDeleted && <DeleteDetail id={session.id} onDeleted={onDeleted} />}
-    </div>
+    </>
   );
 }
 
