@@ -234,9 +234,10 @@ Ein Training starten und Punkt für Punkt prüfen:
    **Erlauben** tippen. Ohne das kommen keine Pausen-Mitteilungen (siehe
    Schritt 14, falls versehentlich abgelehnt).
 3. **iPhone während einer Pause sperren** → bei Pausenende kommt eine Mitteilung
-   mit Ton: „Pause vorbei“ / „Weiter mit …“ (Name der nächsten Übung).
-4. **App bleibt offen** während der Pause → nur der Piep der App, keine zweite
-   Mitteilung, kein doppelter Ton.
+   „Pause vorbei“ / „Weiter mit …“ (Name der nächsten Übung). Den Ton dazu spielt
+   mit Abschnitt 20 die App selbst (ohne ihn die Mitteilung mit Ton).
+4. **App bleibt offen** während der Pause → nur ein Piep, keine zweite
+   Mitteilung mit Ton, kein doppelter Ton.
 5. **−15 / +15** → die Mitteilung kommt entsprechend früher oder später.
    **✕**, „Training beenden“ und „Training verwerfen“ → es kommt keine Mitteilung
    mehr. Nach „Training beenden“ (Speichern) und „Training verwerfen“ verschwindet
@@ -245,7 +246,8 @@ Ein Training starten und Punkt für Punkt prüfen:
    Mitteilung (es steht immer nur eine da). Dafür einmal neu `npm run sync`
    (keine Swift-Änderung).
 6. **Erfolgsbildschirm** nach „Training beenden“ → Erfolgs-Vibration.
-7. **Pausenton über der Musik**: siehe Abschnitt 18 (ungetestet, von Hand eingebaut).
+7. **Pausenton über der Musik**: siehe Abschnitt 18, im Hintergrund und bei
+   gesperrtem iPhone Abschnitt 20 (ungetestet, von Hand eingebaut).
 
 ## 12. Später aktualisieren
 
@@ -278,7 +280,9 @@ Dann in Xcode auf ▶ klicken.
   in Xcode von Hand eingebaut: siehe Abschnitt 16.
 - Der Pausenton, der die Musik kurz leiser macht, ist **ungetestet** und wird
   ebenfalls von Hand eingebaut: siehe Abschnitt 18. Ohne ihn spielt die App den
-  alten Web-Audio-Ton (Musik läuft weiter, Stummschalter schaltet ihn aus).
+  alten Web-Audio-Ton (Musik läuft weiter, Stummschalter schaltet ihn aus). Im
+  Hintergrund und bei gesperrtem iPhone kommt der Ton nur mit Abschnitt 20
+  (Background Mode Audio); ohne ihn nur die Mitteilung mit Ton.
 
 ## 14. Typische Fehler
 
@@ -666,7 +670,8 @@ Läuft in einer anderen App Musik, wird sie kurz leiser, solange der Pausenton
 (und beim Beenden des Trainings der Erfolgston) spielt, danach ist sie wieder
 normal laut. Die Musik wird nie gestoppt oder pausiert. Der Ton klingt auch bei
 eingeschaltetem **Stummschalter**. Er kommt nur, wenn unter Einstellungen →
-Training „Ton bei Pausenende“ an ist, und nur bei geöffneter App. Fehlt das
+Training „Ton bei Pausenende“ an ist. Im Hintergrund und bei gesperrtem iPhone
+spielt ihn die App mit Abschnitt 20. Fehlt das
 Plugin, spielt die App den alten Web-Audio-Ton.
 
 ### 18.1 Code holen
@@ -878,3 +883,81 @@ Ohne diesen Eintrag stürzt die App ab, sobald man den Zugriff erlauben will.
 | Das Workout hat keine Kalorien oder zählt nicht für den Bewegen-Ring | Freigabe „Aktivenergie“ unter Schreiben fehlt (siehe zwei Zeilen darüber). |
 | Auf iOS 26 läuft nach dem Speichern oder Verwerfen noch ein Workout weiter | Fehler im Plugin (Session wurde nicht beendet). Konsole kopieren und wie in Schritt 15 melden. |
 | Ein anderer Swift-Fehler in `FitnessWorkoutPlugin.swift` | Erwartbar, die Datei ist ungetestet. Fehlertext und Dateiname wie in Schritt 15 in den Chat kopieren. |
+
+## 20. Pausenton im Hintergrund und bei gesperrtem iPhone
+
+> **Achtung, ungetestet.** Die neuen Methoden `schedule` und `cancel` in
+> `RestSoundPlugin.swift` wurden ohne Mac geschrieben. Die Datei konnte weder
+> kompiliert noch ausprobiert werden. Kompiliert und nachgebessert wird erst hier
+> auf dem Mac. Xcode darf beim ersten Versuch Fehler zeigen: den Fehlertext wie
+> in Schritt 15 in den Chat kopieren, dann wird die Datei korrigiert.
+
+Bisher kam der Pausenton nur bei geöffneter App. Mit Apple Watch am Handgelenk und
+gesperrtem iPhone landet die Mitteilung nur auf der Watch (sie vibriert), das
+iPhone bleibt still. Deshalb hält die App während einer Pause mit „Ton bei
+Pausenende“ an eine lautlose Audio-Sitzung offen (Lautstärke 0, die Musik wird
+dabei nicht verändert) und spielt am Pausenende den Ton selbst, wobei die Musik
+kurz leiser wird. Die Mitteilung bleibt (die Watch vibriert weiter), hat aber
+dann keinen Ton, damit er nicht doppelt kommt. Ein Ton, der mehr als 2 Sekunden
+nach dem Pausenende käme, wird nicht mehr gespielt.
+
+### 20.1 Code holen
+
+Im Ordner `kalisthenik-tracker`:
+
+```
+git pull --rebase
+```
+
+```
+cd native
+```
+
+```
+npm run sync
+```
+
+```
+npx cap open ios
+```
+
+### 20.2 Background Mode Audio einschalten
+
+In Xcode links oben auf das Projekt **App** klicken, bei **Targets** das Target
+**App** wählen (nicht RestWidget) → **Signing & Capabilities** → **+ Capability**
+→ **Background Modes** → Haken bei **Audio, AirPlay, and Picture in Picture**.
+`RestSoundPlugin.swift` ist schon im Projekt (Abschnitt 18).
+
+### 20.3 Starten
+
+Oben auf ▶ drücken, wie in Abschnitt 8.
+
+### 20.4 Testliste
+
+Auf dem iPhone, jeweils Training starten, Satz abhaken, Pause ablaufen lassen:
+
+1. **App offen, Musik läuft** → die Musik wird erst am Pausenende leiser, ein Ton,
+   kein zweiter Ton von der Mitteilung, danach ist die Musik wieder normal laut.
+2. **App im Hintergrund** (Home-Taste), Musik läuft → Ton und leiser werdende
+   Musik am Pausenende, vorher war die Musik die ganze Pause nicht leiser.
+3. **iPhone gesperrt**, mit und ohne Musik → Ton am Pausenende.
+4. **Mit Apple Watch am Handgelenk**, iPhone gesperrt → die Watch vibriert, das
+   iPhone spielt den Ton.
+5. „Ton bei Pausenende“ aus → kein Ton, die Mitteilung ohne Ton, die Musik
+   unverändert, die Watch vibriert trotzdem.
+6. **−15 / +15** und **✕** im Hintergrund (vorher über die Live Activity oder
+   vorher in der App ändern) → der Ton kommt entsprechend früher oder später, nach
+   ✕ kommt keiner.
+7. **Pause ist länger als ~2 Sekunden vorbei**, dann die App öffnen → „Los
+   geht’s!“, aber kein Ton.
+8. Nach dem Ton ist die Musik wieder normal laut und war während der ganzen Pause
+   nicht leiser.
+
+### 20.5 Typische Fehler
+
+| Symptom | Was tun |
+| --- | --- |
+| Im Hintergrund oder gesperrt kommt kein Ton | Background Mode **Audio, AirPlay, and Picture in Picture** fehlt, siehe 20.2. |
+| Die Musik ist schon während der Pause leiser | Die Sitzung läuft mit Ducking. Genau beschreiben und in den Chat kopieren. |
+| Der Ton kommt doppelt | Die Mitteilung hat noch einen Ton. Neu `npm run sync` und neu bauen. |
+| Ein anderer Swift-Fehler in `RestSoundPlugin.swift` | Erwartbar, die Datei ist ungetestet. Fehlertext und Dateiname wie in Schritt 15 in den Chat kopieren. |

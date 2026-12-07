@@ -8,6 +8,7 @@ import { NumInput } from '../components/NumInput';
 import { RestTimer, beep, successSound, unlockAudio } from '../components/RestTimer';
 import { parseTrainingPrefs } from '../lockScreen';
 import { restAfterSet } from '../restAfter';
+import { restToneDue } from '../restTone';
 import { native, nextExercise, nextSet } from '../native';
 import { entryDayFor, entryNoon, entryTimes } from '../entryDay';
 import { discardFitness, finishFitness } from '../fitnessWorkout';
@@ -71,6 +72,7 @@ export function Workout({ sessionId, onClose, onDone }: { sessionId: string; onC
   const prefs = parseTrainingPrefs(prefsRaw?.value);
   // Übung für die Pausen-Mitteilung, bleibt für −15/+15 erhalten.
   const restExercise = useRef<string | null>(null);
+  const nativeTone = useRef(false);
 
   useEffect(() => { void native.requestPermission(); }, []);
 
@@ -117,9 +119,17 @@ export function Workout({ sessionId, onClose, onDone }: { sessionId: string; onC
     setRest(r);
     saveRest(r);
     if (endAt == null) {
+      nativeTone.current = false;
+      native.cancelTone();
       void native.cancelRest();
       void native.endRest();
-    } else void native.scheduleRest(endAt, restExercise.current, prefs.restSound);
+    } else {
+      // Ton im Hintergrund spielt das Plugin; dann hat die Mitteilung keinen Ton und die App keinen Piep.
+      const tone = prefs.restSound && native.scheduleTone(endAt);
+      if (!prefs.restSound) native.cancelTone();
+      nativeTone.current = tone;
+      void native.scheduleRest(endAt, restExercise.current, prefs.restSound && !tone);
+    }
   };
 
   const changeRest = (endAt: number | null, total?: number) => {
@@ -355,7 +365,7 @@ export function Workout({ sessionId, onClose, onDone }: { sessionId: string; onC
       </div>
       </>)}
 
-      {rest && <RestTimer endAt={rest.endAt} total={rest.total} onChange={changeRest} onEnd={() => { if (prefs.restSound) beep(); }} />}
+      {rest && <RestTimer endAt={rest.endAt} total={rest.total} onChange={changeRest} onEnd={() => { if (prefs.restSound && !nativeTone.current && restToneDue(rest.endAt, Date.now())) beep(); }} />}
     </div>
   );
 }
