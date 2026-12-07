@@ -72,16 +72,26 @@ sind schon erledigt?) und sag mir dann, womit wir weitermachen.
 - **Reihenfolge:** Teil 1 (`native/README.md`, Schritte 1 bis 11) → Live Activity
   (Abschnitt 16) → Apple Health (Abschnitt 17). Jeder Teil hat eine Testliste;
   erst wenn sie klappt, kommt der nächste.
-- **Ungetestet:** Die sieben Swift-Dateien in `native/ios-src/` wurden auf einem
+- **Ungetestet:** Die fünfzehn Swift-Dateien in `native/ios-src/` (neun für das
+  iPhone, sechs in `watch/` für die Apple Watch) wurden auf einem
   Linux-Laptop ohne Xcode geschrieben. Sie werden hier zum ersten Mal kompiliert
   und mit dem Xcode-Build nachgebessert. Fehler beim ersten Build sind erwartbar.
-  - `MainViewController.swift`: meldet die vier Plugins an.
+  - `MainViewController.swift`: meldet die fünf Plugins an und aktiviert die
+    Verbindung zur Uhr.
   - `RestActivityAttributes.swift`, `RestActivityPlugin.swift`,
     `RestActivityWidget.swift`: Live Activity.
   - `HealthDaysPlugin.swift`: HealthKit (nur lesen).
   - `RestSoundPlugin.swift`: Pausenton über der Musik (README Abschnitt 18).
   - `FitnessWorkoutPlugin.swift`: Trainings als Workout in Apple Health
-    schreiben (README Abschnitt 19).
+    schreiben (README Abschnitt 19); entscheidet auch, ob die Uhr oder das
+    iPhone das Workout führt (README Abschnitt 21).
+  - `WatchLink.swift`, `WatchPlugin.swift`: Verbindung zur Apple Watch
+    (WatchConnectivity) und Plugin `Watch` für die Anzeige, beide nur Target
+    App (README Abschnitt 21).
+  - `watch/CalisthenicsWatchApp.swift`, `watch/WatchAppDelegate.swift`,
+    `watch/WorkoutManager.swift`, `watch/PhoneLink.swift`,
+    `watch/RestHaptic.swift`, `watch/WorkoutView.swift`: die Uhren-App, nur im
+    Uhren-Target, ohne Capacitor (README Abschnitt 21).
 - **Web-Seite dazu** (getestet, läuft auch ohne die Plugins): `src/native.ts`
   (Brücke), `src/healthKit.ts` (prüft die Antwort des Health-Plugins, rechnet
   verbraucht = Aktiv- + Ruheenergie), `src/healthSync.ts` (Abgleich),
@@ -103,6 +113,19 @@ sind schon erledigt?) und sag mir dann, womit wir weitermachen.
   `src/fitness.ts` (Schätzung der Kalorien), `src/fitnessWorkout.ts`
   (Start/Speichern/Verwerfen). Der Pull Request wird erst nach dieser Testliste
   gemergt.
+- **Apple Watch (Issue #133):** eigener Branch und eigener Pull Request, kommt
+  nach Abschnitt 19. Die Uhren-App (SwiftUI, eigenes Target, Quellen in
+  `native/ios-src/watch/`) zeigt Übung, Satz, Ziel, Puls, Dauer und die Pause
+  mit Haptik am Ende. Mit gekoppelter Uhr führt sie das Workout
+  (`HKWorkoutSession` auf der Uhr, gestartet über `startWatchApp`), das iPhone
+  dann keins; `FitnessWorkoutPlugin.swift` stimmt das über `WatchLink.swift` ab
+  (Befehle `start`/`finish`/`discard` mit `trainingStart`, Rückmeldung
+  `running`/`saved`/`discarded`), damit pro Training genau ein Workout entsteht.
+  Einbau und Testliste: README Abschnitt 21 (Uhren-Target anlegen, HealthKit und
+  „Workout processing“, zwei Erklärtexte, Testliste 21.10). Web-Seite dazu:
+  `src/watch.ts` (`watchState()` baut die Anzeige), `native.sendWatch()` in
+  `src/native.ts`, Aufrufe in `src/screens/Workout.tsx`. Der Pull Request wird
+  erst nach dieser Testliste gemergt.
 - **Kostenlose Apple-ID:** Mit einer kostenlosen Apple-ID (Personal Team) ist
   HealthKit möglicherweise nicht verfügbar – dann entweder das bezahlte Apple
   Developer Program nutzen oder die Capability HealthKit wieder entfernen und
