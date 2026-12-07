@@ -911,9 +911,8 @@ Die Apple Watch zeigt während des Trainings, was gerade dran ist:
 - Die Uhr läuft nur mit, wenn „Trainings in Apple Fitness speichern“ an ist
   (19.6). Für Cardio und für Trainings, die für einen anderen Tag eingetragen
   werden, passiert an der Uhr nichts.
-- „Beenden“ an der Uhr ist ein Sicherheitsnetz: es speichert nur das Workout
-  der Uhr. Das Training in der App bleibt offen, bis am iPhone „Speichern“
-  getippt wird.
+- Die Uhr hat **keinen „Beenden“-Knopf**: beendet wird nur am iPhone. Die Uhr
+  zeigt Puls, Satz, Dauer und Pause.
 - An der Uhr wird nichts abgehakt, bedient wird weiter am iPhone.
 
 **Voraussetzung:** Abschnitt 19 ist erledigt, Trainings landen in der
@@ -1111,19 +1110,17 @@ Target **CalisthenicsWatch Watch App** → **Signing & Capabilities**:
     „Kein Training aktiv“, kein Workout.
 15. **Cardio**: Cardio mit Minuten abhaken. Die Uhr tut nichts, das Workout
     kommt wie in 19.7 vom iPhone.
-16. **„Beenden“ an der Uhr**: Training starten, an der Uhr nach unten scrollen →
-    „Beenden“ → „Workout beenden?“ → „Beenden“. „Abbrechen“ davor ändert
-    nichts. Das Training am iPhone bleibt offen. Danach am iPhone „Speichern“:
-    in der Fitness-App steht **genau ein** Workout (das der Uhr).
-17. **Schalter aus**: „Trainings in Apple Fitness speichern“ ausschalten,
+16. **Schalter aus**: „Trainings in Apple Fitness speichern“ ausschalten,
     Training starten. Kein Workout, weder Uhr noch iPhone. Schalter wieder an.
-18. **Flugmodus am iPhone**: alles oben funktioniert ohne Netz (Bluetooth
+17. **Flugmodus am iPhone**: alles oben funktioniert ohne Netz (Bluetooth
     bleibt an).
 
 ### 21.11 Bekannte Grenzen
 
 - Stürzt die Uhren-App mitten im Training ab oder geht der Uhr der Akku aus,
   ist ihr Workout verloren; das Training in der App ist davon nicht betroffen.
+- Stirbt die Uhr, nachdem sie „läuft“ gemeldet hat, und ist sie beim „Speichern“
+  nicht erreichbar, entsteht für das Training kein Workout (nie zwei).
 - Ohne „Trainings in Apple Fitness speichern“ zeigt die Uhr das Training nur,
   solange ihre App offen ist: kein Puls, keine Haptik bei gesenktem Handgelenk.
 
@@ -1142,6 +1139,6 @@ Target **CalisthenicsWatch Watch App** → **Signing & Capabilities**:
 | Die Uhr zeigt „Kein Training aktiv“, obwohl eines läuft | Uhren-App nicht installiert (21.8, Punkt 3), Uhr außer Reichweite oder Bluetooth aus. Am iPhone das Training einmal mit „Zurück“ verlassen und wieder öffnen oder einen Wert ändern: dann schickt es den Stand neu. Hilft das nicht: Xcode-Konsole kopieren und wie in Schritt 15 melden. |
 | Die Uhr zeigt das Training, aber keinen Puls („–“ bleibt) | Es läuft kein Workout auf der Uhr: „Trainings in Apple Fitness speichern“ ist aus (19.6), oder der Health-Zugriff an der Uhr wurde abgelehnt (iPhone → Health-App → Profilbild → Apps → Calisthenics → alles einschalten), oder die Uhr sitzt zu locker. |
 | Keine Haptik am Pausenende bei gesenktem Handgelenk | „Workout processing“ fehlt (21.5) oder es läuft kein Workout (Zeile darüber). |
-| Zwei Workouts für ein Training in der Fitness-App | Fehler in der Abstimmung zwischen Uhr und iPhone. Aufschreiben, was genau gemacht wurde (Uhr erreichbar? „Beenden“ an der Uhr?), Konsole kopieren und wie in Schritt 15 melden. |
-| Nach dem Speichern oder Verwerfen läuft auf der Uhr noch ein Workout | An der Uhr „Beenden“ nutzen. Dann melden wie in Schritt 15. |
+| Zwei Workouts für ein Training in der Fitness-App | Fehler in der Abstimmung zwischen Uhr und iPhone. Aufschreiben, was genau gemacht wurde (Uhr erreichbar?), Konsole kopieren und wie in Schritt 15 melden. |
+| Nach dem Speichern oder Verwerfen läuft auf der Uhr noch ein Workout | Die Uhr hat keinen „Beenden“-Knopf. Am iPhone das Training speichern oder verwerfen; hilft das nicht, die Uhren-App schließen und wie in Schritt 15 melden. |
 | Ein anderer Swift-Fehler in einer der neuen Dateien | Erwartbar, die Dateien sind ungetestet. Fehlertext und Dateiname wie in Schritt 15 in den Chat kopieren. |

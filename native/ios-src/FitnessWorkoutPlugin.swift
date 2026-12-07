@@ -114,7 +114,7 @@ public class FitnessWorkoutPlugin: CAPPlugin, CAPBridgedPlugin {
             do {
                 switch route {
                 case .saved:
-                    // Auf der Uhr mit „Beenden“ schon gespeichert.
+                    // Die Uhr hat schon gespeichert (die Uhr beendet nie selbst; nur zur Sicherheit).
                     discardLive(live)
                 case .running:
                     discardLive(live)

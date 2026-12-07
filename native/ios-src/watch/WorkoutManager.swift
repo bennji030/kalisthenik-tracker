@@ -5,8 +5,8 @@ import HealthKit
 // (native/README.md, Abschnitt 21).
 // Nur Uhren-Target (CalisthenicsWatch), nicht App und nicht RestWidget.
 // Das Workout der Uhr: HKWorkoutSession + HKLiveWorkoutBuilder für Puls und Ringe. Gestartet vom iPhone
-// (WatchAppDelegate.swift), beendet durch die Befehle finish/discard des iPhones (PhoneLink.swift) oder durch
-// „Beenden“ an der Uhr. Jeder Wechsel wird dem iPhone gemeldet, damit pro Training nie zwei Workouts entstehen.
+// (WatchAppDelegate.swift), beendet nur durch die Befehle finish/discard des iPhones (PhoneLink.swift); die Uhr hat keinen
+// „Beenden“-Knopf. Jeder Wechsel wird dem iPhone gemeldet, damit pro Training nie zwei Workouts entstehen.
 @MainActor
 final class WorkoutManager: NSObject, ObservableObject {
     static let shared = WorkoutManager()
@@ -84,12 +84,6 @@ final class WorkoutManager: NSObject, ObservableObject {
         } else {
             await save(end: end, kcal: kcal)
         }
-    }
-
-    // „Beenden“ an der Uhr: speichert das Workout bis jetzt. Das Training in der App bleibt offen.
-    func finishHere() async {
-        guard session != nil else { return }
-        await save(end: Date(), kcal: 0)
     }
 
     // Befehl discard vom iPhone (ohne Startzeit: das laufende Workout).

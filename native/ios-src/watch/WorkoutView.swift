@@ -8,7 +8,6 @@ import SwiftUI
 struct WorkoutView: View {
     @EnvironmentObject private var phone: PhoneLink
     @EnvironmentObject private var workout: WorkoutManager
-    @State private var confirming = false
 
     var body: some View {
         if let display = phone.display {
@@ -25,9 +24,6 @@ struct WorkoutView: View {
                             current(display)
                         }
                         vitals(display)
-                        if workout.running {
-                            endButtons
-                        }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -39,9 +35,6 @@ struct WorkoutView: View {
                 Text("Starte das Training am iPhone.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
-                if workout.running {
-                    endButtons
-                }
             }
             .multilineTextAlignment(.center)
         }
@@ -102,25 +95,5 @@ struct WorkoutView: View {
         .font(.title3)
         .monospacedDigit()
         .padding(.top, 4)
-    }
-
-    // Sicherheitsnetz, falls das iPhone das Workout nie beendet: speichert nur das Workout der Uhr.
-    @ViewBuilder private var endButtons: some View {
-        if confirming {
-            Text("Workout beenden?")
-                .font(.footnote)
-            Button("Beenden", role: .destructive) {
-                confirming = false
-                Task { await workout.finishHere() }
-            }
-            Button("Abbrechen") {
-                confirming = false
-            }
-        } else {
-            Button("Beenden") {
-                confirming = true
-            }
-            .padding(.top, 8)
-        }
     }
 }
