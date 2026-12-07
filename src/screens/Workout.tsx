@@ -59,6 +59,7 @@ export function Workout({ sessionId, onClose, onDone }: { sessionId: string; onC
   const [questions, setQuestions] = useState<{ list: EntryLog[]; i: number } | null>(null);
   const [summary, setSummary] = useState<Summary | null>(null);
   const [saving, setSaving] = useState(false);
+  const [pain, setPain] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const busy = useRef(false);
   const exercises = useLiveQuery(() => db.exercises.toArray(), []);
@@ -223,7 +224,7 @@ export function Workout({ sessionId, onClose, onDone }: { sessionId: string; onC
     setError(null);
     try {
       const now = Date.now();
-      const base = stopWarmup(session, now);
+      const base: Session = { ...stopWarmup(session, now), ...(pain ? { pain: true as const } : {}) };
       let s: Session = { ...base, finishedAt: now };
       let backdated = false;
       await db.transaction('rw', db.sessions, db.meta, async () => {
@@ -352,6 +353,10 @@ export function Workout({ sessionId, onClose, onDone }: { sessionId: string; onC
         {confirm === 'finish' && (
           <div className="confirm">
             <p>{doneSets < totalSets ? `${totalSets - doneSets} Sätze nicht abgehakt – die zählen als nicht geschafft.` : 'Alles abgehakt. Speichern?'}</p>
+            <label className="toggle">
+              <input type="checkbox" checked={pain} disabled={saving} onChange={(e) => setPain(e.target.checked)} />
+              <span>Etwas hat wehgetan</span>
+            </label>
             <div className="row">
               <button className="btn btn-primary" disabled={saving} onClick={() => { unlockAudio(); void finish(); }}>Speichern</button>
               <button className="btn" disabled={saving} onClick={() => { setError(null); setConfirm(null); }}>Abbrechen</button>

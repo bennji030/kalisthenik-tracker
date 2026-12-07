@@ -8,6 +8,7 @@ import { cardioOnly, cardioSummary, isCardio, isCardioSession, strengthOnly } fr
 import { planTemplate, startSession, type Plan } from '../sessions';
 import type { Suggestion } from '../progression';
 import { Calendar } from '../components/Calendar';
+import { SessionDetail } from './SessionDetail';
 import { SessionLog } from '../components/SessionLog';
 import { CardioCheck } from '../components/CardioCheck';
 import { PageHead } from '../components/PageHead';
@@ -26,8 +27,9 @@ export function Training({ onOpen, onPlan }: { onOpen: (sessionId: string) => vo
   const [selected, setSelected] = useState<string | null>(null);
   const [entering, setEntering] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [viewId, setViewId] = useState<string | null>(null);
 
-  const pick = (k: string) => { setSelectedDay(k); setSelected(null); setEntering(false); };
+  const pick = (k: string) => { setSelectedDay(k); setSelected(null); setEntering(false); setViewId(null); };
 
   if (!templates || !sessions || !exercises) return <div className="screen" />;
 
@@ -92,7 +94,7 @@ export function Training({ onOpen, onPlan }: { onOpen: (sessionId: string) => vo
   if (chosen) {
     dayCards = dayCard(chosen, true);
   } else if (daySessions.length) {
-    dayCards = daySessions.map((s) => (isCardioSession(s) ? <CardioDoneCard key={s.id} s={s} /> : <DoneCard key={s.id} s={s} exMap={exMap} />));
+    dayCards = daySessions.map((s) => (isCardioSession(s) ? <CardioDoneCard key={s.id} s={s} open={setViewId} /> : <DoneCard key={s.id} s={s} exMap={exMap} open={setViewId} />));
   } else if (status === 'open' || status === 'cardio-open') {
     dayCards = dayTemplates.map((t) => dayCard(t, isToday));
   } else if (status === 'missed') {
@@ -111,6 +113,8 @@ export function Training({ onOpen, onPlan }: { onOpen: (sessionId: string) => vo
       </section>
     );
   }
+
+  if (viewId) return <div className="screen"><SessionDetail sessionId={viewId} onBack={() => { setViewId(null); window.scrollTo(0, 0); }} /></div>;
 
   return (
     <div className="screen screen-calm">
@@ -160,13 +164,18 @@ export function Training({ onOpen, onPlan }: { onOpen: (sessionId: string) => vo
   );
 }
 
-function DoneCard({ s, exMap }: { s: Session; exMap: Map<string, Exercise> }) {
+function DoneCard({ s, exMap, open }: { s: Session; exMap: Map<string, Exercise>; open: (id: string) => void }) {
   const mins = s.finishedAt ? Math.round((s.finishedAt - s.startedAt) / 60000) : 0;
   return (
     <section className="card">
-      <CardHead kind="strength" title={s.templateName} />
-      <p className="muted small">{fmtDate(s.startedAt, true)} · {mins} min</p>
-      <SessionLog entries={s.entries} exMap={exMap} warmupSec={s.warmupSec} />
+      <button className="row-link" onClick={() => open(s.id)}>
+        <span className="row-link-body">
+          <CardHead kind="strength" title={s.templateName} />
+          <p className="muted small">{fmtDate(s.startedAt, true)} · {mins} min{s.pain === true && ' · Schmerzen'}</p>
+          <SessionLog entries={s.entries} exMap={exMap} warmupSec={s.warmupSec} />
+        </span>
+        <span className="stat-chev" aria-hidden="true">›</span>
+      </button>
       <DeleteSession id={s.id} />
     </section>
   );
@@ -188,11 +197,16 @@ function DeleteSession({ id }: { id: string }) {
   );
 }
 
-function CardioDoneCard({ s }: { s: Session }) {
+function CardioDoneCard({ s, open }: { s: Session; open: (id: string) => void }) {
   return (
     <section className="card">
-      <CardHead kind="cardio" title={s.templateName} />
-      <p className="muted small">{fmtDate(s.startedAt, true)} · {cardioSummary(s)}</p>
+      <button className="row-link" onClick={() => open(s.id)}>
+        <span className="row-link-body">
+          <CardHead kind="cardio" title={s.templateName} />
+          <p className="muted small">{fmtDate(s.startedAt, true)} · {cardioSummary(s)}</p>
+        </span>
+        <span className="stat-chev" aria-hidden="true">›</span>
+      </button>
       <DeleteSession id={s.id} />
     </section>
   );
