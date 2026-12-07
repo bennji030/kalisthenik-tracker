@@ -11,6 +11,7 @@ import { parseTrainingPrefs } from '../lockScreen';
 import { groupAt, nextInOrder, restAfterTick, roundLabel, slotGroups } from '../slotGroups';
 import { restToneDue } from '../restTone';
 import { native, nextExercise, nextSet } from '../native';
+import { watchState } from '../watch';
 import { entryDayFor, entryNoon, entryTimes } from '../entryDay';
 import { discardFitness, finishFitness } from '../fitnessWorkout';
 import { backdatedLabel, flameGain, sessionStats, trainingNumber, type FinishStats } from '../finishSummary';
@@ -75,6 +76,10 @@ export function Workout({ sessionId, onClose, onDone }: { sessionId: string; onC
   const restExercise = useRef<string | null>(null);
   const nativeTone = useRef(false);
 
+  // Apple Watch: Übung des zuletzt abgehakten Satzes; nach Speichern oder Verwerfen geht nichts mehr an die Uhr.
+  const watchFocus = useRef(0);
+  const watchEnded = useRef(false);
+
   useEffect(() => { void native.requestPermission(); }, []);
 
   useEffect(() => {
@@ -106,6 +111,24 @@ export function Workout({ sessionId, onClose, onDone }: { sessionId: string; onC
     document.addEventListener('visibilitychange', onVis);
     return () => { document.removeEventListener('visibilitychange', onVis); void lock?.release(); };
   }, []);
+
+  // Anzeige der Apple Watch, nur für ein laufendes Training von heute.
+  useEffect(() => {
+    if (!session || !exercises || entry === undefined || entryDay != null) return;
+    if (session.finishedAt != null || watchEnded.current) return;
+    const byId = new Map(exercises.map((e) => [e.id, e]));
+    void native.sendWatch(watchState({
+      templateName: session.templateName,
+      startedAt: session.startedAt,
+      entries: session.entries.map((e) => {
+        const ex = byId.get(e.exerciseId);
+        return { name: ex?.name, type: ex?.type, groupId: e.groupId, sets: e.sets };
+      }),
+      focus: watchFocus.current,
+      restEndAt: rest?.endAt ?? null,
+      now: Date.now(),
+    }));
+  }, [session, rest, exercises, entry, entryDay]);
 
   if (!session || !exercises) return <div className="screen"><p className="muted">Lade …</p></div>;
 
@@ -152,7 +175,10 @@ export function Workout({ sessionId, onClose, onDone }: { sessionId: string; onC
         return x;
       }),
     }));
-    if (done) void native.tap();
+    if (done) {
+      void native.tap();
+      watchFocus.current = ei;
+    }
     const entries = done
       ? session.entries.map((en, i) => ({
           name: exMap.get(en.exerciseId)?.name,
@@ -246,7 +272,11 @@ export function Workout({ sessionId, onClose, onDone }: { sessionId: string; onC
         }
         await db.sessions.put(s);
       });
-      if (!backdated) void finishFitness(s.startedAt, now);
+      if (!backdated) {
+        void finishFitness(s.startedAt, now);
+        watchEnded.current = true;
+        void native.sendWatch(null);
+      }
       setRestTimer(null);
       void native.clearRestNotices();
       const [all, templates] = await Promise.all([db.sessions.toArray(), db.templates.toArray()]);
@@ -298,6 +328,10 @@ export function Workout({ sessionId, onClose, onDone }: { sessionId: string; onC
       await db.sessions.delete(session.id);
     });
     void discardFitness();
+    if (entryDay == null) {
+      watchEnded.current = true;
+      void native.sendWatch(null);
+    }
     setRestTimer(null);
     void native.clearRestNotices();
     onClose('Training verworfen');
