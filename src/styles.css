@@ -374,6 +374,8 @@ p { margin: 0; }
 .stat-change.up { color: var(--ok); }
 .stat-change.down { color: var(--danger); }
 .list > li.cardio-row { display: flex; justify-content: space-between; gap: 12px; padding: 14px; }
+.list > li.cardio-row > span:first-child { flex-shrink: 0; white-space: nowrap; }
+.list > li.cardio-row > span:last-child { min-width: 0; text-align: right; overflow-wrap: anywhere; }
 .chart-dot { fill: var(--accent); }
 .chart-dot-muted { fill: var(--muted); }
 .chart-toned .chart-dot { fill: var(--chart-tone); }
@@ -418,7 +420,8 @@ p { margin: 0; }
 select { width: 100%; appearance: none; }
 .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .cardio-check { display: flex; flex-direction: column; gap: 10px; }
-.cardio-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 8px; }
+.cardio-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.cardio-fields .field:last-child { grid-column: 1 / -1; }
 .cardio-fields input { width: 100%; }
 .plan-add { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .toggle { display: flex; gap: 8px; align-items: center; font-size: 14px; min-height: 44px; }

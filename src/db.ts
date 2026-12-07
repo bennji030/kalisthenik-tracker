@@ -73,6 +73,7 @@ export interface Session {
   entries: EntryLog[];
   kind?: 'cardio'; // Cardio abgehakt: entries leer, finishedAt sofort gesetzt
   minutes?: number;
+  distanceKm?: number; // Cardio-Strecke in km, 0,1–200, auf 2 Stellen gerundet
   note?: string;
   warmupSec?: number; // Warm-up-Stoppuhr: bisher gelaufene Sekunden
   warmupStartedAt?: number; // ms-Zeitpunkt, solange die Stoppuhr läuft
