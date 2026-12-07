@@ -473,8 +473,11 @@ select { width: 100%; appearance: none; }
   display: flex; flex-direction: column; overflow: hidden; box-shadow: var(--shadow-lg); touch-action: auto;
   animation: sheet-up 0.25s cubic-bezier(0.32, 0.72, 0, 1);
 }
+.sheet-handle { flex: none; width: 36px; height: 5px; border-radius: 3px; background: var(--muted); margin: 8px auto 0; position: relative; }
+.sheet-handle::before { content: ''; position: absolute; inset: -8px -32px; }
+.sheet-settle { transition: transform 0.25s cubic-bezier(0.32, 0.72, 0, 1); }
 .sheet-body {
-  overflow-y: auto; overscroll-behavior: contain; padding: 18px 16px calc(var(--safe-bottom) + 16px);
+  overflow-y: auto; overscroll-behavior: contain; padding: 10px 16px calc(var(--safe-bottom) + 16px);
   display: flex; flex-direction: column; gap: 10px;
 }
 .sheet:focus { outline: none; }
@@ -635,6 +638,7 @@ main.tab-in-prev { animation: tab-in-prev 0.2s ease-out; }
   main.tab-in-next, main.tab-in-prev { animation: none; }
   .finish-card { animation: none; }
   .scrim, .sheet { animation: none; }
+  .sheet-settle { transition: none; }
   .slots-dragging li:not(.slot-drag) { transition: none; }
   .stat-glow, .stat-tab, .stat-tab::after { transition: none; }
 }
@@ -687,7 +691,8 @@ main.tab-in-prev { animation: tab-in-prev 0.2s ease-out; }
 
   .scrim { align-items: center; padding: 24px; }
   .sheet { max-width: 520px; border-radius: var(--radius); animation-name: sheet-pop; }
-  .sheet-body { padding-bottom: 18px; }
+  .sheet-body { padding-top: 18px; padding-bottom: 18px; }
+  .sheet-handle { display: none; }
 }
 
 /* Breit: Schritt-Paare unter den Feldern der Satzzeile (Satz, Ziel, kg, Wdh., Haken). */

@@ -77,7 +77,7 @@ export function CardioCheck({ template, day, canLog = true, onLogged }: {
         <button className="btn btn-big" onClick={() => void openSetup()}>Intervall-Timer</button>
       )}
       {setup && (
-        <Sheet title="Intervall-Timer">
+        <Sheet title="Intervall-Timer" onClose={() => setSetup(null)}>
           {ROWS.map(({ field, label, step }) => (
             <div key={field} className="interval-row">
               <span>{label}</span>
