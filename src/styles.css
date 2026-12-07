@@ -456,6 +456,15 @@ select { width: 100%; appearance: none; }
 .slot-handle svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .slot-drag .slot-handle { cursor: grabbing; color: var(--text); }
 .slot-add { min-height: 44px; }
+/* Supersatz/Zirkel: Linie links an allen Übungen der Gruppe */
+.slots li.slot-grouped { padding-left: 14px; }
+.slots li.slot-grouped::before { content: ''; position: absolute; left: 4px; top: -1px; bottom: 0; width: 3px; background: var(--accent); }
+.slots li.slot-group-first::before { top: 8px; border-radius: 2px 2px 0 0; }
+.slots li.slot-group-last::before { bottom: 8px; border-radius: 0 0 2px 2px; }
+.group-head { margin: 0; font-size: var(--fs-section); font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+.group-name { text-transform: uppercase; letter-spacing: 0.08em; }
+.wo-group { position: relative; display: flex; flex-direction: column; gap: 8px; padding-left: 11px; }
+.wo-group::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; border-radius: 2px; background: var(--accent); }
 
 /* Intervall-Timer */
 .interval-row { display: grid; grid-template-columns: 1fr auto 3.5ch auto; align-items: center; gap: 8px; }
@@ -685,6 +694,7 @@ main.tab-in-prev { animation: tab-in-prev 0.2s ease-out; }
   .workout { padding: calc(var(--safe-top) + 16px) 16px calc(var(--safe-bottom) + 120px); }
 
   .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; align-items: start; }
+  .cards > .wo-group { grid-column: 1 / -1; }
   .preview { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 10px; }
 
   .tabbar {

@@ -3,6 +3,7 @@ import { db, type EntryLog, type Exercise, type Session, type Slot, type Templat
 import { suggest, type Suggestion } from './progression';
 import { summarizeSets, uid, fmtShortDate } from './util';
 import { dayKey } from './weight';
+import { cleanGroups } from './slotGroups';
 
 /** Frühere Einträge eines Slots (neuester zuerst), nur abgeschlossene Trainings mit mind. einem erledigten Satz. */
 export async function slotHistory(templateId: string, slot: Slot): Promise<{ entry: EntryLog; at: number }[]> {
@@ -45,13 +46,17 @@ export interface EntryDay { sessionId: string; day: string }
 /** Startet ein Training; mit `day` (nicht heute) wird es beim Beenden auf diesen Tag gelegt. */
 export async function startSession(t: Template, day?: string): Promise<string> {
   const plans = await planTemplate(t);
+  // Nur gültige Gruppen gehen ins Training.
+  const grouped = new Map(cleanGroups(t.slots).map((s) => [s.id, s]));
   const entries: EntryLog[] = plans.map(({ slot, exercise, suggestion: s, lastSummary }) => {
     const judged = s.kind !== 'free';
+    const group = grouped.get(slot.id);
     return {
       slotId: slot.id,
       exerciseId: exercise.id,
       restSec: slot.restSec,
       ...(slot.restAfterSec != null ? { restAfterSec: slot.restAfterSec } : {}),
+      ...(group?.groupId != null ? { groupId: group.groupId, groupRestSec: group.groupRestSec } : {}),
       kind: s.kind,
       label: s.label,
       lastSummary,
