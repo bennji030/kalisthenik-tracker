@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { logCardio } from '../cardio';
+import { cleanDistance, logCardio } from '../cardio';
 import { NumInput } from './NumInput';
 import { CardHead } from './CardHead';
 import { Sheet } from './Sheet';
@@ -18,7 +18,7 @@ const ROWS: { field: keyof IntervalConfig; label: string; step: number }[] = [
   { field: 'restSec', label: 'Pause (s)', step: SEC_STEP },
 ];
 
-/** Cardio-Tag abhaken: Dauer und Notiz sind optional, ein Tipp auf "Erledigt" reicht. */
+/** Cardio-Tag abhaken: Dauer, Strecke und Notiz sind optional, ein Tipp auf "Erledigt" reicht. */
 export function CardioCheck({ template, day, canLog = true, onLogged }: {
   template: Template;
   day?: string; // anderer Tag (YYYY-MM-DD); ohne = heute
@@ -26,6 +26,7 @@ export function CardioCheck({ template, day, canLog = true, onLogged }: {
   onLogged?: () => void;
 }) {
   const [minutes, setMinutes] = useState<number | null>(null);
+  const [distance, setDistance] = useState<number | null>(null);
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [setup, setSetup] = useState<Setup>(null);
@@ -41,11 +42,14 @@ export function CardioCheck({ template, day, canLog = true, onLogged }: {
   const change = (field: keyof IntervalConfig, delta: number) =>
     setSetup((s) => s && { config: clampInterval({ ...s.config, [field]: s.config[field] + delta }) });
 
+  const badDistance = distance != null && cleanDistance(distance) === undefined;
+
   const done = async () => {
-    if (busy) return;
+    if (busy || badDistance) return;
     setBusy(true);
-    await logCardio(template, day, minutes, note);
+    await logCardio(template, day, minutes, note, distance);
     setMinutes(null);
+    setDistance(null);
     setNote('');
     setBusy(false);
     onLogged?.();
@@ -68,11 +72,16 @@ export function CardioCheck({ template, day, canLog = true, onLogged }: {
           <NumInput value={minutes} onChange={setMinutes} placeholder="optional" />
         </label>
         <label className="field">
+          <span>Strecke (km)</span>
+          <NumInput value={distance} onChange={setDistance} decimal placeholder="optional" />
+        </label>
+        <label className="field">
           <span>Notiz</span>
           <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="z. B. Laufen" maxLength={60} enterKeyHint="done" />
         </label>
       </div>
-      <button className="btn btn-primary btn-big" disabled={busy} onClick={done}>Erledigt</button>
+      {badDistance && <p className="muted small" role="status">0,1–200 km</p>}
+      <button className="btn btn-primary btn-big" disabled={busy || badDistance} onClick={done}>Erledigt</button>
       {day === undefined && (
         <button className="btn btn-big" onClick={() => void openSetup()}>Intervall-Timer</button>
       )}

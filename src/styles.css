@@ -400,7 +400,8 @@ p { margin: 0; }
 select { width: 100%; appearance: none; }
 .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .cardio-check { display: flex; flex-direction: column; gap: 10px; }
-.cardio-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 8px; }
+.cardio-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.cardio-fields .field:last-child { grid-column: 1 / -1; }
 .cardio-fields input { width: 100%; }
 .plan-add { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .toggle { display: flex; gap: 8px; align-items: center; font-size: 14px; min-height: 44px; }
