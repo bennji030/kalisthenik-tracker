@@ -2,7 +2,7 @@ import Foundation
 import WatchKit
 
 // Achtung, ungetestet: ohne Mac geschrieben, nie kompiliert. Kompiliert und nachgebessert wird auf dem Mac
-// (native/README.md, Abschnitt 20).
+// (native/README.md, Abschnitt 21).
 // Nur Uhren-Target (CalisthenicsWatch), nicht App und nicht RestWidget.
 // Die eine Haptik am Ende der Pause. Die Workout-Session hält die App auch bei gesenktem Handgelenk am Laufen,
 // deshalb reicht ein wartender Task. Ohne laufendes Workout kommt die Haptik nur, solange die App offen ist.

@@ -103,7 +103,7 @@ export function createNative(bridge: Bridge | null): Native {
     bridge && fitnessAvailable()
       ? bridge.nativePromise('FitnessWorkout', method, options).then(() => undefined)
       : Promise.reject(new Error('FitnessWorkout fehlt'));
-  // Apple Watch: nur die Anzeige; welches Gerät das Workout führt, entscheidet Swift (native/README.md, Abschnitt 20).
+  // Apple Watch: nur die Anzeige; welches Gerät das Workout führt, entscheidet Swift (native/README.md, Abschnitt 21).
   const watch = (options: unknown): Promise<void> =>
     bridge?.isPluginAvailable?.('Watch') === true ? call('Watch', 'sendState', options) : Promise.resolve();
   return {

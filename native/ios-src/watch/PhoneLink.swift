@@ -2,7 +2,7 @@ import Foundation
 import WatchConnectivity
 
 // Achtung, ungetestet: ohne Mac geschrieben, nie kompiliert. Kompiliert und nachgebessert wird auf dem Mac
-// (native/README.md, Abschnitt 20).
+// (native/README.md, Abschnitt 21).
 // Nur Uhren-Target (CalisthenicsWatch), nicht App und nicht RestWidget.
 // Verbindung zum iPhone (WatchConnectivity). Empfängt die Anzeige (WatchPlugin.swift) und die Befehle start, finish,
 // discard (FitnessWorkoutPlugin.swift) und meldet zurück, zu welchem Training die Uhr ein Workout führt.

@@ -8,7 +8,7 @@ import HealthKit
 // Schreibt Trainings als Workout in Apple Health (Fitness-App, Ringe): das Workout selbst und eine Aktivenergie.
 // Gelesen wird hier nichts. Ab iOS 26 läuft während des Trainings eine echte Workout-Session
 // (HKWorkoutSession + HKLiveWorkoutBuilder), darunter wird das Workout erst beim Speichern angelegt (HKWorkoutBuilder).
-// Apple Watch (ungetestet, Abschnitt 20): Ist eine Uhr mit der Uhren-App gekoppelt, führt sie das Krafttraining als
+// Apple Watch (ungetestet, Abschnitt 21): Ist eine Uhr mit der Uhren-App gekoppelt, führt sie das Krafttraining als
 // Workout (Puls, Ringe) und das iPhone keins. Pro Training entsteht nie mehr als ein Workout: das iPhone speichert
 // nur, wenn die Uhr ihr Workout für dieses Training (trainingStart = start in ms) nicht bestätigt hat, und sagt ihr
 // das mit phoneSaved.

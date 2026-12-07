@@ -2,7 +2,7 @@ import Capacitor
 import Foundation
 
 // Achtung, ungetestet: ohne Mac geschrieben, nie kompiliert. Kompiliert und nachgebessert wird auf dem Mac
-// (native/README.md, Abschnitt 20).
+// (native/README.md, Abschnitt 21).
 // Nur App-Target. Von src/native.ts als Plugin "Watch" aufgerufen: schickt der Uhren-App, was sie anzeigen soll.
 // Das Workout selbst steuert FitnessWorkoutPlugin.swift.
 @objc(WatchPlugin)

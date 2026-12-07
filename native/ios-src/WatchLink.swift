@@ -2,7 +2,7 @@ import Foundation
 import WatchConnectivity
 
 // Achtung, ungetestet: ohne Mac geschrieben, nie kompiliert. Kompiliert und nachgebessert wird auf dem Mac
-// (native/README.md, Abschnitt 20).
+// (native/README.md, Abschnitt 21).
 // Nur App-Target. Die eine Verbindung zur Apple Watch (WatchConnectivity), genutzt von WatchPlugin.swift (Anzeige)
 // und FitnessWorkoutPlugin.swift (wer das Workout führt). Ohne gekoppelte Uhr mit installierter Uhren-App passiert
 // hier nichts.

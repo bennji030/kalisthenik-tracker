@@ -2,7 +2,7 @@ import Foundation
 import HealthKit
 
 // Achtung, ungetestet: ohne Mac geschrieben, nie kompiliert. Kompiliert und nachgebessert wird auf dem Mac
-// (native/README.md, Abschnitt 20).
+// (native/README.md, Abschnitt 21).
 // Nur Uhren-Target (CalisthenicsWatch), nicht App und nicht RestWidget.
 // Das Workout der Uhr: HKWorkoutSession + HKLiveWorkoutBuilder für Puls und Ringe. Gestartet vom iPhone
 // (WatchAppDelegate.swift), beendet durch die Befehle finish/discard des iPhones (PhoneLink.swift) oder durch

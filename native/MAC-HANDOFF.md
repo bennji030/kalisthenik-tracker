@@ -84,14 +84,14 @@ sind schon erledigt?) und sag mir dann, womit wir weitermachen.
   - `RestSoundPlugin.swift`: Pausenton über der Musik (README Abschnitt 18).
   - `FitnessWorkoutPlugin.swift`: Trainings als Workout in Apple Health
     schreiben (README Abschnitt 19); entscheidet auch, ob die Uhr oder das
-    iPhone das Workout führt (README Abschnitt 20).
+    iPhone das Workout führt (README Abschnitt 21).
   - `WatchLink.swift`, `WatchPlugin.swift`: Verbindung zur Apple Watch
     (WatchConnectivity) und Plugin `Watch` für die Anzeige, beide nur Target
-    App (README Abschnitt 20).
+    App (README Abschnitt 21).
   - `watch/CalisthenicsWatchApp.swift`, `watch/WatchAppDelegate.swift`,
     `watch/WorkoutManager.swift`, `watch/PhoneLink.swift`,
     `watch/RestHaptic.swift`, `watch/WorkoutView.swift`: die Uhren-App, nur im
-    Uhren-Target, ohne Capacitor (README Abschnitt 20).
+    Uhren-Target, ohne Capacitor (README Abschnitt 21).
 - **Web-Seite dazu** (getestet, läuft auch ohne die Plugins): `src/native.ts`
   (Brücke), `src/healthKit.ts` (prüft die Antwort des Health-Plugins, rechnet
   verbraucht = Aktiv- + Ruheenergie), `src/healthSync.ts` (Abgleich),
@@ -121,8 +121,8 @@ sind schon erledigt?) und sag mir dann, womit wir weitermachen.
   dann keins; `FitnessWorkoutPlugin.swift` stimmt das über `WatchLink.swift` ab
   (Befehle `start`/`finish`/`discard` mit `trainingStart`, Rückmeldung
   `running`/`saved`/`discarded`), damit pro Training genau ein Workout entsteht.
-  Einbau und Testliste: README Abschnitt 20 (Uhren-Target anlegen, HealthKit und
-  „Workout processing“, zwei Erklärtexte, Testliste 20.10). Web-Seite dazu:
+  Einbau und Testliste: README Abschnitt 21 (Uhren-Target anlegen, HealthKit und
+  „Workout processing“, zwei Erklärtexte, Testliste 21.10). Web-Seite dazu:
   `src/watch.ts` (`watchState()` baut die Anzeige), `native.sendWatch()` in
   `src/native.ts`, Aufrufe in `src/screens/Workout.tsx`. Der Pull Request wird
   erst nach dieser Testliste gemergt.

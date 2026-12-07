@@ -1,7 +1,7 @@
 import SwiftUI
 
 // Achtung, ungetestet: ohne Mac geschrieben, nie kompiliert. Kompiliert und nachgebessert wird auf dem Mac
-// (native/README.md, Abschnitt 20).
+// (native/README.md, Abschnitt 21).
 // Nur Uhren-Target (CalisthenicsWatch), nicht App und nicht RestWidget.
 // Die eine Ansicht der Uhr. Während des Trainings: Trainingstag, Übung, Satz, Ziel, Puls und Dauer; in der Pause
 // groß der Countdown, darunter der nächste Satz. Die Zeiten zählt das System selbst (auch bei gesenktem Handgelenk).
