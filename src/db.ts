@@ -72,6 +72,7 @@ export interface Session {
   note?: string;
   warmupSec?: number; // Warm-up-Stoppuhr: bisher gelaufene Sekunden
   warmupStartedAt?: number; // ms-Zeitpunkt, solange die Stoppuhr läuft
+  pain?: true; // beim Speichern „Etwas hat wehgetan“ abgehakt; Momentum wertet das Training neutral
 }
 
 /** Körpergewicht, ein Eintrag pro lokalem Kalendertag (YYYY-MM-DD). */
