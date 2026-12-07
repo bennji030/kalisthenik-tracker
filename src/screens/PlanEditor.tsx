@@ -228,7 +228,7 @@ function SlotSheet({ template, initial, isNew, exercises, onClose }: {
         </select>
       </label>
       <div className="grid">
-        <label className="field"><span>Sätze</span><NumInput value={num(draft.sets)} onChange={(v) => set({ sets: v ?? NaN })} /></label>
+        <label className="field" style={type === 'hold' ? undefined : { gridColumn: '1 / -1' }}><span>Sätze</span><NumInput value={num(draft.sets)} onChange={(v) => set({ sets: v ?? NaN })} /></label>
         {type !== 'hold' && (
           <>
             <label className="field"><span>Wdh. min</span><NumInput value={num(draft.repMin)} onChange={(v) => set({ repMin: v ?? NaN })} /></label>
