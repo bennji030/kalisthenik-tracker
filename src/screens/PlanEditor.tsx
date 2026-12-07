@@ -233,7 +233,13 @@ function SlotSheet({ template, initial, isNew, exercises, onClose }: {
             <label className="field"><span>Wdh. max</span><NumInput value={num(draft.repMax)} onChange={(v) => set({ repMax: v ?? NaN })} /></label>
           </>
         )}
+        {type === 'hold' && (
+          <label className="field"><span>Zielzeit (s)</span><NumInput value={draft.targetSec ?? null} onChange={(v) => set({ targetSec: v ?? undefined })} /></label>
+        )}
       </div>
+      {type === 'hold' && (
+        <p className="muted small">Leer lassen: frei, die Werte vom letzten Mal werden vorgeschlagen.</p>
+      )}
       {type !== 'hold' && (
         <p className="muted small">Du steigerst dich Wiederholung für Wiederholung von min bis max (z. B. 4,4,4,4 → 5,4,4,4). Schaffst du in allen Sätzen max, geht es mit mehr Gewicht wieder bei min los.</p>
       )}

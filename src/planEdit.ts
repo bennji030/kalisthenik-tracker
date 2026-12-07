@@ -33,13 +33,15 @@ export function dropEdge(index: number, count: number): boolean {
   return count > 1 && (index === 0 || index === count - 1);
 }
 
-/** Kurzinfo einer Übung im Plan, z. B. "4 × 4–8 · +2,5 kg · 3 min". */
+/** Kurzinfo einer Übung im Plan, z. B. "4 × 4–8 · +2,5 kg · 3 min", Halteübung mit Zielzeit "3 × 30 s · 1 min". */
 export function slotSummary(slot: Slot, ex?: Exercise): string {
   if (!ex) return '';
   const judged = slot.progression && ex.type !== 'hold';
   const main = judged
     ? `${slot.sets} × ${slot.repMin}–${slot.repMax}${ex.type === 'weighted' ? ` · +${fmtKg(slot.increment)} kg` : ''}`
-    : `${slot.sets} Sätze · frei`;
+    : ex.type === 'hold' && slot.targetSec != null
+      ? `${slot.sets} × ${slot.targetSec} s`
+      : `${slot.sets} Sätze · frei`;
   return slot.restSec > 0 ? `${main} · ${fmtKg(slot.restSec / 60)} min` : main;
 }
 
@@ -60,8 +62,11 @@ export function previewText(s: Suggestion, type: ExType, hasHistory = true): str
 export function cleanSlot(slot: Slot): Slot {
   const num = (v: number, fallback: number) => (Number.isFinite(v) ? v : fallback);
   const repMin = Math.max(1, Math.round(num(slot.repMin, DEFAULT_SLOT.repMin)));
+  const { targetSec, ...rest } = slot;
+  const hasTarget = typeof targetSec === 'number' && Number.isFinite(targetSec) && targetSec >= 1;
   return {
-    ...slot,
+    ...rest,
+    ...(hasTarget ? { targetSec: Math.round(targetSec) } : {}),
     sets: Math.max(1, Math.round(num(slot.sets, DEFAULT_SLOT.sets))),
     repMin,
     repMax: Math.max(repMin, Math.round(num(slot.repMax, DEFAULT_SLOT.repMax))),

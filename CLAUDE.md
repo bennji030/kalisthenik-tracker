@@ -46,8 +46,9 @@ framework, no router, no chart library.
 
 ```
 src/db.ts            Dexie schema and types (Exercise, Template/Slot, Session/EntryLog/SetLog, Meta, WeightEntry, DayValues with optional `manual` field list, Supplement, SupplementLog), saveDay()
-src/progression.ts   suggest(): double progression, rep by rep (see below)
+src/progression.ts   suggest(): double progression, rep by rep (see below); hold slots with `targetSec` get the kind `'target'`; entrySucceeded() judges reps/weight and hold targets
 src/progression.test.ts  tests for it (protected)
+src/holdTarget.test.ts tests for the hold target time (`targetSec`): suggest(), entrySucceeded(), sessionStats(), cleanSlot(), slotSummary(), previewText()
 src/interval.ts      Cardio-Intervall-Timer, pure: IntervalConfig, parseIntervalConfig()/clampInterval(), IntervalClock (startClock/pauseClock/resumeClock/elapsedMs), intervalState() (3 s Countdown, Belastung/Pause je Runde, keine Pause nach der letzten), totalMs(), runMinutes(), intervalNote()
 src/interval.test.ts tests for it
 src/stepper.ts       stepValue(), weightStep(): −/+ buttons of the active set in the workout
@@ -77,7 +78,7 @@ src/warmup.test.ts   tests for it
 src/sessions.ts      history lookup per slot, planTemplate(), startSession()
 src/addedExercise.ts exercises added during a workout: DEFAULT_SLOT, addedEntry(), isAdded(), planQuestions(), slotFromEntry(), appendSlot()
 src/addedExercise.test.ts tests for it (plus suggest() after a free entry)
-src/planEdit.ts      Trainingsplan (Training subpage), pure: moveSlot(), dropIndex() (drag target), dropEdge() (first/last target), slotSummary(), previewText() ("Nächstes Mal"), cleanSlot()
+src/planEdit.ts      Trainingsplan (Training subpage), pure: moveSlot(), dropIndex() (drag target), dropEdge() (first/last target), slotSummary() (hold with target: "3 × 30 s"), previewText() ("Nächstes Mal"), cleanSlot() (keeps `targetSec` only when ≥ 1, rounded)
 src/planEdit.test.ts tests for it
 src/planEditPreview.test.ts tests for the preview without history
 src/cardio.ts        cardio day: strength/cardio filters, cardioSummary(), logCardio(), one-time ensureCardioDay() (meta flag `cardioDay`)
@@ -186,6 +187,11 @@ Base path is `/kalisthenik-tracker/` (GitHub Pages), set in `vite.config.ts`.
   increment, start weight, rest time and a `progression` flag. Skill work
   (Muscle-up, Handstand) runs with `progression: false` ("frei"): values from last
   time are prefilled, nothing is judged. The owner picks the skill exercises.
+  A hold slot may have an optional `targetSec` (Zielzeit per set in whole seconds, set in the slot sheet; no Dexie
+  version, the field lives inside `Template.slots`). With it `suggest()` returns the kind `'target'`: the workout shows
+  the time in the "Ziel" column and prefills the seconds, a set counts when held ≥ target, and the entry counts in
+  "Ziele x/y" (reached only when every set with a target is). The target is never increased. Without it the hold slot
+  is free as before.
 - Progression (`suggest`): last session hit every target → +1 rep on the first
   set with the fewest reps (4,4,4,4 → 5,4,4,4 → 5,5,4,4 …); all sets at the top
   of the range → +increment kg and back to the bottom; missed → same target; 3
