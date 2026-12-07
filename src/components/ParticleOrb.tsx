@@ -364,6 +364,8 @@ export function ParticleOrb({ content, momentum, openWorkout, goTraining }: {
     wrap.addEventListener('touchmove', block, { passive: false });
 
     const onScroll = () => {
+      // Ein offenes Sheet fixiert den body, scrollY ist dann 0: Wert behalten, das Sheet-Ende scrollt zurück und rechnet neu.
+      if (document.body.style.position === 'fixed') return;
       const bottom = orb.getBoundingClientRect().bottom + window.scrollY;
       orb.style.opacity = String(scrollFade(window.scrollY, bottom));
     };
