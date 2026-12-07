@@ -18,7 +18,7 @@ export function SupplementSheet({ initial, order, onClose }: { initial: Suppleme
   };
 
   return (
-    <Sheet title={initial ? initial.name : 'Neues Supplement'}>
+    <Sheet title={initial ? initial.name : 'Neues Supplement'} onClose={onClose}>
       <label className="field">
         <span>Name</span>
         <input type="text" value={draft.name} maxLength={60} enterKeyHint="done" autoComplete="off" onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
