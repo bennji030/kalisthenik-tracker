@@ -4,6 +4,99 @@ Diese Datei ist für die Claude-Code-Instanz auf dem MacBook, die dort die nativ
 iOS-App baut und testet. Auf dem Laptop, auf dem der Code entstand, gibt es kein
 Xcode: alles in `native/ios-src/` ist ungetestet.
 
+## 0. Nächste Mac-Sitzung: alles in einem Branch
+
+Der Branch `factory/mac-bundle-2026-12` enthält drei Neuerungen zusammen, damit
+ein einziger Build reicht:
+
+- Pausenton auch bei gesperrtem iPhone (Issue #159, PR #172, README Abschnitt 20)
+- Apple Watch (Issue #133, PR #174, README Abschnitt 21)
+- Cardio-Strecke aus Apple Fitness (Issue #173, PR #175, README Abschnitt 22)
+
+**Schon erledigt auf dem Mac, nicht wiederholen:** Background Mode „Audio,
+AirPlay, and Picture in Picture“ im Target **App**; `WatchLink.swift` und
+`WatchPlugin.swift` im Target **App**; das Uhren-Target **CalisthenicsWatch
+Watch App** (watchOS 10.0, HealthKit, Background Mode „Workout processing“, zwei
+Health-Erklärtexte, Name Calisthenics, die sechs Dateien aus `watch/`).
+
+### Schritt 1: Neuen Stand holen (Terminal)
+
+Im Ordner `kalisthenik-tracker` nacheinander eintippen, jeweils mit Enter:
+
+```
+git checkout -- native/ios-src
+git fetch
+git checkout factory/mac-bundle-2026-12
+git pull
+git branch --show-current
+```
+
+Die erste Zeile verwirft die kleinen Änderungen, die Xcode beim letzten Mal
+selbst in die Swift-Dateien geschrieben hat („Fix“-Knöpfe). Dieselbe Korrektur
+ist schon im Branch. Die letzte Zeile muss `factory/mac-bundle-2026-12` zeigen.
+
+### Schritt 2: Bauen (Terminal)
+
+```
+cd native
+npm run sync
+```
+
+Danach Xcode öffnen (falls es nicht offen ist: `npx cap open ios`).
+
+### Schritt 3: In Xcode nichts Neues hinzufügen
+
+Es gibt **keine neue Swift-Datei**. Die Cardio-Strecke steckt in
+`HealthDaysPlugin.swift`, das schon im Projekt ist. Alle anderen Dateien sind
+schon in ihren Targets. Nichts zu tun.
+
+### Schritt 4: Health-Erklärtext ändern (Xcode, einmalig)
+
+1. Links im Navigator **App** → **App** → **Info.plist** anklicken.
+2. Die Zeile **Privacy - Health Share Usage Description**
+   (`NSHealthShareUsageDescription`) suchen und ihren Wert durch diesen Text
+   ersetzen:
+
+```
+Calisthenics liest Schritte, gegessene und verbrauchte Kalorien, Protein, Kohlenhydrate und Fett sowie Trainings und Strecken aus Apple Health und zeigt sie in der App an.
+```
+
+### Schritt 5: Auf das iPhone (Xcode)
+
+1. Oben als Ziel das **iPhone** wählen (nicht die Uhr), Schema **App**.
+2. Auf **▶** drücken. Zeigt Xcode Fehler: Fehlertext und Dateiname in den Chat
+   kopieren.
+3. In der App: Einstellungen (Zahnrad auf Home) → **Apple Health** → noch einmal
+   **Zugriff auf Apple Health erlauben**. Im Blatt von iOS unter **Lesen**
+   „Trainings“, „Gehen + Laufen (Strecke)“ und „Radfahren (Strecke)“
+   einschalten → **Erlauben**.
+
+### Schritt 6: Kurz testen (iPhone)
+
+1. **Pausenton bei gesperrtem iPhone:** Training starten, Satz abhaken, iPhone
+   sperren. Am Pausenende kommt der Ton vom iPhone, auf dem Sperrbildschirm steht
+   „Pause vorbei“, und die Apple Watch vibriert.
+2. **Strecke beim Cardio:** heute einen Lauf oder Spaziergang mit der Uhr (oder
+   einer anderen App) aufzeichnen. Dann Cardio für heute abhaken: das Feld
+   **„Strecke (km)“** ist da und mit der Strecke vorausgefüllt.
+
+Ausführliche Testlisten: README 20.4 und 22.4.
+
+### Schritt 7 (optional, zuletzt): App auf die Uhr
+
+Nur versuchen, wenn Schritt 1 bis 6 geklappt haben. Wichtig zu wissen: Die Uhr
+ist eine **Apple Watch SE (1. Generation) mit watchOS 10.6.2**, der letzten
+Version, die es für sie gibt. Beim letzten Versuch klappte die Installation
+nicht:
+
+- über die Watch-App auf dem iPhone: „This app could not be installed at this
+  time“,
+- direkt aus Xcode auf die Uhr: „Download symbols for watchOS 10.6 failed with
+  HTTP 400“.
+
+Wenn es wieder so kommt: Fehlertext in den Chat kopieren und abbrechen. Die
+iPhone-App funktioniert ohne Uhren-App ganz normal (README Abschnitt 21).
+
 ## 1. Prompt für Claude Code auf dem Mac
 
 Terminal öffnen, in den Ordner `kalisthenik-tracker` wechseln (falls er noch
