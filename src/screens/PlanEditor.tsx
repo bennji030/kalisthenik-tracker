@@ -3,7 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type EntryLog, type Exercise, type ExType, type Slot, type Template } from '../db';
 import { NumInput } from '../components/NumInput';
 import { Sheet } from '../components/Sheet';
-import { uid, WEEKDAYS } from '../util';
+import { fmtKg, uid, WEEKDAYS } from '../util';
 import { isCardio } from '../cardio';
 import { DEFAULT_SLOT } from '../addedExercise';
 import { MuscleChips } from '../components/MuscleChips';
@@ -215,6 +215,9 @@ function SlotSheet({ template, initial, isNew, exercises, onClose }: {
           <div className="sheet-preview">
             <p>{previewText(suggestion, type, history.length > 0)}</p>
             <p className="muted small">{suggestion.label}</p>
+            {draft.restAfterSec != null && (
+              <p className="muted small">{draft.restAfterSec > 0 ? `Pause danach ${fmtKg(draft.restAfterSec / 60)} min` : 'Keine Pause danach'}</p>
+            )}
           </div>
         </div>
       )}
@@ -226,7 +229,6 @@ function SlotSheet({ template, initial, isNew, exercises, onClose }: {
       </label>
       <div className="grid">
         <label className="field"><span>Sätze</span><NumInput value={num(draft.sets)} onChange={(v) => set({ sets: v ?? NaN })} /></label>
-        <label className="field"><span>Pause (s)</span><NumInput value={num(draft.restSec)} onChange={(v) => set({ restSec: v ?? NaN })} /></label>
         {type !== 'hold' && (
           <>
             <label className="field"><span>Wdh. min</span><NumInput value={num(draft.repMin)} onChange={(v) => set({ repMin: v ?? NaN })} /></label>
@@ -237,6 +239,11 @@ function SlotSheet({ template, initial, isNew, exercises, onClose }: {
           <label className="field"><span>Zielzeit (s)</span><NumInput value={draft.targetSec ?? null} onChange={(v) => set({ targetSec: v ?? undefined })} /></label>
         )}
       </div>
+      <div className="grid">
+        <label className="field"><span>Pause (s)</span><NumInput value={num(draft.restSec)} onChange={(v) => set({ restSec: v ?? NaN })} /></label>
+        <label className="field"><span>Pause danach (s)</span><NumInput value={draft.restAfterSec ?? null} onChange={(v) => set({ restAfterSec: v ?? undefined })} /></label>
+      </div>
+      <p className="muted small">Pause danach: nach dem letzten Satz dieser Übung, bevor die nächste beginnt. Leer = wie die Satzpause. Nach der letzten Übung des Trainings gibt es keine Pause.</p>
       {type === 'hold' && (
         <p className="muted small">Leer lassen: frei, die Werte vom letzten Mal werden vorgeschlagen.</p>
       )}
