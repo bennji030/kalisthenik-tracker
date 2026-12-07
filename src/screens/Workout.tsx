@@ -7,6 +7,7 @@ import { draftMuscles, toggleMuscleIn, type Muscle } from '../muscles';
 import { NumInput } from '../components/NumInput';
 import { RestTimer, beep, successSound, unlockAudio } from '../components/RestTimer';
 import { parseTrainingPrefs } from '../lockScreen';
+import { restAfterSet } from '../restAfter';
 import { native, nextExercise, nextSet } from '../native';
 import { entryDayFor, entryNoon, entryTimes } from '../entryDay';
 import { discardFitness, finishFitness } from '../fitnessWorkout';
@@ -140,14 +141,20 @@ export function Workout({ sessionId, onClose, onDone }: { sessionId: string; onC
       }),
     }));
     if (done) void native.tap();
-    if (done && e.restSec > 0) {
-      const entries = session.entries.map((en, i) => ({
-        name: exMap.get(en.exerciseId)?.name,
-        sets: en.sets.map((x, j) => ({ done: i === ei && j === si ? true : x.done })),
-      }));
+    const entries = done
+      ? session.entries.map((en, i) => ({
+          name: exMap.get(en.exerciseId)?.name,
+          restSec: en.restSec,
+          restAfterSec: en.restAfterSec,
+          sets: en.sets.map((x, j) => ({ done: i === ei && j === si ? true : x.done })),
+        }))
+      : [];
+    const restSec = done ? restAfterSet(entries, ei) : 0;
+    if (restSec > 0) {
       restExercise.current = nextExercise(entries, ei);
-      const endAt = Date.now() + e.restSec * 1000;
-      setRestTimer(endAt, e.restSec);
+      const endAt = Date.now() + restSec * 1000;
+      void native.clearRestNotices();
+      setRestTimer(endAt, restSec);
       const next = nextSet(entries, ei);
       void native.startRest(endAt, next?.exercise ?? 'Pause', next?.set ?? '');
     }
@@ -204,6 +211,7 @@ export function Workout({ sessionId, onClose, onDone }: { sessionId: string; onC
       });
       if (!backdated) void finishFitness(s.startedAt, now);
       setRestTimer(null);
+      void native.clearRestNotices();
       const [all, templates] = await Promise.all([db.sessions.toArray(), db.templates.toArray()]);
       const f = flameGain(all, s.id, strengthOnly(templates).length, now);
       setSummary({
@@ -254,6 +262,7 @@ export function Workout({ sessionId, onClose, onDone }: { sessionId: string; onC
     });
     void discardFitness();
     setRestTimer(null);
+    void native.clearRestNotices();
     onClose('Training verworfen');
   };
 

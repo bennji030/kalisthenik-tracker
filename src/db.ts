@@ -23,6 +23,7 @@ export interface Slot {
   increment: number; // kg pro Steigerung
   startWeight: number; // kg beim allerersten Mal
   restSec: number;
+  restAfterSec?: number; // Pause nach dem Satz, der die Übung abschließt, in ganzen Sekunden; fehlt = Satzpause
   progression: boolean; // false = frei (z. B. Skill-Training)
   targetSec?: number; // Zielzeit pro Satz in ganzen Sekunden, nur Halteübungen; fehlt = frei
 }
@@ -52,6 +53,7 @@ export interface EntryLog {
   slotId: string;
   exerciseId: string;
   restSec: number;
+  restAfterSec?: number; // aus dem Slot übernommen, siehe Slot
   sets: SetLog[];
   kind: SuggestKind;
   label: string;

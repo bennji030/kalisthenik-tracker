@@ -42,7 +42,9 @@ export function slotSummary(slot: Slot, ex?: Exercise): string {
     : ex.type === 'hold' && slot.targetSec != null
       ? `${slot.sets} × ${slot.targetSec} s`
       : `${slot.sets} Sätze · frei`;
-  return slot.restSec > 0 ? `${main} · ${fmtKg(slot.restSec / 60)} min` : main;
+  const rest = slot.restSec > 0 ? `${main} · ${fmtKg(slot.restSec / 60)} min` : main;
+  if (slot.restAfterSec == null) return rest;
+  return slot.restAfterSec > 0 ? `${rest} · danach ${fmtKg(slot.restAfterSec / 60)} min` : `${rest} · danach keine Pause`;
 }
 
 /**
@@ -62,10 +64,12 @@ export function previewText(s: Suggestion, type: ExType, hasHistory = true): str
 export function cleanSlot(slot: Slot): Slot {
   const num = (v: number, fallback: number) => (Number.isFinite(v) ? v : fallback);
   const repMin = Math.max(1, Math.round(num(slot.repMin, DEFAULT_SLOT.repMin)));
-  const { targetSec, ...rest } = slot;
+  const { targetSec, restAfterSec, ...rest } = slot;
   const hasTarget = typeof targetSec === 'number' && Number.isFinite(targetSec) && targetSec >= 1;
+  const hasAfter = typeof restAfterSec === 'number' && Number.isFinite(restAfterSec) && restAfterSec >= 0;
   return {
     ...rest,
+    ...(hasAfter ? { restAfterSec: Math.round(restAfterSec) } : {}),
     ...(hasTarget ? { targetSec: Math.round(targetSec) } : {}),
     sets: Math.max(1, Math.round(num(slot.sets, DEFAULT_SLOT.sets))),
     repMin,

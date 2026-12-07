@@ -77,6 +77,8 @@ src/warmup.ts        Warm-up stopwatch in the workout, pure: warmupElapsed(), st
 src/warmup.test.ts   tests for it
 src/sessionView.ts   finished-training display, pure: setLine() (compact set line `8 · 8 · 7 × 10 kg`), setText() (one set), entryStatus() (ok/missed/free)
 src/sessionView.test.ts tests for it
+src/restAfter.ts      restAfterSet(): rest in seconds after a ticked set (set rest, "Pause danach" when the set completes the exercise, none after the training's last open set)
+src/restAfter.test.ts tests for it
 src/sessions.ts      history lookup per slot, planTemplate(), startSession()
 src/addedExercise.ts exercises added during a workout: DEFAULT_SLOT, addedEntry(), isAdded(), planQuestions(), slotFromEntry(), appendSlot()
 src/addedExercise.test.ts tests for it (plus suggest() after a free entry)
@@ -149,9 +151,10 @@ src/fitnessWorkout.ts db + native wiring for it: startFitness(), finishFitness()
 src/useHealthSync.ts hook: sync once when ready and on every return to the app; useSyncRunning()
 src/lockScreen.ts     parseTrainingPrefs() (meta key `training`); beepWav()/successWav() = rest.wav / success.wav of the native build; the other lock-screen helpers in it are unused since #75
 src/lockScreen.test.ts tests for it
-src/native.ts        bridge to the native shell via window.Capacitor.nativePromise (rest notification, haptics incl. edge() = light pulse when a swipe/drag reaches its limit (tab rubber band, blocked calendar pull, plan drag to first/last, Home orb pull) and once per touch on the first scatter of the Home orb, gated by setEdgeHaptics(on) from meta `training.haptics`, Live Activity for the rest through the `RestActivity` plugin, only when `isPluginAvailable` says so; nextSet(); playSound() = rest/success sound through the `RestSound` plugin, only when `isPluginAvailable` says so, else false; Apple Health through the `HealthDays` plugin: isNative(), healthAvailable(), requestHealth(), readHealthDays(), which pass errors on; Apple Fitness workouts through the `FitnessWorkout` plugin the same way: fitnessAvailable(), requestFitness(), startWorkout(), finishWorkout(), discardWorkout()); no-op in the browser
+src/native.ts        bridge to the native shell via window.Capacitor.nativePromise (rest notification: scheduleRest(), cancelRest() = pending one, clearRestNotices() = removes the delivered rest notification on save, discard and before a new rest; haptics incl. edge() = light pulse when a swipe/drag reaches its limit (tab rubber band, blocked calendar pull, plan drag to first/last, Home orb pull) and once per touch on the first scatter of the Home orb, gated by setEdgeHaptics(on) from meta `training.haptics`, Live Activity for the rest through the `RestActivity` plugin, only when `isPluginAvailable` says so; nextSet(); playSound() = rest/success sound through the `RestSound` plugin, only when `isPluginAvailable` says so, else false; Apple Health through the `HealthDays` plugin: isNative(), healthAvailable(), requestHealth(), readHealthDays(), which pass errors on; Apple Fitness workouts through the `FitnessWorkout` plugin the same way: fitnessAvailable(), requestFitness(), startWorkout(), finishWorkout(), discardWorkout()); no-op in the browser
 src/native.test.ts   tests for it
 src/nativeActivity.test.ts tests for the Live Activity calls and nextSet()
+src/restNotices.test.ts tests for clearRestNotices() (call, no-op, errors, queue order)
 src/restSound.test.ts tests for playSound() and successWav()
 src/theme.ts         theme preference (dark/light/system), applyTheme()
 src/util.ts          formatting helpers (German number/date format)
@@ -184,6 +187,7 @@ Base path is `/kalisthenik-tracker/` (GitHub Pages), set in `vite.config.ts`.
   deleted. Intervall-Timer (Knopf unter „Erledigt“ in `CardioCheck`, nur für heute): Sheet mit
   Runden/Belastung/Pause, meta-Schlüssel `interval` `{ rounds, workSec, restSec }`; am Ende trägt er
   Cardio mit Minuten und Notiz „Intervall R × B/P s“ ein, bei „Beenden“ vorher mit Inline-Frage.
+- Slots have an optional "Pause danach" (`restAfterSec`, per slot, copied into the entry): rest after the set that completes an exercise; empty = the set rest; no rest after the training's last open set (`restAfterSet()`).
 - Exercise types: `weighted` (reps + added kg), `reps` (bodyweight), `hold`
   (seconds). A slot is an exercise inside a day with its own sets, rep range,
   increment, start weight, rest time and a `progression` flag. Skill work
