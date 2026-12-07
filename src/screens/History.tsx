@@ -73,7 +73,7 @@ function SessionCard({ s, exMap, open }: { s: Session; exMap: Map<string, Exerci
         <span className="row-link-body">
           <span>
             <h2>{s.templateName}</h2>
-            <p className="muted small">{fmtDate(s.startedAt, true)} · {cardio ? cardioSummary(s) : `${mins} min`}</p>
+            <p className="muted small">{fmtDate(s.startedAt, true)} · {cardio ? cardioSummary(s) : `${mins} min`}{s.pain === true && ' · Schmerzen'}</p>
           </span>
           {!cardio && <SessionLog entries={s.entries} exMap={exMap} warmupSec={s.warmupSec} />}
         </span>

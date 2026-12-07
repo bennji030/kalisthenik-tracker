@@ -41,6 +41,8 @@ function weeksBefore(from: Date, weeks: number): number {
 }
 
 const doneSets = (entry: EntryLog) => entry.sets.filter((s) => s.done);
+/** „Etwas hat wehgetan“: das Training wird neutral gewertet. */
+const hasPain = (s: Session) => s.pain === true;
 
 function volumeFactor(templates: Template[], weekA: Session[], exercises: Map<string, Exercise>): number | null {
   if (!weekA.length) return 0;
@@ -52,10 +54,18 @@ function volumeFactor(templates: Template[], weekA: Session[], exercises: Map<st
     }
   }
   const done = new Map<Muscle, number>();
+  const add = (exerciseId: string, n: number) => {
+    for (const m of musclesOf(exerciseId)) done.set(m, (done.get(m) ?? 0) + n);
+  };
   for (const s of weekA) {
+    // Mit Schmerzen zählen die Slots des Trainingstags mindestens ihre geplanten Sätze.
+    const slots = hasPain(s) ? templates.find((t) => t.id === s.templateId)?.slots ?? [] : [];
+    for (const slot of slots) {
+      const entry = s.entries.find((e) => e.slotId === slot.id);
+      add(slot.exerciseId, Math.max(slot.sets, entry ? doneSets(entry).length : 0));
+    }
     for (const e of s.entries) {
-      const n = doneSets(e).length;
-      for (const m of musclesOf(e.exerciseId)) done.set(m, (done.get(m) ?? 0) + n);
+      if (!slots.some((slot) => slot.id === e.slotId)) add(e.exerciseId, doneSets(e).length);
     }
   }
   const shares = [...planned].filter(([, sets]) => sets > 0).map(([m, sets]) => Math.min(1, (done.get(m) ?? 0) / sets));
@@ -93,10 +103,12 @@ function best(week: Session[], slotId: string, type: ExType): number[] | null {
 function progressionFactor(templates: Template[], weekA: Session[], weekB: Session[], exercises: Map<string, Exercise>): number | null {
   if (!weekA.length) return 0;
   const scores: number[] = [];
+  // Slots aus einem Training mit Schmerzen fallen heraus, auch ohne erledigten Satz.
+  const painSlots = new Set([...weekA, ...weekB].filter(hasPain).flatMap((s) => s.entries.map((e) => e.slotId)));
   for (const t of templates) {
     for (const slot of t.slots) {
       const type = exercises.get(slot.exerciseId)?.type;
-      if (!slot.progression || !type) continue;
+      if (!slot.progression || !type || painSlots.has(slot.id)) continue;
       const a = best(weekA, slot.id, type);
       const b = best(weekB, slot.id, type);
       if (!a || !b) continue;

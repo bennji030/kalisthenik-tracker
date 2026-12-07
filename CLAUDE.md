@@ -45,7 +45,7 @@ queries), `vite-plugin-pwa` (auto-update service worker), Vitest. No UI or CSS
 framework, no router, no chart library.
 
 ```
-src/db.ts            Dexie schema and types (Exercise, Template/Slot, Session/EntryLog/SetLog, Meta, WeightEntry, DayValues with optional `manual` field list, Supplement, SupplementLog), saveDay()
+src/db.ts            Dexie schema and types (Exercise, Template/Slot, Session (optional `pain: true`)/EntryLog/SetLog, Meta, WeightEntry, DayValues with optional `manual` field list, Supplement, SupplementLog), saveDay()
 src/progression.ts   suggest(): double progression, rep by rep (see below); hold slots with `targetSec` get the kind `'target'`; entrySucceeded() judges reps/weight and hold targets
 src/progression.test.ts  tests for it (protected)
 src/holdTarget.test.ts tests for the hold target time (`targetSec`): suggest(), entrySucceeded(), sessionStats(), cleanSlot(), slotSummary(), previewText()
@@ -111,6 +111,7 @@ src/today.test.ts   tests for it
 src/todayOrb.test.ts tests for orbContent()
 src/momentum.ts      Home momentum 0–100, pure: momentum() = last finished week Mo–So against the week before, from volume, progression and body weight in equal parts (see Domain); WEIGHT_BANDS, WEIGHT_FALLOFF
 src/momentum.test.ts tests for it
+src/momentumPain.test.ts tests for the pain rule (sessions with `pain: true`)
 src/todayCard.test.ts tests for greeting() (Home title: the profile name, without one the greeting by time of day) and muscleNames() (muscle line of the today card), both in today.ts
 src/particleOrb.ts   Home particle orb, pure: sphereAlpha() (opacity by depth from the `--orb-alpha-floor` token), spherePoints() (Fibonacci sphere, capped at MAX_PARTICLES), project(), scatterPhase(), scrollFade(), fitFont(), truncateText(), fitWord() (whole word if it fits, else without the trailing ` ✓`, only then cut with …)
 src/particleOrb.test.ts tests for it
@@ -221,7 +222,14 @@ Base path is `/kalisthenik-tracker/` (GitHub Pages), set in `vite.config.ts`.
   best of A against best of B: better 1, equal 0,5, lower 0; weighted compares (average kg, total reps), reps total
   reps, hold total seconds. No training in A: volume and progression are 0. Body weight: mean kg of A against B in %,
   full inside the goal's band (`lose` −1 to −0,25, `gain` +0,1 to +0,5, `recomp` or no goal −0,3 to +0,3), outside
-  falling linearly to 0 over 0,5 percentage points; needs an entry in both weeks.
+  falling linearly to 0 over 0,5 percentage points; needs an entry in both weeks. Pain rule: a session with
+  `pain === true` is neutral. Volume: in week A every slot of its training day (current template by `templateId`)
+  counts max(planned sets, done sets), also when skipped; entries outside that day, or a deleted day, count their
+  done sets. Progression: a slot with an entry in a pain session of week A or B drops out (no score, no basis).
+- Pain: a strength session can carry `pain: true`, set with the checkbox „Etwas hat wehgetan“ in the confirm box of
+  "Training beenden" (off by default, stored only on "Speichern", never `false`; also for entered days). The training
+  counts normally everywhere (calendar, streak, flames, success screen, `suggest()`), only momentum treats it as
+  neutral. Hint „Schmerzen“ in Alle Trainings, the Training day card and the detail view. Not editable afterwards.
 - Streak (`streak`): weeks Mo–So; a past week counts when finished sessions ≥ number of
   training days (templates), the current week never breaks it; flames = sessions in those weeks.
 - Habit cards (Home, bottom): Weigh-In and Trainings, 30 local days as 3×10 dots; Weigh-In shows only the dots (no x/7), Trainings adds week Mo–So and

@@ -65,6 +65,7 @@ function StrengthInfo({ s }: { s: Session }) {
       <span>{fmtDate(s.startedAt, true)} · {time}</span>
       <span>Dauer {mins} min</span>
       {s.warmupSec != null && s.warmupSec > 0 && <span>Warm-up {fmtWarmupClock(s.warmupSec)}</span>}
+      {s.pain === true && <span>Schmerzen</span>}
     </section>
   );
 }
