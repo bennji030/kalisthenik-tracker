@@ -11,12 +11,15 @@ export interface Suggestion {
 
 const EPS = 1e-9;
 
-/** Wurde jedes Satz-Ziel erreicht (Wdh. und Gewicht)? */
+/** Wurde jedes Satz-Ziel erreicht (Wdh. und Gewicht, bei Halteübungen die Zielzeit)? */
 export function entrySucceeded(e: EntryLog): boolean {
-  const withTarget = e.sets.filter((s) => s.targetReps != null);
+  const withTarget = e.sets.filter((s) => s.targetReps != null || s.targetSec != null);
   if (!withTarget.length) return false;
   return withTarget.every(
-    (s) => s.done && (s.reps ?? 0) >= (s.targetReps ?? 0) && (s.weight ?? 0) >= (s.targetWeight ?? 0) - EPS,
+    (s) =>
+      s.done &&
+      (s.targetReps == null || ((s.reps ?? 0) >= s.targetReps && (s.weight ?? 0) >= (s.targetWeight ?? 0) - EPS)) &&
+      (s.targetSec == null || (s.sec ?? 0) >= s.targetSec),
   );
 }
 
@@ -37,6 +40,17 @@ export function suggest(slot: Slot, type: ExType, history: EntryLog[]): Suggesti
   const fill = <T,>(v: T): T[] => Array.from({ length: n }, () => v);
   const weighted = type === 'weighted';
   const last = history[0];
+
+  // Halteübung mit Zielzeit: festes Ziel pro Satz, keine automatische Steigerung.
+  if (type === 'hold' && slot.targetSec != null && slot.targetSec >= 1) {
+    return {
+      kind: 'target',
+      weight: null,
+      reps: fill(null),
+      sec: fill(slot.targetSec),
+      label: `Zielzeit ${slot.targetSec} s pro Satz`,
+    };
+  }
 
   // Freie Übungen (Skills, Haltezeiten): Werte vom letzten Mal vorschlagen, nichts bewerten.
   if (type === 'hold' || !slot.progression) {

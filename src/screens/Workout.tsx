@@ -20,7 +20,7 @@ import { fmtWarmupClock, isWarmupRunning, startWarmup, stopWarmup, warmupElapsed
 
 const KIND_CLASS: Record<string, string> = {
   'up-reps': 'pill-up', 'up-weight': 'pill-up', first: 'pill-neutral', repeat: 'pill-warn',
-  deload: 'pill-warn', maxed: 'pill-up', free: 'pill-neutral',
+  deload: 'pill-warn', maxed: 'pill-up', free: 'pill-neutral', target: 'pill-neutral',
 };
 
 function loadRest(): { endAt: number; total: number } | null {
@@ -156,7 +156,7 @@ export function Workout({ sessionId, onClose, onDone }: { sessionId: string; onC
   const addSet = (ei: number) =>
     updateEntry(ei, (e) => {
       const lastSet = e.sets[e.sets.length - 1];
-      return { ...e, sets: [...e.sets, { ...(lastSet ?? emptySet()), targetReps: null, targetWeight: null, done: false }] };
+      return { ...e, sets: [...e.sets, { ...(lastSet ?? emptySet()), targetReps: null, targetWeight: null, targetSec: null, done: false }] };
     });
   const removeSet = (ei: number) =>
     updateEntry(ei, (e) => ({ ...e, sets: e.sets.slice(0, Math.max(0, e.sets.length - 1)) }));
@@ -408,6 +408,7 @@ function emptySet(): SetLog {
 }
 
 function targetText(s: SetLog, type: Exercise['type']): ReactNode {
+  if (s.targetSec != null) return `${s.targetSec} s`;
   if (s.targetReps == null) return '–';
   if (type === 'weighted' && s.targetWeight) return <>{s.targetReps} × <span className="nowrap">{fmtAddedKg(s.targetWeight)}</span></>;
   return `${s.targetReps}`;
@@ -428,7 +429,7 @@ function ExerciseCard({ entry, ex, increment, onSet, onToggle, onAdd, onRemove, 
   const [confirmDel, setConfirmDel] = useState(false);
   const t = ex.type;
   const allDone = entry.sets.length > 0 && entry.sets.every((s) => s.done);
-  const hasTarget = entry.sets.some((s) => s.targetReps != null);
+  const hasTarget = entry.sets.some((s) => s.targetReps != null || s.targetSec != null);
   const [picked, setPicked] = useState<number | null>(null);
   const firstOpen = entry.sets.findIndex((s) => !s.done);
   const active = picked != null && picked < entry.sets.length ? picked : firstOpen;
@@ -471,7 +472,10 @@ function ExerciseCard({ entry, ex, increment, onSet, onToggle, onAdd, onRemove, 
           <span />
         </div>
         {entry.sets.map((s, si) => {
-          const missed = s.done && s.targetReps != null && ((s.reps ?? 0) < s.targetReps || (s.weight ?? 0) < (s.targetWeight ?? 0));
+          const missed = s.done && (
+            (s.targetReps != null && ((s.reps ?? 0) < s.targetReps || (s.weight ?? 0) < (s.targetWeight ?? 0))) ||
+            (s.targetSec != null && (s.sec ?? 0) < s.targetSec)
+          );
           return (
             <Fragment key={si}>
             <div className={`set-row ${s.done ? (missed ? 'set-missed' : 'set-done') : ''}`} onFocusCapture={() => setPicked(si)}>
