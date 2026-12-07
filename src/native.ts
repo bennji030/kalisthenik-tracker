@@ -1,6 +1,7 @@
 // Brücke zur nativen iOS-Hülle (Capacitor). Im Browser ist alles ein No-op.
 // Bewusst ohne Capacitor-Pakete: die Hülle stellt window.Capacitor.nativePromise selbst bereit.
 import type { NowPlayingEntry } from './lockScreen';
+import { nextInOrder } from './slotGroups';
 
 export interface Bridge {
   nativePromise(plugin: string, method: string, options?: unknown): Promise<unknown>;
@@ -18,19 +19,22 @@ export function bridgeOf(w: unknown): Bridge | null {
   return cap as Bridge;
 }
 
-/** Name der Übung, mit der es nach der Pause weitergeht (der gerade abgehakte Satz zählt schon als erledigt). */
+// Übungen ohne Namen (gelöschte Übung) zählen nicht als offen.
+function nextOpen(entries: NowPlayingEntry[], ei: number) {
+  const next = nextInOrder(entries.map((e) => (e.name ? e : { ...e, sets: [] })), ei);
+  return next && { entry: entries[next.ei], si: next.si };
+}
+
+/** Name der Übung, mit der es nach der Pause weitergeht (der gerade abgehakte Satz zählt schon als erledigt); in einer Gruppe in Rundenfolge. */
 export function nextExercise(entries: NowPlayingEntry[], ei: number): string | null {
-  const open = (e: NowPlayingEntry | undefined) => !!e?.name && e.sets.some((s) => !s.done);
-  if (open(entries[ei])) return entries[ei].name!;
-  return entries.find(open)?.name ?? null;
+  return nextOpen(entries, ei)?.entry.name ?? null;
 }
 
 /** Nächster Satz nach der Pause für die Live Activity, z. B. „Dips“ / „Satz 2/4“; gleiche Übungsregel wie nextExercise. */
 export function nextSet(entries: NowPlayingEntry[], ei: number): { exercise: string; set: string } | null {
-  const open = (e: NowPlayingEntry | undefined) => !!e?.name && e.sets.some((s) => !s.done);
-  const e = open(entries[ei]) ? entries[ei] : entries.find(open);
-  if (!e) return null;
-  return { exercise: e.name!, set: `Satz ${e.sets.findIndex((s) => !s.done) + 1}/${e.sets.length}` };
+  const next = nextOpen(entries, ei);
+  if (!next) return null;
+  return { exercise: next.entry.name!, set: `Satz ${next.si + 1}/${next.entry.sets.length}` };
 }
 
 export function restNotice(exercise: string | null): { title: string; body: string } {
