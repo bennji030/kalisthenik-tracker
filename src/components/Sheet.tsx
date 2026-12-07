@@ -7,9 +7,19 @@ export function Sheet({ title, children }: { title: string; children: ReactNode 
   const panel = useRef<HTMLDivElement>(null);
   useEffect(() => {
     panel.current?.focus({ preventScroll: true });
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => { document.body.style.overflow = prev; };
+    // iOS scrollt das Dokument trotz overflow:hidden; body fixieren und die Position danach wiederherstellen.
+    const { style } = document.body;
+    const y = window.scrollY;
+    const prev = { overflow: style.overflow, position: style.position, top: style.top, left: style.left, right: style.right };
+    style.overflow = 'hidden';
+    style.position = 'fixed';
+    style.top = `-${y}px`;
+    style.left = '0';
+    style.right = '0';
+    return () => {
+      Object.assign(style, prev);
+      window.scrollTo(0, y);
+    };
   }, []);
   // In body, damit weder Transforms von <main> noch die Tab-Leiste das Sheet einfangen.
   return createPortal(
