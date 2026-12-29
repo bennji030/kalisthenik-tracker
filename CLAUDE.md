@@ -46,8 +46,9 @@ framework, no router, no chart library.
 
 ```
 src/db.ts            Dexie schema and types (Exercise, Template/Slot, Session (optional `pain: true`)/EntryLog/SetLog, Meta, WeightEntry, DayValues with optional `manual` field list, Supplement, SupplementLog), saveDay()
-src/progression.ts   suggest(): double progression, rep by rep (see below); hold slots with `targetSec` get the kind `'target'`; entrySucceeded() judges reps/weight and hold targets
+src/progression.ts   suggest(): double progression, rep by rep (see below); hold slots with `targetSec` get the kind `'target'`; entrySucceeded() judges reps/weight and hold targets; workingWeight() = weight of the most done sets (tie: the heavier)
 src/progression.test.ts  tests for it (protected)
+src/workingWeight.test.ts tests for workingWeight() and suggest() after a self-raised weight
 src/holdTarget.test.ts tests for the hold target time (`targetSec`): suggest(), entrySucceeded(), sessionStats(), cleanSlot(), slotSummary(), previewText()
 src/interval.ts      Cardio-Intervall-Timer, pure: IntervalConfig, parseIntervalConfig()/clampInterval(), IntervalClock (startClock/pauseClock/resumeClock/elapsedMs), intervalState() (3 s Countdown, Belastung/Pause je Runde, keine Pause nach der letzten), totalMs(), runMinutes(), intervalNote()
 src/interval.test.ts tests for it
@@ -218,7 +219,12 @@ Base path is `/kalisthenik-tracker/` (GitHub Pages), set in `vite.config.ts`.
   set with the fewest reps (4,4,4,4 → 5,4,4,4 → 5,5,4,4 …); all sets at the top
   of the range → +increment kg and back to the bottom; missed → same target; 3
   misses in a row at the same weight → about −10 % and rebuild. History is per
-  slot within its training day.
+  slot within its training day. Weighted slots count on the base weight: the working weight (`workingWeight()`, the
+  weight of the most done sets, on a tie the heavier), but never below the target weight. +1 rep keeps it, +increment
+  adds to it. A weight the owner raised himself is kept after a miss too („Gewicht erhöht – weiter mit 20 kg“), with
+  that day's reps per set as targets (inside the rep range, an undone set = `repMin`); sets lighter than the target
+  repeat the target. Misses are counted and the −10 % is taken on the base weight, the only automatic decrease;
+  raising again right after a −10 % starts a new count.
 - Exercises can be added during a workout ("+ Übung": pick one or create a new one;
   a same-named exercise is reused). An added exercise is an entry whose `slotId` is
   not in the template: free, 3 empty sets, removable (inline confirm once a set is
