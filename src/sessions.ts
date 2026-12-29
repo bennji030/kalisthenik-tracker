@@ -4,6 +4,7 @@ import { suggest, type Suggestion } from './progression';
 import { summarizeSets, uid, fmtShortDate } from './util';
 import { dayKey } from './weight';
 import { cleanGroups } from './slotGroups';
+import { newSessionWarmup } from './warmup';
 
 /** Frühere Einträge eines Slots (neuester zuerst), nur abgeschlossene Trainings mit mind. einem erledigten Satz. */
 export async function slotHistory(templateId: string, slot: Slot): Promise<{ entry: EntryLog; at: number }[]> {
@@ -71,15 +72,18 @@ export async function startSession(t: Template, day?: string): Promise<string> {
       })),
     };
   });
+  const startedAt = Date.now();
+  const otherDay = !!day && day !== dayKey(startedAt);
   const session: Session = {
     id: uid(),
     templateId: t.id,
     templateName: t.name,
-    startedAt: Date.now(),
+    startedAt,
     finishedAt: null,
     entries,
+    ...newSessionWarmup(startedAt, otherDay),
   };
-  if (day && day !== dayKey(Date.now())) {
+  if (day && otherDay) {
     await db.transaction('rw', db.sessions, db.meta, async () => {
       await db.sessions.add(session);
       await db.meta.put({ key: ENTRY_DAY_KEY, value: { sessionId: session.id, day } satisfies EntryDay });

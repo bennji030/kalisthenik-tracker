@@ -299,6 +299,11 @@ p { margin: 0; }
 .warmup-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 12px 0; }
 .warmup-row .btn { min-height: 44px; }
 .warmup-time { font-variant-numeric: tabular-nums; }
+.warmup-card { border: 1px solid var(--card-edge); border-radius: var(--radius-card); padding: 20px; }
+.warmup-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.warmup-state { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 15px; font-weight: 600; }
+.warmup-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+.warmup-big { font-size: 56px; line-height: 1.1; font-weight: 800; text-align: center; font-variant-numeric: tabular-nums; }
 .log { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
 .log li { display: flex; justify-content: space-between; gap: 12px; }
 .log li span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
