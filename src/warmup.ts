@@ -12,6 +12,19 @@ export function warmupElapsed(s: Warmup, now: number): number {
   return (s.warmupSec ?? 0) + running;
 }
 
+export type WarmupDisplay = 'idle' | 'running' | 'stopped';
+
+/** `idle` = nie gestartet; `stopped` auch bei 0 gespeicherten Sekunden. */
+export function warmupDisplay(s: Warmup): WarmupDisplay {
+  if (isWarmupRunning(s)) return 'running';
+  return s.warmupSec != null ? 'stopped' : 'idle';
+}
+
+/** Warm-up-Felder eines neuen Trainings: läuft ab Start, außer es wird für einen anderen Tag eingetragen. */
+export function newSessionWarmup(startedAt: number, otherDay: boolean): Warmup {
+  return otherDay ? {} : { warmupStartedAt: startedAt };
+}
+
 export function startWarmup<T extends Warmup>(s: T, now: number): T {
   return isWarmupRunning(s) ? s : { ...s, warmupStartedAt: now };
 }
