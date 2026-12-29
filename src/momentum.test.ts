@@ -139,10 +139,10 @@ describe('momentum: Volumen', () => {
     expect(volume(plan, [e])).toBeCloseTo(1 / 3);
   });
 
-  it('Mittel über die geplanten Muskeln', () => {
+  it('Mittel über die geplanten Übungen', () => {
     const templates = [template('day', [slot('p', 'pull', 4), slot('q', 'push', 4)])];
-    // Lat und Bizeps 2/4, Brust 0/4.
-    expect(volume(templates, [pulls(2, 10, 5)])).toBeCloseTo(1 / 3);
+    // Klimmzug 2/4, Liegestütz 0/4.
+    expect(volume(templates, [pulls(2, 10, 5)])).toBeCloseTo(1 / 4);
   });
 
   it('ein Muskel, der nicht im Plan steht, wird ignoriert', () => {
@@ -154,18 +154,19 @@ describe('momentum: Volumen', () => {
   it('mehr als geplant zählt höchstens 1 und gleicht nichts aus', () => {
     const templates = [template('day', [slot('p', 'pull', 3), slot('q', 'push', 3)])];
     expect(volume(plan, [pulls(9, 10, 5)])).toBe(1);
-    expect(volume(templates, [pulls(9, 10, 5)])).toBeCloseTo(2 / 3);
+    expect(volume(templates, [pulls(9, 10, 5)])).toBe(0.5);
   });
 
   it('ein Tag an zwei Wochentagen verdoppelt die geplanten Sätze', () => {
     const twice = [template('pullDay', [slot('p', 'pull')], [1, 4])];
     expect(volume(twice, [pulls(3, 10, 5)])).toBe(0.5);
-    expect(volume(twice, [pulls(3, 10, 5), pulls(3, 10, 5)])).toBe(1);
+    const sessions = [before, session(at(10, 2), [pulls(3, 10, 5)]), session(at(10, 5), [pulls(3, 10, 5)])];
+    expect(run({ templates: twice, sessions })?.volume).toBe(1);
   });
 
-  it('eine im Training hinzugefügte Übung zählt für ihre Muskeln', () => {
+  it('eine im Training hinzugefügte Übung bringt nichts', () => {
     const templates = [template('day', [slot('p', 'pull', 3), slot('q', 'push', 3)])];
-    expect(volume(templates, [pulls(3, 10, 5), entry('added', 'push', sets(3, { reps: 10 }))])).toBe(1);
+    expect(volume(templates, [pulls(3, 10, 5), entry('added', 'push', sets(3, { reps: 10 }))])).toBe(0.5);
   });
 
   it('Sätze aus mehreren Trainings der Woche summieren sich', () => {
@@ -173,11 +174,11 @@ describe('momentum: Volumen', () => {
     expect(run({ sessions })?.volume).toBe(1);
   });
 
-  it('kein Muskel im Plan → null', () => {
+  it('Übungen ohne Muskeln zählen mit, ein leerer Plan → null', () => {
     const templates = [template('day', [slot('z', 'plain')])];
     const z = () => entry('z', 'plain', sets(3, { reps: 5 }));
     expect(run({ templates, sessions: [session(B, [z()]), session(A, [z()])] }))
-      .toEqual({ value: 50, volume: null, progression: 0.5, weight: null });
+      .toEqual({ value: 40, volume: 1, progression: 0.5, weight: null });
     expect(run({ templates: [], sessions: [before, session(A, [pulls(3, 10, 5)])], weights: [weigh(B, 80), weigh(A, 80)] }))
       .toEqual({ value: 100, volume: null, progression: null, weight: 1 });
   });
@@ -329,41 +330,40 @@ describe('momentum: Körpergewicht', () => {
 describe('momentum: Gesamtwert', () => {
   const trained = [session(B, [pulls(3, 10, 5)]), session(A, [pulls(3, 10, 5)])];
 
-  it('drei Faktoren zählen je ein Drittel', () => {
-    // Volumen 1, Progression 0,5, Gewicht 0.
-    expect(run({ sessions: trained, weights: [weigh(B, 80), weigh(A, 82)] }))
-      .toEqual({ value: 50, volume: 1, progression: 0.5, weight: 0 });
-    expect(run({ sessions: trained, weights: [weigh(B, 80), weigh(A, 80)] })).toMatchObject({ value: 83, weight: 1 });
+  it('Progression zählt 50, Plan 30, Gewicht 20 Prozent', () => {
+    const better = [session(B, [pulls(3, 10, 4)]), session(A, [pulls(3, 10, 5)])];
+    // Volumen 1, Progression 1, Gewicht 0.
+    expect(run({ sessions: better, weights: [weigh(B, 80), weigh(A, 82)] }))
+      .toEqual({ value: 80, volume: 1, progression: 1, weight: 0 });
+    expect(run({ sessions: better, weights: [weigh(B, 80), weigh(A, 80)] })).toMatchObject({ value: 100, weight: 1 });
   });
 
-  it('ohne Gewicht zählen die anderen zwei je die Hälfte', () => {
-    expect(run({ sessions: trained })).toEqual({ value: 75, volume: 1, progression: 0.5, weight: null });
-    expect(run({ sessions: trained, weights: [weigh(A, 80)] })).toMatchObject({ value: 75, weight: null });
+  it('ohne Steigerung höchstens 40, auch ohne Gewicht', () => {
+    expect(run({ sessions: trained })).toEqual({ value: 40, volume: 1, progression: 0.5, weight: null });
+    expect(run({ sessions: trained, weights: [weigh(A, 80)] })).toMatchObject({ value: 40, weight: null });
   });
 
-  it('ohne Progression zählen Volumen und Gewicht je die Hälfte', () => {
+  it('ohne Progression zählen Volumen und Gewicht 30 zu 20, ohne Deckel', () => {
     const sessions = [session(B, [entry('x', 'squat', sets(3, { reps: 10 }))]), session(A, [pulls(3, 10, 5)])];
     expect(run({ sessions, weights: [weigh(B, 80), weigh(A, 82)] }))
-      .toEqual({ value: 50, volume: 1, progression: null, weight: 0 });
+      .toEqual({ value: 60, volume: 1, progression: null, weight: 0 });
   });
 
-  it('nur das Gewicht → allein der Gewichtsfaktor', () => {
-    expect(run({ templates: [], weights: [weigh(B, 80), weigh(A, 80)] })).toMatchObject({ value: 33, volume: 0, progression: 0 });
+  it('nur das Gewicht, kein Training → allein der Gewichtsanteil', () => {
+    expect(run({ templates: [], weights: [weigh(B, 80), weigh(A, 80)] })).toMatchObject({ value: 20, volume: 0, progression: 0 });
   });
 
   it('alle Faktoren null → null', () => {
-    const templates = [template('day', [slot('z', 'plain', 3, false)])];
     const z = () => entry('z', 'plain', sets(3, { reps: 5 }));
-    expect(run({ templates, sessions: [session(B, [z()]), session(A, [z()])] })).toBeNull();
+    expect(run({ templates: [], sessions: [session(B, [z()]), session(A, [z()])] })).toBeNull();
   });
 
   it('rundet auf eine ganze Zahl zwischen 0 und 100', () => {
-    // Volumen 1/3, Progression 0,5 → 41,67 → 42
-    const partial = entry('p', 'pull', [set({ weight: 10, reps: 5 }), set({}, false), set({}, false)]);
-    const sessions = [session(B, [entry('p', 'pull', [set({ weight: 10, reps: 5 })])]), session(A, [partial])];
-    const m = run({ sessions });
-    expect(m?.volume).toBeCloseTo(1 / 3);
-    expect(m?.value).toBe(42);
+    // Volumen 1/2, Progression 1 → 65/80 = 81,25 → 81
+    const templates = [template('pullDay', [slot('p', 'pull')], [1, 4])];
+    const m = run({ templates, sessions: [session(B, [pulls(3, 10, 4)]), session(A, [pulls(3, 10, 5)])] });
+    expect(m?.volume).toBe(0.5);
+    expect(m?.value).toBe(81);
     expect(Number.isInteger(m?.value)).toBe(true);
     expect(run({ sessions: [session(B, [pulls(3, 10, 4)]), session(A, [pulls(3, 10, 5)])], weights: [weigh(B, 80), weigh(A, 80)] })?.value).toBe(100);
     expect(run({ sessions: [session(B, [pulls(3, 10, 4)])], weights: [weigh(B, 80), weigh(A, 90)] })?.value).toBe(0);
