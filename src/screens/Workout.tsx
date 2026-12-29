@@ -5,6 +5,8 @@ import { addedEntry, appendSlot, isAdded, planQuestions, slotFromEntry } from '.
 import { MuscleChips } from '../components/MuscleChips';
 import { draftMuscles, toggleMuscleIn, type Muscle } from '../muscles';
 import { NumInput } from '../components/NumInput';
+import { HoldPanel, type Hold } from '../components/HoldPanel';
+import { heldSec, holdDuration } from '../holdTimer';
 import { GroupHead } from '../components/GroupHead';
 import { RestTimer, beep, successSound, unlockAudio } from '../components/RestTimer';
 import { parseTrainingPrefs } from '../lockScreen';
@@ -53,6 +55,8 @@ interface Summary {
 export function Workout({ sessionId, onClose, onDone }: { sessionId: string; onClose: (msg?: string) => void; onDone: () => void }) {
   const [session, setSession] = useState<Session | null>(null);
   const [rest, setRest] = useState(loadRest);
+  // Halte-Timer: höchstens einer, lebt nur im Speicher.
+  const [hold, setHold] = useState<Hold | null>(null);
   const [confirm, setConfirm] = useState<null | 'finish' | 'discard'>(null);
   const [adding, setAdding] = useState(false);
   // Nach dem Speichern: Fragen zu hinzugefügten Übungen, eine nach der anderen.
@@ -128,11 +132,45 @@ export function Workout({ sessionId, onClose, onDone }: { sessionId: string; onC
     if (endAt != null) void native.updateRest(endAt);
   };
 
+  // Sekunden, die ein laufender Halte-Timer bis jetzt gehalten hat.
+  const running = () => (hold && !hold.done ? heldSec(hold.duration, Date.now() - hold.startedAt) : null);
+
+  const endHold = () => {
+    if (!hold || hold.done) return;
+    const sec = running();
+    if (sec != null) setSession((s) => s && withSec(s, hold, sec));
+    setHold(null);
+  };
+
+  const startHold = (ei: number, si: number) => {
+    if (busy.current) return;
+    unlockAudio();
+    endHold();
+    setRestTimer(null);
+    // Sonst könnte "Speichern" einen laufenden Timer übergehen.
+    if (confirm === 'finish') setConfirm(null);
+    const e = session.entries[ei];
+    setHold({ slotId: e.slotId, si, startedAt: Date.now(), duration: holdDuration(e.sets[si]), done: false });
+  };
+
+  const completeHold = () => {
+    if (!hold || hold.done || hold.duration == null) return;
+    const sec = hold.duration;
+    setSession((s) => s && withSec(s, hold, sec));
+    setHold({ ...hold, done: true });
+    if (prefs.restSound) beep();
+    void native.success();
+  };
+
   const toggleDone = (ei: number, si: number) => {
     unlockAudio();
     const e = session.entries[ei];
     const st = e.sets[si];
     const done = !st.done;
+    if (done) {
+      endHold();
+      if (hold?.slotId === e.slotId && hold.si === si) setHold(null);
+    }
     // Weiterreichen: geändertes Gewicht in die folgenden, noch offenen Sätze übernehmen.
     updateEntry(ei, (en) => ({
       ...en,
@@ -169,8 +207,11 @@ export function Workout({ sessionId, onClose, onDone }: { sessionId: string; onC
       const lastSet = e.sets[e.sets.length - 1];
       return { ...e, sets: [...e.sets, { ...(lastSet ?? emptySet()), targetReps: null, targetWeight: null, targetSec: null, done: false }] };
     });
-  const removeSet = (ei: number) =>
-    updateEntry(ei, (e) => ({ ...e, sets: e.sets.slice(0, Math.max(0, e.sets.length - 1)) }));
+  const removeSet = (ei: number) => {
+    const e = session.entries[ei];
+    if (hold?.slotId === e.slotId && hold.si === e.sets.length - 1) setHold(null);
+    updateEntry(ei, (en) => ({ ...en, sets: en.sets.slice(0, Math.max(0, en.sets.length - 1)) }));
+  };
 
   const addExercise = (ex: Exercise) => {
     setSession((s) => s && { ...s, entries: [...s.entries, addedEntry(ex, uid())] });
@@ -187,8 +228,10 @@ export function Workout({ sessionId, onClose, onDone }: { sessionId: string; onC
     });
     addExercise(ex);
   };
-  const removeEntry = (ei: number) =>
+  const removeEntry = (ei: number) => {
+    if (hold?.slotId === session.entries[ei].slotId) setHold(null);
     setSession((s) => s && { ...s, entries: s.entries.filter((_, i) => i !== ei) });
+  };
 
   const groups = slotGroups(session.entries);
   const card = (e: EntryLog, ei: number) => {
@@ -209,6 +252,10 @@ export function Workout({ sessionId, onClose, onDone }: { sessionId: string; onC
         onAdd={() => addSet(ei)}
         onRemove={() => removeSet(ei)}
         onDelete={template && isAdded(e, template) ? () => removeEntry(ei) : undefined}
+        hold={hold?.slotId === e.slotId ? hold : null}
+        onHoldStart={(si) => startHold(ei, si)}
+        onHoldStop={endHold}
+        onHoldEnd={completeHold}
       />
     );
   };
@@ -281,7 +328,14 @@ export function Workout({ sessionId, onClose, onDone }: { sessionId: string; onC
       setSaving(false);
     }
   };
+  // Workout verschwindet gleich, der Speicher-Effekt liefe nicht mehr.
+  const back = async () => {
+    const sec = running();
+    if (hold && sec != null) await db.sessions.put(withSec(session, hold, sec));
+    onClose();
+  };
   const discard = async () => {
+    setHold(null);
     await db.transaction('rw', db.sessions, db.meta, async () => {
       const e = await getMeta<EntryDay | null>(ENTRY_DAY_KEY, null);
       if (e?.sessionId === session.id) await db.meta.delete(ENTRY_DAY_KEY);
@@ -303,7 +357,7 @@ export function Workout({ sessionId, onClose, onDone }: { sessionId: string; onC
           {entryDay && <p className="muted small">für {fmtDate(entryNoon(entryDay), true)}</p>}
           <p className="muted small">{doneSets}/{totalSets} Sätze · {mins} min</p>
         </div>
-        {!questions && <button className="btn btn-ghost" onClick={() => onClose()}>Zurück</button>}
+        {!questions && <button className="btn btn-ghost" onClick={() => void back()}>Zurück</button>}
       </header>
 
       {!questions && entry !== undefined && entryDay == null && (
@@ -346,7 +400,7 @@ export function Workout({ sessionId, onClose, onDone }: { sessionId: string; onC
             ) : (
               <button className="btn wo-add" onClick={() => setAdding(true)}>+ Übung</button>
             )}
-            <button className="btn btn-primary btn-big" onClick={() => setConfirm('finish')}>Training beenden</button>
+            <button className="btn btn-primary btn-big" onClick={() => { endHold(); setConfirm('finish'); }}>Training beenden</button>
             <button className="btn btn-ghost danger" onClick={() => setConfirm('discard')}>Training verwerfen</button>
           </>
         )}
@@ -379,6 +433,15 @@ export function Workout({ sessionId, onClose, onDone }: { sessionId: string; onC
       {rest && <RestTimer endAt={rest.endAt} total={rest.total} onChange={changeRest} onEnd={() => { if (prefs.restSound) beep(); }} />}
     </div>
   );
+}
+
+function withSec(s: Session, hold: Hold, sec: number): Session {
+  return {
+    ...s,
+    entries: s.entries.map((e) => (e.slotId === hold.slotId
+      ? { ...e, sets: e.sets.map((x, i) => (i === hold.si ? { ...x, sec } : x)) }
+      : e)),
+  };
 }
 
 function WarmupRow({ session, onStart, onStop }: { session: Session; onStart: () => void; onStop: () => void }) {
@@ -459,9 +522,13 @@ interface CardProps {
   onAdd: () => void;
   onRemove: () => void;
   onDelete?: () => void; // nur für im Training hinzugefügte Übungen
+  hold: Hold | null; // nur wenn der Halte-Timer in dieser Karte läuft
+  onHoldStart: (si: number) => void;
+  onHoldStop: () => void;
+  onHoldEnd: () => void;
 }
 
-function ExerciseCard({ entry, ex, increment, groupSet, onSet, onToggle, onAdd, onRemove, onDelete }: CardProps) {
+function ExerciseCard({ entry, ex, increment, groupSet, onSet, onToggle, onAdd, onRemove, onDelete, hold, onHoldStart, onHoldStop, onHoldEnd }: CardProps) {
   const [confirmDel, setConfirmDel] = useState(false);
   const t = ex.type;
   const allDone = entry.sets.length > 0 && entry.sets.every((s) => s.done);
@@ -521,13 +588,17 @@ function ExerciseCard({ entry, ex, increment, groupSet, onSet, onToggle, onAdd, 
                 <NumInput decimal value={s.weight} onChange={(v) => onSet(si, { weight: v })} ariaLabel={`Satz ${si + 1} Gewicht`} />
               )}
               {t === 'hold' ? (
-                <NumInput value={s.sec} onChange={(v) => onSet(si, { sec: v })} placeholder="s" ariaLabel={`Satz ${si + 1} Sekunden`} />
+                <NumInput value={s.sec} onChange={(v) => onSet(si, { sec: v })} placeholder="s" ariaLabel={`Satz ${si + 1} Sekunden`}
+                  disabled={hold?.si === si && !hold.done} />
               ) : (
                 <NumInput value={s.reps} onChange={(v) => onSet(si, { reps: v })} ariaLabel={`Satz ${si + 1} Wiederholungen`} />
               )}
               <button className={`check ${s.done ? 'checked' : ''}`} onClick={() => toggle(si)} aria-label={`Satz ${si + 1} erledigt`}>✓</button>
             </div>
-            {si === active && (
+            {hold?.si === si && (
+              <HoldPanel hold={hold} onStop={onHoldStop} onRestart={() => onHoldStart(si)} onEnd={onHoldEnd} />
+            )}
+            {si === active && hold?.si !== si && (
               <div className={`step-row ${hasTarget ? 'step-target' : ''}`}>
                 {t === 'weighted' && (
                   <div className="step-pair step-kg">
@@ -545,6 +616,9 @@ function ExerciseCard({ entry, ex, increment, groupSet, onSet, onToggle, onAdd, 
                   </>}
                 </div>
               </div>
+            )}
+            {t === 'hold' && si === active && hold?.si !== si && !s.done && (
+              <button className="btn btn-primary btn-big hold-start" onClick={() => onHoldStart(si)}>Start</button>
             )}
             </Fragment>
           );
