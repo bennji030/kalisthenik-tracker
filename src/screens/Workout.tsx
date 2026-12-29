@@ -20,7 +20,7 @@ import { REPS_STEP, SEC_STEP, stepValue, weightStep } from '../stepper';
 import { ENTRY_DAY_KEY, type EntryDay } from '../sessions';
 import { fmtAddedKg, fmtDate, fmtKg, uid } from '../util';
 import { TYPE_LABEL } from './PlanEditor';
-import { fmtWarmupClock, isWarmupRunning, startWarmup, stopWarmup, warmupElapsed } from '../warmup';
+import { fmtWarmupClock, startWarmup, stopWarmup, warmupDisplay, warmupElapsed } from '../warmup';
 
 const KIND_CLASS: Record<string, string> = {
   'up-reps': 'pill-up', 'up-weight': 'pill-up', first: 'pill-neutral', repeat: 'pill-warn',
@@ -142,9 +142,12 @@ export function Workout({ sessionId, onClose, onDone }: { sessionId: string; onC
     setHold(null);
   };
 
+  const endWarmup = () => setSession((s) => s && stopWarmup(s, Date.now()));
+
   const startHold = (ei: number, si: number) => {
     if (busy.current) return;
     unlockAudio();
+    endWarmup();
     endHold();
     setRestTimer(null);
     // Sonst könnte "Speichern" einen laufenden Timer übergehen.
@@ -168,6 +171,7 @@ export function Workout({ sessionId, onClose, onDone }: { sessionId: string; onC
     const st = e.sets[si];
     const done = !st.done;
     if (done) {
+      endWarmup();
       endHold();
       if (hold?.slotId === e.slotId && hold.si === si) setHold(null);
     }
@@ -361,9 +365,9 @@ export function Workout({ sessionId, onClose, onDone }: { sessionId: string; onC
       </header>
 
       {!questions && entry !== undefined && entryDay == null && (
-        <WarmupRow session={session}
+        <Warmup session={session}
           onStart={() => setSession((s) => s && startWarmup(s, Date.now()))}
-          onStop={() => setSession((s) => s && stopWarmup(s, Date.now()))} />
+          onStop={endWarmup} />
       )}
 
       {questions ? (
@@ -444,29 +448,33 @@ function withSec(s: Session, hold: Hold, sec: number): Session {
   };
 }
 
-function WarmupRow({ session, onStart, onStop }: { session: Session; onStart: () => void; onStop: () => void }) {
+function Warmup({ session, onStart, onStop }: { session: Session; onStart: () => void; onStop: () => void }) {
   const [now, setNow] = useState(Date.now);
-  const running = isWarmupRunning(session);
+  const display = warmupDisplay(session);
   useEffect(() => {
-    if (!running) return;
+    if (display !== 'running') return;
     setNow(Date.now());
     const id = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(id);
-  }, [running]);
-  const sec = warmupElapsed(session, now);
-  if (running) {
+  }, [display]);
+  const time = fmtWarmupClock(warmupElapsed(session, now));
+  if (display === 'running') {
     return (
-      <div className="warmup-row">
-        <span>Warm-up <b className="warmup-time">{fmtWarmupClock(sec)}</b></span>
-        <button className="btn" onClick={onStop}>Stopp</button>
-      </div>
+      <section className="card warmup-card">
+        <div className="warmup-head">
+          <h2>Warm-up</h2>
+          <span className="warmup-state"><span className="warmup-dot" aria-hidden="true" />läuft</span>
+        </div>
+        <p className="warmup-big">{time}</p>
+        <button className="btn btn-primary btn-big" onClick={onStop}>Erste Übung starten</button>
+      </section>
     );
   }
-  if (sec > 0) {
+  if (display === 'stopped') {
     return (
       <div className="warmup-row">
-        <span>Warm-up <b className="warmup-time">{fmtWarmupClock(sec)}</b></span>
-        <button className="btn" onClick={onStart}>Weiter</button>
+        <span>Warm-up <b className="warmup-time">{time}</b></span>
+        <button className="btn btn-ghost" onClick={onStart}>Weiter</button>
       </div>
     );
   }
