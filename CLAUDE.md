@@ -116,9 +116,10 @@ src/stats.test.ts   tests for it
 src/today.ts        Home cards: duration estimate, next training, 30-day weight trend; orbContent() = word, chip (now only part of the orb's aria-label) and tap target of the Home particle orb
 src/today.test.ts   tests for it
 src/todayOrb.test.ts tests for orbContent()
-src/momentum.ts      Home momentum 0–100, pure: momentum() = last finished week Mo–So against the week before, from volume, progression and body weight in equal parts (see Domain); WEIGHT_BANDS, WEIGHT_FALLOFF
+src/momentum.ts      Home momentum 0–100, pure: momentum() = last finished week Mo–So against the week before, from progression 50 %, plan fulfilled 30 % and body weight 20 %, at most 40 without an improved exercise (see Domain); MOMENTUM_SHARES, STALLED_MAX, WEIGHT_BANDS, WEIGHT_FALLOFF
 src/momentum.test.ts tests for it
 src/momentumPain.test.ts tests for the pain rule (sessions with `pain: true`)
+src/momentumFormula.test.ts tests for the shares, extra sets, the cap without improvement and the plan factor
 src/todayCard.test.ts tests for greeting() (Home title: the profile name, without one the greeting by time of day) and muscleNames() (muscle line of the today card), both in today.ts
 src/particleOrb.ts   Home particle orb, pure: sphereAlpha() (opacity by depth from the `--orb-alpha-floor` token), spherePoints() (Fibonacci sphere, capped at MAX_PARTICLES), project(), scatterPhase(), scrollFade(), fitFont(), truncateText(), fitWord() (whole word if it fits, else without the trailing ` ✓`, only then cut with …)
 src/particleOrb.test.ts tests for it
@@ -245,17 +246,19 @@ Base path is `/kalisthenik-tracker/` (GitHub Pages), set in `vite.config.ts`.
 - Momentum (`momentum`, Home): a whole number 0–100, computed on every render, nothing stored. Week A = the last
   finished week Mo–So (local), week B = the week before; the value changes on Monday 00:00. Only finished strength
   sessions count (by `startedAt`), weight entries by their day. No momentum until the first strength session or weight
-  entry lies before week A. Three factors 0–1, equal weight; a factor without a basis drops out and the others share
-  the weight; all missing = no momentum. Volume: done sets per muscle in A against the planned weekly sets of the
-  current plan (slot sets × weekdays), mean over the planned muscles of min(1, done/planned); unplanned muscles cost
-  nothing. Progression: per slot with `progression: true` trained in both weeks (entries by `slotId` with a done set),
-  best of A against best of B: better 1, equal 0,5, lower 0; weighted compares (average kg, total reps), reps total
-  reps, hold total seconds. No training in A: volume and progression are 0. Body weight: mean kg of A against B in %,
+  entry lies before week A. Three factors 0–1, weighted progression 50, volume 30, body weight 20
+  (`MOMENTUM_SHARES`); a factor without a basis drops out and the others share the weight in the same ratio; all
+  missing = no momentum. Volume (= plan fulfilled): per slot of the current strength days (by `slotId`, slots of deleted
+  exercises left out) done sets in A against slot sets × weekdays, at most the slot's sets per session and 1 per week,
+  mean over the slots; extra sets and exercises added during a workout give nothing. Progression: per slot with
+  `progression: true` trained in both weeks (entries by `slotId` with a done set), best of A against best of B, each
+  entry judged by its first `slot.sets` done sets only: better 1, equal 0,5, lower 0; weighted compares (average kg
+  over the same number of first sets, so skipping lighter sets is no gain; then total reps), reps total reps, hold total seconds. Cap: when at least one slot is comparable and none is better, the
+  value is at most 40 (`STALLED_MAX`); without a comparable slot there is no cap (no training in A counts as not better). No training in A: volume and progression are 0. Body weight: mean kg of A against B in %,
   full inside the goal's band (`lose` −1 to −0,25, `gain` +0,1 to +0,5, `recomp` or no goal −0,3 to +0,3), outside
   falling linearly to 0 over 0,5 percentage points; needs an entry in both weeks. Pain rule: a session with
-  `pain === true` is neutral. Volume: in week A every slot of its training day (current template by `templateId`)
-  counts max(planned sets, done sets), also when skipped; entries outside that day, or a deleted day, count their
-  done sets. Progression: a slot with an entry in a pain session of week A or B drops out (no score, no basis).
+  `pain === true` is neutral. Volume: in week A every slot of its training day (current template by
+  `templateId`) counts as fully done, also when skipped; other entries count as usual. Progression: a slot with an entry in a pain session of week A or B drops out (no score, no basis).
 - Pain: a strength session can carry `pain: true`, set with the checkbox „Etwas hat wehgetan“ in the confirm box of
   "Training beenden" (off by default, stored only on "Speichern", never `false`; also for entered days). The training
   counts normally everywhere (calendar, streak, flames, success screen, `suggest()`), only momentum treats it as

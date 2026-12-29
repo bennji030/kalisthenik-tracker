@@ -48,30 +48,30 @@ describe('momentum mit Schmerzen: Volumen', () => {
     expect(volume(twice, [pulls(1, 10, 5)])).toBeCloseTo(1 / 6);
   });
 
-  it('mehr Sätze als geplant zählen voll', () => {
-    expect(volume(twice, [pulls(5, 10, 5)], PAIN)).toBeCloseTo(5 / 6);
-    expect(volume(twice, [pulls(5, 10, 5)])).toBeCloseTo(5 / 6);
+  it('mehr Sätze als geplant bringen nichts', () => {
+    expect(volume(twice, [pulls(5, 10, 5)], PAIN)).toBeCloseTo(3 / 6);
+    expect(volume(twice, [pulls(5, 10, 5)])).toBeCloseTo(3 / 6);
   });
 
   it('ein ganz ausgelassener Slot zählt seine geplanten Sätze', () => {
     const templates = [template('day', [slot('p', 'pull'), slot('u', 'push')])];
     expect(volume(templates, [pulls(3, 10, 5)], PAIN)).toBe(1);
     expect(volume(templates, [pulls(3, 10, 5), entry('u', 'push', [set({}, false)])], PAIN)).toBe(1);
-    // lats 1, biceps 1, chest 0
-    expect(volume(templates, [pulls(3, 10, 5)])).toBeCloseTo(2 / 3);
+    // Klimmzug 1, Liegestütz 0
+    expect(volume(templates, [pulls(3, 10, 5)])).toBe(0.5);
   });
 
   it('nur die Slots des eigenen Trainingstags werden aufgefüllt', () => {
     const templates = [template('day', [slot('p', 'pull')]), template('legs', [slot('q', 'squat')], [3])];
-    // lats 1, biceps 1, thighs 0
-    expect(volume(templates, [pulls(1, 10, 5)], PAIN)).toBeCloseTo(2 / 3);
+    // Klimmzug 1, Kniebeuge 0
+    expect(volume(templates, [pulls(1, 10, 5)], PAIN)).toBe(0.5);
   });
 
-  it('Einträge außerhalb des Trainingstags zählen ihre erledigten Sätze', () => {
+  it('Einträge außerhalb des Trainingstags bringen nichts', () => {
     const templates = [template('day', [slot('p', 'pull')]), template('legs', [slot('q', 'squat')], [3])];
     const added = entry('free', 'squat', sets(1, { reps: 10 }));
-    // lats 1, biceps 1, thighs 1/3
-    expect(volume(templates, [pulls(1, 10, 5), added], PAIN)).toBeCloseTo((1 + 1 + 1 / 3) / 3);
+    // Klimmzug 1, Kniebeuge 0
+    expect(volume(templates, [pulls(1, 10, 5), added], PAIN)).toBe(0.5);
   });
 
   it('Trainingstag gibt es nicht mehr → erledigte Sätze wie bisher', () => {
@@ -131,6 +131,6 @@ describe('momentum mit Schmerzen: Gesamtwert', () => {
     const sessions = [session(A, [pulls(1, 10, 3)], PAIN), session(B, [pulls(3, 10, 5)])];
     expect(run({ templates, sessions })).toEqual({ value: 100, volume: 1, progression: null, weight: null });
     expect(run({ templates, sessions: sessions.map(({ pain: _pain, ...s }) => s) }))
-      .toEqual({ value: 17, volume: 1 / 3, progression: 0, weight: null });
+      .toEqual({ value: 13, volume: 1 / 3, progression: 0, weight: null });
   });
 });

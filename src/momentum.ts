@@ -1,6 +1,5 @@
-import type { EntryLog, Exercise, ExType, Session, Template, WeightEntry } from './db';
+import type { EntryLog, Exercise, ExType, Session, SetLog, Slot, Template, WeightEntry } from './db';
 import { isCardioSession, strengthOnly } from './cardio';
-import { parseMuscles, type Muscle } from './muscles';
 import type { BodyGoal } from './profile';
 import { weekStart } from './streak';
 import { dayTs } from './weight';
@@ -13,6 +12,10 @@ export const WEIGHT_BANDS: Record<BodyGoal, readonly [number, number]> = {
 };
 /** Außerhalb des Bereichs fällt der Gewichtsfaktor über so viele Prozentpunkte linear auf 0. */
 export const WEIGHT_FALLOFF = 0.5;
+/** Anteile der drei Teile am Gesamtwert; fehlt einer, teilen sich die übrigen das Gewicht im selben Verhältnis. */
+export const MOMENTUM_SHARES = { progression: 50, volume: 30, weight: 20 } as const;
+/** Höchstwert, solange sich keine vergleichbare Übung verbessert hat. */
+export const STALLED_MAX = 40;
 const EPS = 1e-6;
 
 export interface MomentumInput {
@@ -23,7 +26,7 @@ export interface MomentumInput {
   goal?: BodyGoal;
 }
 
-/** value = 0–100; die Faktoren liegen bei 0–1, null = ohne Grundlage und nicht mitgezählt. */
+/** value = 0–100; die Faktoren liegen bei 0–1, null = ohne Grundlage und nicht mitgezählt. volume = Plan erfüllt. */
 export interface Momentum {
   value: number;
   volume: number | null;
@@ -44,79 +47,80 @@ const doneSets = (entry: EntryLog) => entry.sets.filter((s) => s.done);
 /** „Etwas hat wehgetan“: das Training wird neutral gewertet. */
 const hasPain = (s: Session) => s.pain === true;
 
+/** Plan erfüllt: Mittel über die Slots; Sätze über dem Plan bringen nichts und gleichen nichts aus. */
 function volumeFactor(templates: Template[], weekA: Session[], exercises: Map<string, Exercise>): number | null {
   if (!weekA.length) return 0;
-  const musclesOf = (exerciseId: string) => parseMuscles(exercises.get(exerciseId)?.muscles);
-  const planned = new Map<Muscle, number>();
+  const shares: number[] = [];
   for (const t of templates) {
     for (const slot of t.slots) {
-      for (const m of musclesOf(slot.exerciseId)) planned.set(m, (planned.get(m) ?? 0) + slot.sets * t.weekdays.length);
+      const planned = slot.sets * t.weekdays.length;
+      // Gelöschte Übungen kommen in keinem Training mehr vor.
+      if (planned <= 0 || !exercises.has(slot.exerciseId)) continue;
+      let done = 0;
+      for (const s of weekA) {
+        // Mit Schmerzen gelten die Slots des Trainingstags als voll erfüllt.
+        if (hasPain(s) && s.templateId === t.id) {
+          done += slot.sets;
+          continue;
+        }
+        const entry = s.entries.find((e) => e.slotId === slot.id);
+        if (entry) done += Math.min(slot.sets, doneSets(entry).length);
+      }
+      shares.push(Math.min(1, done / planned));
     }
   }
-  const done = new Map<Muscle, number>();
-  const add = (exerciseId: string, n: number) => {
-    for (const m of musclesOf(exerciseId)) done.set(m, (done.get(m) ?? 0) + n);
-  };
-  for (const s of weekA) {
-    // Mit Schmerzen zählen die Slots des Trainingstags mindestens ihre geplanten Sätze.
-    const slots = hasPain(s) ? templates.find((t) => t.id === s.templateId)?.slots ?? [] : [];
-    for (const slot of slots) {
-      const entry = s.entries.find((e) => e.slotId === slot.id);
-      add(slot.exerciseId, Math.max(slot.sets, entry ? doneSets(entry).length : 0));
-    }
-    for (const e of s.entries) {
-      if (!slots.some((slot) => slot.id === e.slotId)) add(e.exerciseId, doneSets(e).length);
-    }
-  }
-  const shares = [...planned].filter(([, sets]) => sets > 0).map(([m, sets]) => Math.min(1, (done.get(m) ?? 0) / sets));
   return shares.length ? mean(shares) : null;
 }
 
-/** Leistung eines Eintrags aus den erledigten Sätzen; verglichen wird von vorn nach hinten. */
-function performance(entry: EntryLog, type: ExType): number[] {
-  const sets = doneSets(entry);
-  const sum = (pick: (s: EntryLog['sets'][number]) => number | null) => sets.reduce((a, s) => a + (pick(s) ?? 0), 0);
-  if (type === 'weighted') return [sum((s) => s.weight) / sets.length, sum((s) => s.reps)];
-  return [sum((s) => (type === 'hold' ? s.sec : s.reps))];
-}
+const sum = (values: (number | null)[]) => values.reduce<number>((a, v) => a + (v ?? 0), 0);
+const sign = (diff: number) => (Math.abs(diff) > EPS ? diff : 0);
 
-function compare(a: number[], b: number[]): number {
-  for (let i = 0; i < a.length; i++) {
-    if (Math.abs(a[i] - b[i]) > EPS) return a[i] - b[i];
+/**
+ * Vergleicht zwei Leistungen (gezählte Sätze): > 0, wenn a besser ist. Das Gewicht wird über gleich viele Sätze
+ * verglichen, damit weggelassene leichtere Sätze nicht als Steigerung gelten.
+ */
+function compare(a: SetLog[], b: SetLog[], type: ExType): number {
+  if (type === 'hold') return sign(sum(a.map((s) => s.sec)) - sum(b.map((s) => s.sec)));
+  if (type === 'weighted') {
+    const n = Math.min(a.length, b.length);
+    const kg = (sets: SetLog[]) => sum(sets.slice(0, n).map((s) => s.weight)) / n;
+    const diff = sign(kg(a) - kg(b));
+    if (diff !== 0) return diff;
   }
-  return 0;
+  return sign(sum(a.map((s) => s.reps)) - sum(b.map((s) => s.reps)));
 }
 
-/** Beste Leistung des Slots in den Sessions einer Woche; null = nicht trainiert. */
-function best(week: Session[], slotId: string, type: ExType): number[] | null {
-  let top: number[] | null = null;
+/** Beste Leistung des Slots in einer Woche: die ersten geplanten, erledigten Sätze; null = nicht trainiert. */
+function best(week: Session[], slot: Slot, type: ExType): SetLog[] | null {
+  let top: SetLog[] | null = null;
   for (const s of week) {
     for (const e of s.entries) {
-      if (e.slotId !== slotId || !doneSets(e).length) continue;
-      const p = performance(e, type);
-      if (!top || compare(p, top) > 0) top = p;
+      if (e.slotId !== slot.id || !doneSets(e).length) continue;
+      const p = doneSets(e).slice(0, slot.sets);
+      if (!top || compare(p, top, type) > 0) top = p;
     }
   }
   return top;
 }
 
-function progressionFactor(templates: Template[], weekA: Session[], weekB: Session[], exercises: Map<string, Exercise>): number | null {
-  if (!weekA.length) return 0;
+/** Je vergleichbarem Slot 1 = besser, 0,5 = gleich, 0 = schlechter als in der Woche davor. */
+function progressionScores(templates: Template[], weekA: Session[], weekB: Session[], exercises: Map<string, Exercise>): number[] {
+  if (!weekA.length) return [0];
   const scores: number[] = [];
   // Slots aus einem Training mit Schmerzen fallen heraus, auch ohne erledigten Satz.
   const painSlots = new Set([...weekA, ...weekB].filter(hasPain).flatMap((s) => s.entries.map((e) => e.slotId)));
   for (const t of templates) {
     for (const slot of t.slots) {
       const type = exercises.get(slot.exerciseId)?.type;
-      if (!slot.progression || !type || painSlots.has(slot.id)) continue;
-      const a = best(weekA, slot.id, type);
-      const b = best(weekB, slot.id, type);
+      if (!slot.progression || slot.sets <= 0 || !type || painSlots.has(slot.id)) continue;
+      const a = best(weekA, slot, type);
+      const b = best(weekB, slot, type);
       if (!a || !b) continue;
-      const diff = compare(a, b);
+      const diff = compare(a, b, type);
       scores.push(diff > 0 ? 1 : diff < 0 ? 0 : 0.5);
     }
   }
-  return scores.length ? mean(scores) : null;
+  return scores;
 }
 
 function weightFactor(weights: WeightEntry[], startB: number, startA: number, end: number, goal: BodyGoal): number | null {
@@ -131,8 +135,9 @@ function weightFactor(weights: WeightEntry[], startB: number, startA: number, en
 }
 
 /**
- * Momentum 0–100: letzte fertige Woche (Mo–So, lokal) gegen die Woche davor, aus Volumen, Progression und
- * Körpergewicht zu gleichen Teilen. null, solange die Daten nicht vor der letzten fertigen Woche beginnen.
+ * Momentum 0–100: letzte fertige Woche (Mo–So, lokal) gegen die Woche davor, aus Progression (50 %), erfülltem Plan
+ * (30 %) und Körpergewicht (20 %). Hat sich keine vergleichbare Übung verbessert, höchstens STALLED_MAX.
+ * null, solange die Daten nicht vor der letzten fertigen Woche beginnen.
  */
 export function momentum(input: MomentumInput, now: number): Momentum | null {
   const w0 = weekStart(now);
@@ -151,9 +156,18 @@ export function momentum(input: MomentumInput, now: number): Momentum | null {
   const weekB = inWeek(startB, startA);
 
   const volume = volumeFactor(templates, weekA, exercises);
-  const progression = progressionFactor(templates, weekA, weekB, exercises);
+  const scores = progressionScores(templates, weekA, weekB, exercises);
+  const progression = scores.length ? mean(scores) : null;
   const weight = weightFactor(input.weights, startB, startA, end, input.goal ?? 'recomp');
-  const factors = [volume, progression, weight].filter((f): f is number => f !== null);
-  if (!factors.length) return null;
-  return { value: Math.max(0, Math.min(100, Math.round(100 * mean(factors)))), volume, progression, weight };
+
+  const parts = [
+    { share: MOMENTUM_SHARES.progression, factor: progression },
+    { share: MOMENTUM_SHARES.volume, factor: volume },
+    { share: MOMENTUM_SHARES.weight, factor: weight },
+  ].filter((p): p is { share: 50 | 30 | 20; factor: number } => p.factor !== null);
+  if (!parts.length) return null;
+  const total = parts.reduce((sum, p) => sum + p.share, 0);
+  const raw = Math.round((100 * parts.reduce((sum, p) => sum + p.share * p.factor, 0)) / total + EPS);
+  const stalled = scores.length > 0 && !scores.includes(1);
+  return { value: Math.max(0, Math.min(stalled ? STALLED_MAX : 100, raw)), volume, progression, weight };
 }
