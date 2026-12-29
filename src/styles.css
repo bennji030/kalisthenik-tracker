@@ -243,6 +243,14 @@ p { margin: 0; }
 }
 .step-btn:active { opacity: 0.7; }
 .small-row { gap: 6px; }
+.num:disabled { opacity: 0.5; }
+.hold-start { min-height: 48px; }
+.hold { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 4px; text-align: center; }
+.hold-label { font-size: 15px; font-weight: 700; color: var(--muted); }
+.hold-hold .hold-label { color: var(--accent); }
+.hold-done .hold-label { color: var(--ok); }
+.hold-time { font-size: 72px; line-height: 1.1; font-weight: 800; font-variant-numeric: tabular-nums; }
+.hold .btn { min-height: 48px; }
 
 .wo-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
 .confirm { background: var(--card); border-radius: var(--radius); padding: 14px; display: flex; flex-direction: column; gap: 10px; }
