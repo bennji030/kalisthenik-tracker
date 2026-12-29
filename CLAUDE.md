@@ -252,9 +252,9 @@ Base path is `/kalisthenik-tracker/` (GitHub Pages), set in `vite.config.ts`.
   exercises left out) done sets in A against slot sets × weekdays, at most the slot's sets per session and 1 per week,
   mean over the slots; extra sets and exercises added during a workout give nothing. Progression: per slot with
   `progression: true` trained in both weeks (entries by `slotId` with a done set), best of A against best of B, each
-  entry judged by its first `slot.sets` done sets only: better 1, equal 0,5, lower 0; weighted compares (average kg,
-  total reps), reps total reps, hold total seconds. Cap: when at least one slot is comparable and none is better, the
-  value is at most 40 (`STALLED_MAX`); without a comparable slot there is no cap. No training in A: volume and progression are 0. Body weight: mean kg of A against B in %,
+  entry judged by its first `slot.sets` done sets only: better 1, equal 0,5, lower 0; weighted compares (average kg
+  over the same number of first sets, so skipping lighter sets is no gain; then total reps), reps total reps, hold total seconds. Cap: when at least one slot is comparable and none is better, the
+  value is at most 40 (`STALLED_MAX`); without a comparable slot there is no cap (no training in A counts as not better). No training in A: volume and progression are 0. Body weight: mean kg of A against B in %,
   full inside the goal's band (`lose` −1 to −0,25, `gain` +0,1 to +0,5, `recomp` or no goal −0,3 to +0,3), outside
   falling linearly to 0 over 0,5 percentage points; needs an entry in both weeks. Pain rule: a session with
   `pain === true` is neutral. Volume: in week A every slot of its training day (current template by

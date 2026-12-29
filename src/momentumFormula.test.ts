@@ -104,6 +104,29 @@ describe('Deckel ohne Steigerung', () => {
   });
 });
 
+describe('Vergleich und Rundung', () => {
+  const ramp = (...sets: [number, number][]) => log('d', 'dips', sets.map(([weight, reps]) => ({ weight, reps })));
+
+  it('leichtere Sätze weglassen ist keine Steigerung', () => {
+    expect(run(onlyDips, [session(B, [ramp([20, 5], [20, 5], [15, 5])]), session(A, [ramp([20, 5])])]))
+      .toMatchObject({ progression: 0 });
+  });
+
+  it('mehr Gewicht zählt auch mit weniger Sätzen', () => {
+    expect(run(onlyDips, [session(B, [dips(16, 5, 5, 5, 5)]), session(A, [dips(20, 5, 5, 5)])])).toMatchObject({ progression: 1 });
+  });
+
+  it('genau ,5 wird aufgerundet', () => {
+    // Plan (2/3 + 1/2) / 2 × 30 = 17,5; Steigerung und Gewicht 0.
+    const plan = [day([slot('d', 'dips', 3), slot('p', 'push', 2)])];
+    const m = momentum({
+      templates: plan, exercises, weights: [{ date: '2026-10-27', kg: 80 }, { date: '2026-11-03', kg: 90 }],
+      sessions: [session(B, [dips(16, 9, 9, 9), push(9, 9)]), session(A, [dips(16, 1, 1), push(1)])],
+    }, now);
+    expect(m?.value).toBe(18);
+  });
+});
+
 describe('Plan erfüllt', () => {
   it('eine gelöschte Übung im Plan zählt nicht', () => {
     const sessions = [session(B, [dips(16, 4, 4, 4, 4)]), session(A, [dips(16, 5, 4, 4, 4)])];

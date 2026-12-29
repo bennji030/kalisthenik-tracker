@@ -1,4 +1,4 @@
-import type { EntryLog, Exercise, ExType, Session, Slot, Template, WeightEntry } from './db';
+import type { EntryLog, Exercise, ExType, Session, SetLog, Slot, Template, WeightEntry } from './db';
 import { isCardioSession, strengthOnly } from './cardio';
 import type { BodyGoal } from './profile';
 import { weekStart } from './streak';
@@ -72,29 +72,32 @@ function volumeFactor(templates: Template[], weekA: Session[], exercises: Map<st
   return shares.length ? mean(shares) : null;
 }
 
-/** Leistung eines Eintrags aus den ersten `planned` erledigten Sätzen; verglichen wird von vorn nach hinten. */
-function performance(entry: EntryLog, type: ExType, planned: number): number[] {
-  const sets = doneSets(entry).slice(0, planned);
-  const sum = (pick: (s: EntryLog['sets'][number]) => number | null) => sets.reduce((a, s) => a + (pick(s) ?? 0), 0);
-  if (type === 'weighted') return [sum((s) => s.weight) / sets.length, sum((s) => s.reps)];
-  return [sum((s) => (type === 'hold' ? s.sec : s.reps))];
-}
+const sum = (values: (number | null)[]) => values.reduce<number>((a, v) => a + (v ?? 0), 0);
+const sign = (diff: number) => (Math.abs(diff) > EPS ? diff : 0);
 
-function compare(a: number[], b: number[]): number {
-  for (let i = 0; i < a.length; i++) {
-    if (Math.abs(a[i] - b[i]) > EPS) return a[i] - b[i];
+/**
+ * Vergleicht zwei Leistungen (gezählte Sätze): > 0, wenn a besser ist. Das Gewicht wird über gleich viele Sätze
+ * verglichen, damit weggelassene leichtere Sätze nicht als Steigerung gelten.
+ */
+function compare(a: SetLog[], b: SetLog[], type: ExType): number {
+  if (type === 'hold') return sign(sum(a.map((s) => s.sec)) - sum(b.map((s) => s.sec)));
+  if (type === 'weighted') {
+    const n = Math.min(a.length, b.length);
+    const kg = (sets: SetLog[]) => sum(sets.slice(0, n).map((s) => s.weight)) / n;
+    const diff = sign(kg(a) - kg(b));
+    if (diff !== 0) return diff;
   }
-  return 0;
+  return sign(sum(a.map((s) => s.reps)) - sum(b.map((s) => s.reps)));
 }
 
-/** Beste Leistung des Slots in den Sessions einer Woche; null = nicht trainiert. */
-function best(week: Session[], slot: Slot, type: ExType): number[] | null {
-  let top: number[] | null = null;
+/** Beste Leistung des Slots in einer Woche: die ersten geplanten, erledigten Sätze; null = nicht trainiert. */
+function best(week: Session[], slot: Slot, type: ExType): SetLog[] | null {
+  let top: SetLog[] | null = null;
   for (const s of week) {
     for (const e of s.entries) {
       if (e.slotId !== slot.id || !doneSets(e).length) continue;
-      const p = performance(e, type, slot.sets);
-      if (!top || compare(p, top) > 0) top = p;
+      const p = doneSets(e).slice(0, slot.sets);
+      if (!top || compare(p, top, type) > 0) top = p;
     }
   }
   return top;
@@ -113,7 +116,7 @@ function progressionScores(templates: Template[], weekA: Session[], weekB: Sessi
       const a = best(weekA, slot, type);
       const b = best(weekB, slot, type);
       if (!a || !b) continue;
-      const diff = compare(a, b);
+      const diff = compare(a, b, type);
       scores.push(diff > 0 ? 1 : diff < 0 ? 0 : 0.5);
     }
   }
@@ -164,7 +167,7 @@ export function momentum(input: MomentumInput, now: number): Momentum | null {
   ].filter((p): p is { share: 50 | 30 | 20; factor: number } => p.factor !== null);
   if (!parts.length) return null;
   const total = parts.reduce((sum, p) => sum + p.share, 0);
-  const raw = Math.round((100 * parts.reduce((sum, p) => sum + p.share * p.factor, 0)) / total);
+  const raw = Math.round((100 * parts.reduce((sum, p) => sum + p.share * p.factor, 0)) / total + EPS);
   const stalled = scores.length > 0 && !scores.includes(1);
   return { value: Math.max(0, Math.min(stalled ? STALLED_MAX : 100, raw)), volume, progression, weight };
 }
